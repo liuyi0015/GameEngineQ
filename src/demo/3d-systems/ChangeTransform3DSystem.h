@@ -4,7 +4,7 @@
 
 #ifndef GAMEENGINEQ_CHANGETRANSFORM3DSYSTEM_H
 #define GAMEENGINEQ_CHANGETRANSFORM3DSYSTEM_H
-#include "../../ecs/MonoBehaviourSystem.h"
+#include "ecs/MonoBehaviourSystem.h"
 struct Rotation3DFlag {
     float speedX;
     float speedY;

@@ -7,23 +7,23 @@
 #include <cassert>
 
 #include "GameComponents.h"
-#include "../../transform/transform2d/Transform2D.h"
-#include "../../ecs/util/TransformSceneUtil.h"
+#include "transform/transform2d/Transform2D.h"
+#include "ecs/util/TransformSceneUtil.h"
 void ChangeTransformSystem::onFixedUpdate(double deltaTime) {
-    assert(ecs::getComponent<Transform2DComp>(scene,curEntity)!=nullptr);
-    if ( ecs::getComponent<RotationFlag>(scene, curEntity)) {
+    assert(ecs::getComponentPtr<Transform2DComp>(scene,curEntity)!=nullptr);
+    if ( ecs::getComponentPtr<RotationFlag>(scene, curEntity)) {
         rotate(deltaTime);
     }
-    if ( ecs::getComponent<ScalerFlag>(scene, curEntity)) {
+    if ( ecs::getComponentPtr<ScalerFlag>(scene, curEntity)) {
         scale(deltaTime);
     }
-    if ( ecs::getComponent<MoveFlag>(scene, curEntity)) {
+    if ( ecs::getComponentPtr<MoveFlag>(scene, curEntity)) {
         move(deltaTime);
     }
 }
 void ChangeTransformSystem::rotate(double deltaTime) {
-    auto* transformComp = ecs::getComponent<Transform2DComp>(scene, curEntity);
-    auto* rotationComp=ecs::getComponent<RotationFlag>(scene, curEntity);
+    auto* transformComp = ecs::getComponentPtr<Transform2DComp>(scene, curEntity);
+    auto* rotationComp=ecs::getComponentPtr<RotationFlag>(scene, curEntity);
     if (rotationComp==nullptr) {
         return;
     }
@@ -31,8 +31,8 @@ void ChangeTransformSystem::rotate(double deltaTime) {
 }
 
 void ChangeTransformSystem::scale(double deltaTime) {
-    auto* transformComp = ecs::getComponent<Transform2DComp>(scene, curEntity);
-    auto* scalerComp=ecs::getComponent<ScalerFlag>(scene, curEntity);
+    auto* transformComp = ecs::getComponentPtr<Transform2DComp>(scene, curEntity);
+    auto* scalerComp=ecs::getComponentPtr<ScalerFlag>(scene, curEntity);
     auto scale=transformComp->transform.scale;
     scale.x+= scalerComp->speed * static_cast<float>(deltaTime);
     scale.y+= scalerComp->speed * static_cast<float>(deltaTime);
@@ -41,7 +41,7 @@ void ChangeTransformSystem::scale(double deltaTime) {
 }
 void ChangeTransformSystem::move(double deltaTime) {
 
-    auto* moveFlagComp=ecs::getComponent<MoveFlag>(scene, curEntity);
-    auto* transformComp = ecs::getComponent<Transform2DComp>(scene, curEntity);
+    auto* moveFlagComp=ecs::getComponentPtr<MoveFlag>(scene, curEntity);
+    auto* transformComp = ecs::getComponentPtr<Transform2DComp>(scene, curEntity);
     transformComp->transform.position.x+=moveFlagComp->speed * static_cast<float>(deltaTime);
 }

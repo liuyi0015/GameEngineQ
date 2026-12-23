@@ -4,8 +4,8 @@
 
 #ifndef GAMEENGINEQ_CAMERACONTROLSYSTEM_H
 #define GAMEENGINEQ_CAMERACONTROLSYSTEM_H
-#include "../../ecs/Entity.h"
-#include "../../ecs/System.h"
+#include "ecs/Entity.h"
+#include "ecs/System.h"
 #include "SDL3/SDL_events.h"
 
 
@@ -18,12 +18,10 @@ public:
     Entity camera{};
 
     void rotateCamera(const SDL_MouseMotionEvent &event);
-
-    void forwardCamera(const SDL_KeyboardEvent &event);
     void start() override;
     void end() override;
     void update(double deltaTime) override{};
-    void fixed_update(double deltaTime) override{};
+    void fixed_update(double deltaTime) override;
     void draw() override{};
 };
 

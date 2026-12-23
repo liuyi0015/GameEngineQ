@@ -5,18 +5,19 @@
 #include "CameraControlSystem.h"
 
 #include "SDL3/SDL_events.h"
-#include "../../core/EventBus.h"
-#include "../../ecs/Util.h"
-#include "../../transform/transform3d/Transform3D.h"
-#include "../../ecs/util/TransformSceneUtil.h"
+#include "core/EventBus.h"
+#include "ecs/Util.h"
+#include "transform/transform3d/Transform3D.h"
+#include "ecs/util/TransformSceneUtil.h"
+#include "glm/detail/func_trigonometric.inl"
+
 void CameraControlSystem::start() {
     motionSubscribeId=EventBus::getInstance().subscribe("input.mousemotion", [this](std::any param) {
         SDL_MouseMotionEvent event = std::any_cast<const SDL_MouseMotionEvent&>(param);
         rotateCamera(event);
     });
     keyboardSubscribeId=EventBus::getInstance().subscribe("input.keyboard", [this](std::any param) {
-        SDL_KeyboardEvent event = std::any_cast<const SDL_KeyboardEvent&>(param);
-        forwardCamera(event);
+
     });
 }
 
@@ -35,24 +36,27 @@ void CameraControlSystem::rotateCamera(const SDL_MouseMotionEvent& event) {
     float dy = event.yrel * sensitivity;
 
     // 更新摄像机的朝向
-    ecs::getComponent<Transform3DComp>(scene, camera)->transform.rotation.x += dy;
-    ecs::getComponent<Transform3DComp>(scene, camera)->transform.rotation.y += dx;
+    ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.rotation.x += dy;
+    ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.rotation.y += dx;
 }
-void CameraControlSystem::forwardCamera(const SDL_KeyboardEvent& event) {
+void CameraControlSystem::fixed_update(double deltaTime) {
     float speed = 100.0f;
-    //todo 获取朝向向量
-
-
-    // 根据键盘事件更新摄像机位置
-    if (event.type == SDL_EVENT_KEY_DOWN) {
-        if (event.key == SDLK_W) {
-            ecs::getComponent<Transform3DComp>(scene, camera)->transform.position.z -= speed;
-        } else if (event.key == SDLK_S) {
-            ecs::getComponent<Transform3DComp>(scene, camera)->transform.position.z += speed;
-        } else if (event.key == SDLK_A) {
-            ecs::getComponent<Transform3DComp>(scene, camera)->transform.position.x -= speed;
-        } else if (event.key == SDLK_D) {
-            ecs::getComponent<Transform3DComp>(scene, camera)->transform.position.x += speed;
-        }
+    glm::vec3 rotation = ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.rotation;
+    glm::vec3 forward = Transform3DUtil::matRotate(glm::radians(rotation))*glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
+    glm::vec3 right = Transform3DUtil::matRotate(glm::radians(rotation))*glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    std::cout << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.x
+    << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.y
+    << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.z << std::endl;
+    if (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_W]) {
+        ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position += forward * speed * static_cast<float>(deltaTime);
+    }
+    if (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_S]) {
+        ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position -= forward * speed * static_cast<float>(deltaTime);
+    }
+    if (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_D]) {
+        ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position += right * speed * static_cast<float>(deltaTime);
+    }
+    if (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_A]) {
+        ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position -= right * speed * static_cast<float>(deltaTime);
     }
 }

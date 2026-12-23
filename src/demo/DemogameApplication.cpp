@@ -4,26 +4,28 @@
 
 #include "DemogameApplication.h"
 
+#include <stdexcept>
+
 #include "tiny_obj_c.h"
 #include "simple-systems/GameComponents.h"
-#include "../ecs/BaseComponents.h"
+#include "ecs/BaseComponents.h"
 #include "simple-systems/ChangeTransformSystem.h"
-#include "../ecs/systems/anim/AnimationSystem.h"
-#include "../ecs/systems/soft-render-blueprint/RenderComponents.h"
+#include "ecs/systems/anim/AnimationSystem.h"
+#include "ecs/systems/soft-render-blueprint/RenderComponents.h"
 #include "SDL3_ttf/SDL_ttf.h"
 #include "simple-systems/PrintSystem.h"
-#include "../core/ResourceManager.hpp"
-#include "../ecs/systems/soft-render-blueprint/SoftRenderSystem.h"
-#include "../graphics/Shape2DBuilder.h"
-#include "../ecs/util/TransformSceneUtil.h"
-#include "../graphics/Shape3DBuilder.h"
+#include "core/ResourceManager.hpp"
+#include "ecs/systems/soft-render-blueprint/SoftRenderSystem.h"
+#include "graphics/Shape2DBuilder.h"
+#include "ecs/util/TransformSceneUtil.h"
+#include "graphics/Shape3DBuilder.h"
 #include "3d-systems/ChangeTransform3DSystem.h"
-#include "../core/AudioPlayer.h"
-#include "../ecs/systems/anim/FrameTimeline.h"
-#include "../ecs/systems/render-chain/SdlGpuRenderSystem.h"
+#include "core/AudioPlayer.h"
+#include "ecs/systems/anim/FrameTimeline.h"
+#include "ecs/systems/render-chain/SdlGpuRenderSystem.h"
 #include "3d-systems/CameraControlSystem.h"
-#include "../ecs/comps/RenderComponents.h"
-#include "../ecs/systems/render-chain/Render3DPass.h"
+#include "ecs/comps/RenderComponents.h"
+#include "ecs/systems/render-chain/Render3DPass.h"
 // ecs::Scene *DemogameApplication::loadScene1() {
 //
 //     auto* scene=new ecs::Scene("scene1");
@@ -100,7 +102,7 @@ private:
             animClip.loop=true;
             //拿组件里的地址而不是源数据地址，注意取地址符
             SoftRecipe * materialPtrOnDrawable = std::any_cast<SoftRecipe>(
-                &ecs::getComponent<Drawable2DFlag>(this,img1_entity)->material.passRecipeMap["2dpass"]);
+                &ecs::getComponentPtr<Drawable2DFlag>(this,img1_entity)->material.passRecipeMap["2dpass"]);
             auto* frame_timeline=new FrameTimeline("anim1",&materialPtrOnDrawable->surface);
             animClip.timelines.push_back(std::shared_ptr<FrameTimeline>(frame_timeline));
             animFlag.anims.push_back(animClip);
@@ -120,12 +122,24 @@ private:
         //加载资源
         //文字显示
         TTF_Font* font1=TTF_OpenFont("assets/1.ttf", 24);
+        if (font1==nullptr) {
+            throw std::runtime_error(std::string("字体加载失败 assets/1.ttf：")+SDL_GetError());
+        }
         SDL_Surface* textSurface=TTF_RenderText_Blended_Wrapped(font1,"hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!",90,{255,255,255},80);
+        if (textSurface==nullptr) {
+            throw std::runtime_error(std::string("文字渲染失败：")+SDL_GetError());
+        }
 
         auto* img1=IMG_Load("assets/1.png");
+        if (img1==nullptr) {
+            throw std::runtime_error(std::string("图片加载失败 assets/1.png：")+SDL_GetError());
+        }
         ResourceManager::getInstance().getSurfaceCache().set("img1-tex",img1);
         //动画
         auto anim1=IMG_LoadAnimation("assets/1.gif");
+        if (anim1==nullptr) {
+            throw std::runtime_error(std::string("动画加载失败 assets/1.gif：")+SDL_GetError());
+        }
         ResourceManager::getInstance().getAnimationCache().set("anim1",anim1);
     }
 public:
@@ -176,8 +190,8 @@ private:
         {
             Entity cube=ecs::createEntity(this);
             ecs::setComponent<ecs::Enabled>(this,cube, ecs::Enabled{true});
-            ecs::setComponent<Transform3DComp>(this,cube,Transform3DComp{{{0,0,-5},
-                {30,45,30},{100,100,100}}});
+            ecs::setComponent<Transform3DComp>(this,cube,Transform3DComp{{{0,0,-50},
+                {},{1,1,1}}});
             Shape3D shape=Shape3DBuilder::createCube();
             Mesh mesh;
             ColorVertex3D vs[8];
@@ -230,9 +244,9 @@ private:
         {
             Entity camera2=ecs::createEntity(this);
             ecs::setComponent<ecs::Enabled>(this,camera2, ecs::Enabled{true});
-            ecs::setComponent<Transform3DComp>(this,camera2,Transform3DComp{{{},{0,180,0}}});
-            ecs::setComponent<Rotation3DFlag>(this,camera2,Rotation3DFlag{10,10,10});
-            ecs::setComponent<Camera3DComp>(this,camera2,{glm::radians(60.0f),1.0f/1,-1,-1000,"swapchain"});
+            ecs::setComponent<Transform3DComp>(this,camera2,Transform3DComp{{{},{0,0,0},{1,1,1}}});
+            // ecs::setComponent<Rotation3DFlag>(this,camera2,Rotation3DFlag{10,10,10});
+            ecs::setComponent<Camera3DComp>(this,camera2,{60.0f,1.0f/1,0.1f,100.0f,"swapchain"});
 
             cameraControlSystem->camera=camera2;
         }
@@ -242,7 +256,7 @@ public:
 
     Scene2(ChangeTransform3DSystem* changeTransform3dSystem,SdlGpuRenderSystem* renderSystem,CameraControlSystem* cameraControlSystem){
         {
-            ecs::addSystem(this, changeTransform3dSystem, {});
+            // ecs::addSystem(this, changeTransform3dSystem, {});
             ecs::addSystem(this, renderSystem, {});
             ecs::addSystem(this, cameraControlSystem, {});
         }

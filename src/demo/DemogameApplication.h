@@ -4,8 +4,8 @@
 
 #ifndef GAMEENGINE_DEMOGAMEAPPLICATION_H
 #define GAMEENGINE_DEMOGAMEAPPLICATION_H
-#include "../core/Application.h"
-#include "../ecs/Scene.h"
+#include "core/Application.h"
+#include "ecs/Scene.h"
 class DemogameApplication:public Application{
 private:
     ecs::Scene* scene=nullptr;
