@@ -292,7 +292,7 @@ void DemogameApplication::init() {
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
     auto* cameraControlSystem=new CameraControlSystem();
     ecs::Scene* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
-    ecs::Scene* scene2=new Scene2(changeTransform3dSystem,softRenderSystem,cameraControlSystem);
+    ecs::Scene* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
     scene=scene2;
 	AudioPlayer::loadAndPlay("assets/2.mp3");
     scene->init();

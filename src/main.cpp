@@ -1,4 +1,3 @@
-#include <functional>
 #include <iostream>
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
@@ -100,42 +99,11 @@ static int main_loop() {
 	SDL_Quit();
     return 0;
 }
-static void testEvents() {
-	std::string s="successful!";
-	EventBus::getInstance().subscribe("testEvent", [s](std::any param) {
-		auto* paramPtr=std::any_cast<std::string*>(param);
-		if(!paramPtr) {
-			std::cerr<<"paramPtr is nullptr, cannot modify the parameter."<<std::endl;
-			return;
-		}
-		const auto paramStr=*paramPtr;
-		*paramPtr="changed "+paramStr;
-		std::cout<<paramStr<<s<<*paramPtr<<std::endl;
-	},false,false);
-	EventBus::getInstance().subscribe("testRefEvent",[](std::any param) {
-		auto& str = std::any_cast<std::reference_wrapper<std::string>>(param).get();
-		str = "changed "+str;
-	},false,false);
-	EventBus::getInstance().subscribe("testEvent", [s](std::any param) {
-		std::cout<<"testEventSystem:OnceSubscribe. "<<s<<std::endl;
-	},true);
-	for (int i=0;i<2;i++) {
-		std::string param="param"+std::to_string(i);
-		// 可能为空时应使用指针
-		std::string* paramPtr=nullptr;
-		EventBus::getInstance().publish("testEvent", paramPtr);
-		//使用引用
-		EventBus::getInstance().publish("testRefEvent", std::ref(param));
-		EventBus::getInstance().consumeEvents();//debug 立即触发
-		std::cout<<"函数外str是："<<param<<std::endl;
-	}
-}
 int main() {
-// #if _WIN32
-// 	SetConsoleOutputCP(65001); // Set console to CP_UTF8
-// #endif
+#if _WIN32
+	SetConsoleOutputCP(65001); // Set console to CP_UTF8
+#endif
 	init();
-	// testEvents();
 	main_loop();
 	return 0;
 }

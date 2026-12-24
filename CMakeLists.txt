@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 4.0)
 project("GameEngineQDemo")
 
+option(GAMEENGINE_BUILD_TESTING "Build GameEngineQ tests" ON)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -14,6 +16,11 @@ target_include_directories(${PROJECT_NAME} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 add_subdirectory(engine)
+if(GAMEENGINE_BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
 # 链接所有依赖（动态）
 target_link_libraries(${PROJECT_NAME} PUBLIC
         GameEngineQ

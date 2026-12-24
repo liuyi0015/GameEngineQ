@@ -17,8 +17,8 @@ static glm::mat3 matRotate(float angle) {
     float sin=glm::sin(angle);
     float cos=glm::cos(angle);
     glm::mat3 matScale=glm::mat3(
-        cos,-sin,0,
-        sin,cos,0,
+        cos,sin,0,
+        -sin,cos,0,
         0,0,1);
     return matScale;
 }
@@ -46,10 +46,10 @@ Transform2D Transform2DUtil::matrixToTransform(const glm::mat3 &matrix) {
     Transform2D transform;
     transform.position.x=matrix[2][0];
     transform.position.y=matrix[2][1];
-    float sx=glm::length(glm::vec2(matrix[0][0],matrix[1][0]));
-    float sy=glm::length(glm::vec2(matrix[0][1],matrix[1][1]));
+    float sx=glm::length(glm::vec2(matrix[0][0],matrix[0][1]));
+    float sy=glm::length(glm::vec2(matrix[1][0],matrix[1][1]));
     float cos=(sx>0.0f)?matrix[0][0]/sx:1.0f;
-    float sin=(sy>0.0f)?matrix[1][0]/sy:0.0f;
+    float sin=(sx>0.0f)?matrix[0][1]/sx:0.0f;
     transform.rotation=glm::degrees(glm::atan(sin,cos));
     transform.scale.x=sx;
     transform.scale.y=sy;
@@ -57,31 +57,15 @@ Transform2D Transform2DUtil::matrixToTransform(const glm::mat3 &matrix) {
 }
 
 Transform2D Transform2DUtil::rotate(const Transform2D &transform, float angle, glm::vec2 pivot) {
-    float rad = glm::radians(angle);
-    //正反平移矩阵
+    // 先把 pivot 移到原点，旋转后再移回去，最后应用物体自身变换。
     glm::mat3 Tneg = matTranslate(-pivot.x,-pivot.y);
     glm::mat3 Tpos = matTranslate(pivot.x,pivot.y);
-    float c=glm::cos(rad), s=glm::sin(rad);
-    glm::mat3 R = matScale(s,c);
-    glm::mat3 m = Tpos * R * Tneg * transformToMatrix(transform);//todo glm向量约定到这里还没改，不一定正确
+    glm::mat3 R = matRotate(glm::radians(angle));
+    glm::mat3 m = Tpos * R * Tneg * transformToMatrix(transform);
     Transform2D out=matrixToTransform(m);
     return out;
 }
 glm::mat3 Transform2DUtil::getReverseTransformToMatrix(const Transform2D &transform) {
-    Transform2D reverseTransform;
-    reverseTransform.scale.x=1.0f/transform.scale.x;
-    reverseTransform.scale.y=1.0f/transform.scale.y;
-    reverseTransform.rotation=-transform.rotation;
-    reverseTransform.position.x=-transform.position.x;
-    reverseTransform.position.y=-transform.position.y;
-    float sx=reverseTransform.scale.x;
-    float sy=reverseTransform.scale.y;
-    glm::mat3 scaleMat=matScale(sx,sy);
-    glm::mat3 rotMat=matRotate(glm::radians(transform.rotation));
-    float px=reverseTransform.position.x;
-    float py=reverseTransform.position.y;
-    glm::mat3 transMat=matTranslate(px,py);
-    //反过来乘，表示一步一步撤销变换，先撤销平移再撤销旋转最后缩放
-    return scaleMat*rotMat*transMat;
-
+    // (T * R * S)^-1 = S^-1 * R^-1 * T^-1。
+    return glm::inverse(transformToMatrix(transform));
 }

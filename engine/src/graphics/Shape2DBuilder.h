@@ -55,8 +55,8 @@ public:
         const float tau = 2.0f * kPi;
         for (int i = 0; i < segments; ++i) {
             float angle = tau * static_cast<float>(i) / static_cast<float>(segments);
-            float lx = std::cos(angle) * radius;
-            float ly = std::sin(angle) * radius;
+            float lx = std::cos(angle) * radius + pivot.x;
+            float ly = std::sin(angle) * radius + pivot.y;
             shape.points.push_back({lx, ly});
         }
 
