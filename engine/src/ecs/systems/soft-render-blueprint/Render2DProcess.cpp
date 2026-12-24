@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <stdexcept>
 
 #include "Shaders.h"
 #include "RenderComponents.h"
@@ -53,7 +54,15 @@ static Uniform * collectUniform(ecs::Scene* scene,Entity entity,Entity camera) {
         );//没有投影但要坐标归一化
     //列向量约定
     auto mvpMatrix=projectMatrix*viewMatrix*modelMatrix;
-    auto* recipe= std::any_cast<SoftRecipe>(&drawableFlag->material.passRecipeMap["2dprocess"]);
+    constexpr const char* recipeKey = "2dprocess";
+    auto recipeIt = drawableFlag->material.passRecipeMap.find(recipeKey);
+    if (recipeIt == drawableFlag->material.passRecipeMap.end()) {
+        throw std::runtime_error("Drawable2DFlag 缺少 2dprocess 的 SoftRecipe");
+    }
+    auto* recipe = std::any_cast<SoftRecipe>(&recipeIt->second);
+    if (recipe == nullptr) {
+        throw std::runtime_error("2dprocess 的材质配置不是 SoftRecipe");
+    }
     SDL_Surface* texture=recipe->surface;
     auto* uniform=new Uniform2D();
     uniform->mvpMatrix=mvpMatrix;

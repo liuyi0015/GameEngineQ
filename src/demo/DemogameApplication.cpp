@@ -92,7 +92,7 @@ private:
             //todo 目前pipeline写死在render2dProcess，这里配置无效
             SoftRecipe recipe={"img1-pipeline",{255,255,255,255},img1_surface};
             Material material;
-            material.passRecipeMap["2dpass"] = recipe;
+            material.passRecipeMap["2dprocess"] = recipe;
             ecs::setComponent<Drawable2DFlag>(this,img1_entity,Drawable2DFlag{0,material,mesh});
 
             // ecs::setComponent<RotationFlag>(this,img1_entity,{-40.0f});
@@ -102,7 +102,7 @@ private:
             animClip.loop=true;
             //拿组件里的地址而不是源数据地址，注意取地址符
             SoftRecipe * materialPtrOnDrawable = std::any_cast<SoftRecipe>(
-                &ecs::getComponentPtr<Drawable2DFlag>(this,img1_entity)->material.passRecipeMap["2dpass"]);
+                &ecs::getComponentPtr<Drawable2DFlag>(this,img1_entity)->material.passRecipeMap["2dprocess"]);
             auto* frame_timeline=new FrameTimeline("anim1",&materialPtrOnDrawable->surface);
             animClip.timelines.push_back(std::shared_ptr<FrameTimeline>(frame_timeline));
             animFlag.anims.push_back(animClip);
@@ -238,7 +238,7 @@ private:
             mesh.indices=shape.indices;
             SoftRecipe recipe=SoftRecipe{"3d_pipeline",{255,255,255,255},nullptr};
             Material material;
-            material.passRecipeMap["3dpass"] = recipe;
+            material.passRecipeMap["3dprocess"] = recipe;
             ecs::setComponent<Drawable3DFlag>(this,cube,Drawable3DFlag{material,mesh});
         }
         {
@@ -291,8 +291,8 @@ void DemogameApplication::init() {
     auto* sdlgpuRenderSystem=new SdlGpuRenderSystem();
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
     auto* cameraControlSystem=new CameraControlSystem();
-    ecs::Scene* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,softRenderSystem);
-    ecs::Scene* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
+    ecs::Scene* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
+    ecs::Scene* scene2=new Scene2(changeTransform3dSystem,softRenderSystem,cameraControlSystem);
     scene=scene2;
 	AudioPlayer::loadAndPlay("assets/2.mp3");
     scene->init();

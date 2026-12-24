@@ -25,7 +25,7 @@ struct VertexAttrib2D {//每个顶点各自的数据
     glm::vec4 color;
 };
 struct Uniform2D:Uniform {
-    ColorBuffer* texture;
+    ColorBuffer* texture = nullptr;
     glm::mat3 mvpMatrix;
     ~Uniform2D() override {
         delete texture;
@@ -50,7 +50,7 @@ struct Mesh3D {
 };
 struct Uniform3D:Uniform {
     glm::mat4 mvpMatrix;
-    ColorBuffer* texture;
+    ColorBuffer* texture = nullptr;
     ~Uniform3D() override {
         delete texture;
     }
@@ -68,7 +68,7 @@ struct UniformLight3D:Uniform {
     float specularStrength;//高光（镜面反射）强度
     float shininess;//光泽度
     float ambientStrength;//环境光强度
-    ColorBuffer* texture;
+    ColorBuffer* texture = nullptr;
     ~UniformLight3D() override {
         delete texture;
     }

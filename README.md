@@ -1,3 +1,4 @@
+# *使用了AI生成*
 
 ## 构建项目
 
@@ -31,7 +32,7 @@
 cmake-build/GameEngineQDemo.exe
 ```
 
-工具未加入 PATH 时，可以通过参数指定：
+工具未加入 PATH 时，可以通过参数指定，如：
 
 ```powershell
 ./build.ps1 -CMakePath "C:\tools\cmake\bin\cmake.exe"

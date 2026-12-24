@@ -39,8 +39,15 @@ void SoftRenderSystem::draw() {
     //2d
     render2dProcess->uploadData(scene);
     for (Entity camera2d:ecs::searchEntity<Camera2DComp>(scene)) {
-        std::string targetName=ecs::getComponentPtr<Camera2DComp>(scene,camera2d)->targetName;
-        ColorBuffer* target=targets[targetName];
+        auto* camera = ecs::getComponentPtr<Camera2DComp>(scene,camera2d);
+        if (camera == nullptr) {
+            continue;
+        }
+        const std::string targetName = camera->targetName.empty() ? "default2d" : camera->targetName;
+        ColorBuffer*& target = targets[targetName];
+        if (target == nullptr) {
+            target = new ColorBuffer(static_cast<int>(camera->captureWidth), static_cast<int>(camera->captureHeight));
+        }
         renderCompositorProcess->srcs.push_back(target);
         render2dProcess->draw(scene,target,camera2d);
     }
@@ -48,8 +55,15 @@ void SoftRenderSystem::draw() {
     //3d
     render3dProcess->uploadData(scene);
     for (Entity camera3d:ecs::searchEntity<Camera3DComp>(scene)) {
-        std::string targetName=ecs::getComponentPtr<Camera3DComp>(scene,camera3d)->targetName;
-        ColorBuffer* target=targets[targetName];
+        auto* camera = ecs::getComponentPtr<Camera3DComp>(scene,camera3d);
+        if (camera == nullptr) {
+            continue;
+        }
+        const std::string targetName = camera->targetName.empty() ? "default3d" : camera->targetName;
+        ColorBuffer*& target = targets[targetName];
+        if (target == nullptr) {
+            target = new ColorBuffer(gpu->swapchain_texture->width, gpu->swapchain_texture->height);
+        }
         renderCompositorProcess->srcs.push_back(target);
         render3dProcess->draw(scene,target,camera3d);
     }

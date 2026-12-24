@@ -4,9 +4,12 @@
 
 #include "Shaders.h"
 
+#include <stdexcept>
+
 #include "RenderComponents.h"
 #include "Render2DProcess.h"
 #include "RenderCompositorProcess.h"
+#include "../render-chain/Upload3DPass.h"
 
 
 VertexShaderOutput *Default2DShader::vertexShader(const std::any& in, const Uniform *uniformBase) {
@@ -44,15 +47,32 @@ glm::vec4 Default2DShader::fragmentShader(const FragmentAttrib *in, const Unifor
 
 VertexShaderOutput *Default3DShader::vertexShader(const std::any &in, const Uniform *uniformBase) {
     auto out= new VertexShaderOutput();
-    auto vert = std::any_cast<VertexAttrib3D>(in);
     auto* uniform=(Uniform3D*)uniformBase;
+
+    glm::vec3 position;
+    glm::vec2 uv{0.0f};
+    glm::vec4 color{1.0f};
+    glm::vec3 normal{0.0f};
+    if (const auto* vert = std::any_cast<ColorVertex3D>(&in)) {
+        position = vert->pos;
+        color = vert->color;
+    } else if (const auto* vert = std::any_cast<VertexAttrib3D>(&in)) {
+        position = vert->pos;
+        uv = vert->uv;
+        color = vert->color;
+        normal = vert->normal;
+    } else {
+        delete out;
+        throw std::runtime_error("Default3DShader 不支持当前顶点类型");
+    }
+
     //把顶点从模型空间换到裁剪空间直接到ndc空间
-    glm::vec4 vScreenPos = uniform ->mvpMatrix * glm::vec4(vert.pos.x, vert.pos.y,vert.pos.z, 1.0f);
+    glm::vec4 vScreenPos = uniform->mvpMatrix * glm::vec4(position, 1.0f);
     glm::vec4 ndcPos={vScreenPos.x/vScreenPos.w,vScreenPos.y/vScreenPos.w,vScreenPos.z/vScreenPos.w,1};
     out->pos={ndcPos.x, ndcPos.y, ndcPos.z,ndcPos.w};
-    out->uv=glm::vec2(vert.uv.x, vert.uv.y);
-    out->color = {1,1,1,1};
-    out->normal=vert.normal;
+    out->uv=uv;
+    out->color=color;
+    out->normal=normal;
     return out;
 }
 

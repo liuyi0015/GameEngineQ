@@ -32,13 +32,20 @@ add_custom_command(TARGET GameEngineQDemo POST_BUILD
         VERBATIM
 )
 if(MINGW)
-
-    # 静态链接 libstdc++ 和 libgcc，避免运行时缺少 DLL，MINGW/GCC编译后经常要这个库
-    target_link_options(${PROJECT_NAME} PRIVATE
-            -static-libstdc++ -static-libgcc
-    )
-
-
+    # exe 与引擎 DLL 必须共用同一套 C++ 运行库，不能一边静态、一边动态。
+    # CMake 不会把编译器自身的运行库列入 TARGET_RUNTIME_DLLS，因此从当前编译器目录复制。
+    get_filename_component(GAMEENGINE_MINGW_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    foreach(runtime_library IN ITEMS libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll)
+        set(runtime_library_path "${GAMEENGINE_MINGW_BIN_DIR}/${runtime_library}")
+        if(EXISTS "${runtime_library_path}")
+            add_custom_command(TARGET GameEngineQDemo POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${runtime_library_path}"
+                    "$<TARGET_FILE_DIR:GameEngineQDemo>"
+                    VERBATIM
+            )
+        endif()
+    endforeach()
 endif()
 if(MSVC)
     target_compile_options(GameEngineQDemo PRIVATE /utf-8)

@@ -4,6 +4,8 @@
 
 #include "Render3DProcess.h"
 
+#include <stdexcept>
+
 #include "Shaders.h"
 #include "RenderComponents.h"
 #include "../../../ecs/Util.h"
@@ -41,7 +43,15 @@ static Uniform * collectUniform(ecs::Scene* scene,Entity entity,Entity camera) {
     auto viewMatrix = glm::inverse(cameraWorldMatrix);
     auto projectMatrix=Transform3DUtil::matProject(cameraComp->fov,cameraComp->a,cameraComp->nearZ,cameraComp->farZ);
     auto mvpMatrix=projectMatrix*viewMatrix*modelMatrix;
-    auto* recipe = std::any_cast<SoftRecipe>( &drawableFlag->material.passRecipeMap["3dprocess"]);
+    constexpr const char* recipeKey = "3dprocess";
+    auto recipeIt = drawableFlag->material.passRecipeMap.find(recipeKey);
+    if (recipeIt == drawableFlag->material.passRecipeMap.end()) {
+        throw std::runtime_error("Drawable3DFlag 缺少 3dprocess 的 SoftRecipe");
+    }
+    auto* recipe = std::any_cast<SoftRecipe>(&recipeIt->second);
+    if (recipe == nullptr) {
+        throw std::runtime_error("3dprocess 的材质配置不是 SoftRecipe");
+    }
     auto texture=recipe->surface;
     auto* uniform=new Uniform3D();
     uniform->mvpMatrix=mvpMatrix;
