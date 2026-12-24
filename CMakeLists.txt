@@ -26,12 +26,12 @@ add_custom_command(TARGET GameEngineQDemo POST_BUILD
         $<TARGET_FILE_DIR:GameEngineQDemo>
 
         COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/build"
+        "${CMAKE_CURRENT_SOURCE_DIR}/copy/"
         "$<TARGET_FILE_DIR:GameEngineQDemo>"
         COMMAND_EXPAND_LISTS
         VERBATIM
 )
-if(WIN32)
+if(MINGW)
 
     # 静态链接 libstdc++ 和 libgcc，避免运行时缺少 DLL，MINGW/GCC编译后经常要这个库
     target_link_options(${PROJECT_NAME} PRIVATE
