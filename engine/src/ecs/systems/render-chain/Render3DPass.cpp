@@ -30,7 +30,7 @@ static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Wind
     // 渲染管线创建（2）着色器
     // ----顶点着色器
     size_t vsCodeSize;
-    void* vsCode = SDL_LoadFile("shaders/3d_color.vert.spv", &vsCodeSize);
+    void* vsCode = SDL_LoadFile("assets/shader/3d_color.vert.spv", &vsCodeSize);
     if (vsCode == nullptr) {
         std::cerr << "顶点着色器文件加载失败!" << std::endl;
         return nullptr;
@@ -51,7 +51,7 @@ static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Wind
     SDL_free(vsCode);
     // ----片元着色器
     size_t fsCodeSize;
-    void* fsCode = SDL_LoadFile("shaders/color.frag.spv", &fsCodeSize);
+    void* fsCode = SDL_LoadFile("assets/shader/color.frag.spv", &fsCodeSize);
     if (fsCode == nullptr) {
         std::cerr << "片元着色器文件加载失败!" << std::endl;
         return nullptr;
@@ -138,9 +138,9 @@ static MVP collectMVP(ecs::Scene* scene,Entity entity,Entity camera) {
     assert(transformComp!=nullptr&&drawableFlag!=nullptr&&cameraComp!=nullptr&&cameraTransformComp!=nullptr);
     auto modelMatrix=TransformSceneUtil::computeLocalToWorldMatrix(*transformComp,scene);
     auto cameraWorldMatrix = TransformSceneUtil::computeLocalToWorldMatrix(*cameraTransformComp, scene);
-    Transform3D debugTransform=Transform3DUtil::matrixToTransform(modelMatrix);
-    transformComp->transform.print();
-    debugTransform.print();
+    // Transform3D debugTransform=Transform3DUtil::matrixToTransform(modelMatrix);
+    // transformComp->transform.print();
+    // debugTransform.print();
     auto viewMatrix = glm::inverse(cameraWorldMatrix);
     // auto projectMatrix=Transform3DUtil::matProject(cameraComp->fov,cameraComp->a,cameraComp->nearZ,cameraComp->farZ);
     // auto viewMatrix=glm::lookAt(cameraTransformComp->transform.position, glm::vec3(1,1,-1)*cameraTransformComp->transform.rotation, glm::vec3(0.0f, 1.0f, 0.0f)*cameraTransformComp->transform.rotation);

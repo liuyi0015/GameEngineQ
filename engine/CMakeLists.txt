@@ -3,18 +3,25 @@ project("GameEngineQ")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_library(${PROJECT_NAME})
 
-# 编译主程序源文件
+option(GAMEENGINE_BUILD_TESTING "Build GameEngineQ tests" ON)
+if(GAMEENGINE_BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 file(GLOB_RECURSE GAMEENGINE_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/**.cpp"
 )
 #list(SORT GAMEENGINE_SOURCES)
 
-add_library(${PROJECT_NAME}
+# engine/src 是对外 API 根目录；链接 GameEngineQ 的目标会自动继承该搜索路径。
+target_sources(${PROJECT_NAME}
+        PRIVATE
         ${GAMEENGINE_SOURCES}
 )
 
-# engine/src 是对外 API 根目录；链接 GameEngineQ 的目标会自动继承该搜索路径。
+# target_sources 只登记文件，不会添加头文件搜索路径；链接引擎的目标需要继承这个目录。
 target_include_directories(${PROJECT_NAME} PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
 )
@@ -81,5 +88,5 @@ if(MINGW)
 
 endif ()
 if(MSVC)
-    target_compile_options(GameEngineQ PRIVATE /utf-8)
+    target_compile_options(GameEngineQ PUBLIC /utf-8)
 endif()

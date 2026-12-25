@@ -3,13 +3,13 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include "core/AudioPlayer.h"
-#include "Config.h"
+#include "demo/src/Config.h"
 #include "core/Application.h"
 #include "SDL3_image/SDL_image.h"
 
 #include "core/Context.hpp"
 #include "core/EventBus.h"
-#include "demo/DemogameApplication.h"
+#include "demo/src/DemogameApplication.h"
 #include "input/InputMapping.h"
 
 #if _WIN32

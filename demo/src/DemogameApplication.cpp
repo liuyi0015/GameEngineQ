@@ -121,24 +121,24 @@ private:
     void loadResources() {
         //加载资源
         //文字显示
-        TTF_Font* font1=TTF_OpenFont("assets/1.ttf", 24);
+        TTF_Font* font1=TTF_OpenFont("assets/font/1.ttf", 24);
         if (font1==nullptr) {
-            throw std::runtime_error(std::string("字体加载失败 assets/1.ttf：")+SDL_GetError());
+            throw std::runtime_error(std::string("字体加载失败 assets/font/1.ttf")+SDL_GetError());
         }
         SDL_Surface* textSurface=TTF_RenderText_Blended_Wrapped(font1,"hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!hello,ttf!",90,{255,255,255},80);
         if (textSurface==nullptr) {
             throw std::runtime_error(std::string("文字渲染失败：")+SDL_GetError());
         }
 
-        auto* img1=IMG_Load("assets/1.png");
+        auto* img1=IMG_Load("assets/texture/1.png");
         if (img1==nullptr) {
-            throw std::runtime_error(std::string("图片加载失败 assets/1.png：")+SDL_GetError());
+            throw std::runtime_error(std::string("图片加载失败 assets/texture/1.png：")+SDL_GetError());
         }
         ResourceManager::getInstance().getSurfaceCache().set("img1-tex",img1);
         //动画
-        auto anim1=IMG_LoadAnimation("assets/1.gif");
+        auto anim1=IMG_LoadAnimation("assets/texture/1.gif");
         if (anim1==nullptr) {
-            throw std::runtime_error(std::string("动画加载失败 assets/1.gif：")+SDL_GetError());
+            throw std::runtime_error(std::string("动画加载失败 assets/texture/1.gif：")+SDL_GetError());
         }
         ResourceManager::getInstance().getAnimationCache().set("anim1",anim1);
     }
@@ -183,7 +183,7 @@ public:
 class Scene2:public ecs::Scene {
 private:
     void loadResources() {
-        auto* img1=IMG_Load("assets/1.png");
+        auto* img1=IMG_Load("assets/texture/1.png");
             ResourceManager::getInstance().getSurfaceCache().set("img1-tex",img1);
     }
     void loadContent(CameraControlSystem* cameraControlSystem) {
@@ -294,6 +294,6 @@ void DemogameApplication::init() {
     ecs::Scene* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
     ecs::Scene* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
     scene=scene2;
-	AudioPlayer::loadAndPlay("assets/2.mp3");
+	AudioPlayer::loadAndPlay("assets/sound/2.mp3");
     scene->init();
 }
