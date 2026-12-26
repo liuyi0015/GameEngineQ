@@ -1,0 +1,76 @@
+#version 450
+// 3D 贴图 + 多光源 Lambert 漫反射（支持平行光、点光源距离衰减、聚光锥角与距离衰减，光源自动收集自场景组件）。
+// 贴图槽位：set=2, binding=0（对应 Render3DPass 的 SDL_BindGPUFragmentSamplers 槽位 0）。
+// 材质参数：set=3, binding=0（passRecipeMap["frag_params"]，可选）：
+//   p0 = RGBA 材质叠色（默认 1,1,1,1）
+// 场景光源：set=3, binding=1（引擎每帧自动收集与上传，slot 1）：
+//   camPosCount.xyz = 相机世界位置（自动计算），camPosCount.w = 光源数
+//   ambient.rgb = 场景基础环境光颜色
+layout(set = 2, binding = 0) uniform sampler2D texSampler;
+layout(location = 0) in vec3 inWorldPos;
+layout(location = 1) in vec4 inColor;
+layout(location = 2) in vec3 inNormal;
+layout(location = 3) in vec2 inUV;
+layout(location = 4) in float inViewDepth;
+layout(location = 0) out vec4 fragColor;
+
+layout(set = 3, binding = 0) uniform MaterialParams {
+    vec4 p0;
+    vec4 p1;
+    vec4 p2;
+    vec4 p3;
+} mp;
+
+struct GpuLight {
+    vec4 posRange;   // xyz 世界位置, w range
+    vec4 colInt;     // rgb 颜色, w 强度
+    vec4 dirType;    // xyz 光线传播方向, w 类型(0=平行,1=点,2=聚光)
+    vec4 spotCos;    // x cos(inner), y cos(outer)
+};
+
+layout(set = 3, binding = 1) uniform SceneLights {
+    vec4 camPosCount;
+    vec4 ambient;
+    vec4 reserved0;
+    vec4 reserved1;
+    GpuLight lights[16];
+} sl;
+
+void main() {
+    vec4 texel = texture(texSampler, inUV);
+    vec3 albedo = texel.rgb * inColor.rgb * mp.p0.rgb;
+
+    vec3 n = normalize(inNormal);
+    if (length(inNormal) < 0.0001) n = vec3(0.0, 1.0, 0.0);
+    vec3 viewDir = normalize(sl.camPosCount.xyz - inWorldPos);
+    if (dot(n, viewDir) < 0.0) n = -n; // 双面光照修正
+
+    int count = clamp(int(sl.camPosCount.w + 0.5), 0, 16);
+    vec3 diffuseLight = sl.ambient.rgb;
+    for (int i = 0; i < 16; ++i) {
+        if (i >= count) break;
+        GpuLight L = sl.lights[i];
+        int type = int(L.dirType.w + 0.5);
+        vec3 toLight;
+        float atten = 1.0;
+        if (type == 0) {
+            toLight = normalize(-L.dirType.xyz);
+        } else {
+            vec3 delta = L.posRange.xyz - inWorldPos;
+            float dist = length(delta);
+            if (dist > L.posRange.w) continue;
+            toLight = delta / max(dist, 0.0001);
+            float r = dist / max(L.posRange.w, 0.0001);
+            atten = max(0.0, 1.0 - r * r);
+            atten *= atten; // 平滑平方衰减，range 边界处为 0
+            if (type == 2) {
+                float cosAngle = dot(normalize(L.dirType.xyz), -toLight);
+                float spot = clamp((cosAngle - L.spotCos.y) / max(L.spotCos.x - L.spotCos.y, 0.0001), 0.0, 1.0);
+                atten *= spot * spot;
+            }
+        }
+        float ndotl = max(dot(n, toLight), 0.0);
+        diffuseLight += L.colInt.rgb * L.colInt.w * ndotl * atten;
+    }
+    fragColor = vec4(albedo * diffuseLight, texel.a * inColor.a * mp.p0.a);
+}

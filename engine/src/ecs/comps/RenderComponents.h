@@ -5,6 +5,12 @@
 #ifndef GAMEENGINEQ_RENDERCOMPONENTS_H
 #define GAMEENGINEQ_RENDERCOMPONENTS_H
 #include "glm/vec3.hpp"
+#include "glm/vec2.hpp"
+#include "glm/vec4.hpp"
+#include <string>
+#include <vector>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_surface.h>
 #include <any>
 struct Mesh {
     std::vector<std::any> vertices;
@@ -38,6 +44,20 @@ struct Camera3DComp {
     float nearZ;
     float farZ;
     std::string targetName;
+};
+
+// 2D 材质贴图配方（纯数据结构：GPU Render2DPass、TextLabelSystem 与软渲染插件共用读取；不包含任何软渲染器类）
+struct SoftRecipe {
+    std::string pipeline_name;
+    SDL_Color color;
+    SDL_Surface* surface;
+};
+
+// 2D 顶点数据（纯数据结构：Upload2DPass / Render2DPass / 软渲染插件共用）
+struct VertexAttrib2D {
+    glm::vec2 pos;          // 局部坐标
+    glm::vec2 uv;
+    glm::vec4 color{1.0f};  // 默认白色顶点色
 };
 
 #endif //GAMEENGINEQ_RENDERCOMPONENTS_H

@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <vector>
 
-#include "../soft-render-blueprint/RenderComponents.h"
 #include "../../Util.h"
 #include "../../comps/RenderComponents.h"
 #include "../../util/TransformSceneUtil.h"

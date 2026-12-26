@@ -8,12 +8,13 @@
 
 //物体在GPU的资源位置
 struct DrawableGPUMesh {
-    SDL_GPUBuffer* vertexBuffer;
-    size_t vertexCount;
-    Uint32 vertexOffset;
+    SDL_GPUBuffer* vertexBuffer = nullptr;
+    size_t vertexCount = 0;
+    Uint32 vertexOffset = 0;
+    Uint32 vertexStride = 28; // 每顶点字节数：ColorVertex3D=28，Vertex3D=48
 
-    SDL_GPUBuffer* indexBuffer;
-    size_t indexCount;
-    Uint32 indexOffset;
+    SDL_GPUBuffer* indexBuffer = nullptr;
+    size_t indexCount = 0;
+    Uint32 indexOffset = 0;
 };
 #endif //GAMEENGINEQ_DRAWABLEGPUMESH_H

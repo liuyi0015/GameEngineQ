@@ -8,29 +8,17 @@
 #include <vector>
 #include "SDL3/SDL_pixels.h"
 #include "glm/glm.hpp"
-#include "../../../renderer/soft-render/GpuSimulator.h"
+#include "renderer/soft-render/GpuSimulator.h"
+#include "ecs/comps/RenderComponents.h"
 
 
 //后面可能分成不同的材质类型
-struct SoftRecipe {
-    std::string pipeline_name;
-    SDL_Color color;
-    SDL_Surface* surface;
-};
-
-
-struct VertexAttrib2D {//每个顶点各自的数据
-    glm::vec2 pos;// ndc
-    glm::vec2 uv;
-    glm::vec4 color;
-};
+// SoftRecipe 与 VertexAttrib2D 已归入核心 ecs/comps/RenderComponents.h（上方已包含），此处保留 Uniform2D/Mesh2D 等软渲染专属类型。
+// 注意：各 Uniform 中的 texture 均为非拥有借用指针（由 Render2DProcess / Render3DProcess 的贴图缓存持有），
+// 因此析构不 delete，避免每帧每个实体重复深拷贝整张 SDL_Surface 的像素缓冲。
 struct Uniform2D:Uniform {
     ColorBuffer* texture = nullptr;
-    glm::mat3 mvpMatrix;
-    ~Uniform2D() override {
-        delete texture;
-    }
-
+    glm::mat3 mvpMatrix{1.0f};
 };
 struct Mesh2D {
     std::vector<VertexAttrib2D> vertices;
@@ -40,20 +28,20 @@ struct Mesh2D {
 
 struct VertexAttrib3D {
     glm::vec3 pos;//w要留下做透视除法和裁剪
-    glm::vec2 uv;
-    glm::vec4 color;
-    glm::vec3 normal;
+    glm::vec2 uv{0.0f};
+    glm::vec4 color{1.0f};
+    glm::vec3 normal{0.0f};
 };
 struct Mesh3D {
     std::vector<VertexAttrib3D> vertices;
     std::vector<glm::ivec3> indices;
 };
 struct Uniform3D:Uniform {
-    glm::mat4 mvpMatrix;
-    ColorBuffer* texture = nullptr;
-    ~Uniform3D() override {
-        delete texture;
-    }
+    glm::mat4 mvpMatrix{1.0f};
+    glm::mat4 modelMatrix{1.0f};
+    glm::mat4 viewMatrix{1.0f};
+    glm::vec3 cameraWorldPos{0.0f};
+    ColorBuffer* texture = nullptr; // 非拥有借用
 };
 struct DirectionalLight {
     glm::vec3 direction;
@@ -68,9 +56,6 @@ struct UniformLight3D:Uniform {
     float specularStrength;//高光（镜面反射）强度
     float shininess;//光泽度
     float ambientStrength;//环境光强度
-    ColorBuffer* texture = nullptr;
-    ~UniformLight3D() override {
-        delete texture;
-    }
+    ColorBuffer* texture = nullptr; // 非拥有借用
 };
 #endif //GAMEENGINE_RENDERCOMPONENTS_H

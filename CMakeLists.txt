@@ -127,7 +127,7 @@ add_subdirectory(plugins/AnimationPlugin)
 add_subdirectory(plugins/ModelPlugin)
 add_subdirectory(plugins/Physics2DPlugin)
 add_subdirectory(plugins/Physics3DPlugin)
-add_subdirectory(plugins/MyJoystickBridgePlugin)
+add_subdirectory(plugins/SoftRenderPlugin)
 
 add_subdirectory(demo)
 #add_subdirectory(games/tetris)

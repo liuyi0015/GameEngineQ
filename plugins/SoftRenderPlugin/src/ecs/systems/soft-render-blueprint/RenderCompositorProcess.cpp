@@ -2,9 +2,9 @@
 // Created by abc17 on 2026/8/12.
 //
 
-#include "RenderCompositorProcess.h"
+#include "ecs/systems/soft-render-blueprint/RenderCompositorProcess.h"
 
-#include "Shaders.h"
+#include "ecs/systems/soft-render-blueprint/Shaders.h"
 
 
 void RenderCompositorProcess::registerPipelines() {
@@ -76,6 +76,8 @@ void RenderCompositorProcess::endFrame() {
 
     gpu->vert_buffers[this->vert_buffer_index]->vertices.clear();
     gpu->index_buffers[this->index_buffer_index]->indices.clear();
+    for (auto* u : gpu->uniform_buffers[this->uniform_buffer_index]->uniforms) {
+        delete u; // UniformCompositor 只借用 textures，不会删渲染目标缓冲
+    }
     gpu->uniform_buffers[this->uniform_buffer_index]->uniforms.clear();
-    //合成器的目标通常不变，不用释放
 }

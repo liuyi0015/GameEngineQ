@@ -6,23 +6,17 @@
 #define GAMEENGINE_RENDERCOMPOSITOR_H
 #include <vector>
 
-#include "../../../ecs/System.h"
-#include "../../../renderer/soft-render/GpuSimulator.h"
-#include "../../../core/Context.hpp"
-#include "RenderContext.h"
+#include "ecs/System.h"
+#include "renderer/soft-render/GpuSimulator.h"
+#include "core/Context.hpp"
+#include "ecs/systems/soft-render-blueprint/RenderContext.h"
 struct VertexCompose {
     glm::vec2 pos;// ndc
     glm::vec2 uv;
 };
 struct UniformCompositor:Uniform {
-    //合成器用的
+    // 合成器用的借用贴图缓冲（非拥有，生命周期由 RenderCompositorProcess / SoftRenderSystem 管理，禁止在此 delete）
     std::vector<ColorBuffer*>textures;
-    // 其他全局数据，比如时间、透明度、混合颜色、光照、高度图等也可以放这里
-    ~UniformCompositor() override {
-        for (auto* tb : textures) {
-            delete tb;
-        }
-    }
 };
 
 

@@ -6,24 +6,44 @@
 #include "../../Util.h"
 #include "../../comps/RenderComponents.h"
 
-//上传过程并不关心数据含义
-static void uploadToBuffer(SDL_GPUDevice *device,SDL_GPUBuffer* buffer,size_t dstOffset,void* data, size_t dataBytes) {
+#include <cstdint>
+#include <cstring>
+#include <stdexcept>
+#include <typeinfo>
 
+//上传过程并不关心数据含义
+static void uploadToBuffer(SDL_GPUDevice *device,SDL_GPUBuffer* buffer,size_t dstOffset,const void* data, size_t dataBytes) {
+    if (buffer == nullptr || data == nullptr || dataBytes == 0) {
+        return;
+    }
     // 顶点缓冲区数据上传（1）创建传输缓冲区，内存区
     SDL_GPUTransferBufferCreateInfo tboCreateInfo = {
         .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
-        .size = (Uint32)dataBytes
+        .size = static_cast<Uint32>(dataBytes)
     };
     SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &tboCreateInfo);
+    if (transferBuffer == nullptr) {
+        throw std::runtime_error(std::string("3D 传输缓冲区创建失败: ") + SDL_GetError());
+    }
 
     // 顶点缓冲区数据上传（2）顶点数据复制到传输缓冲区
     void* transferData = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+    if (transferData == nullptr) {
+        SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+        throw std::runtime_error(std::string("3D 传输缓冲区映射失败: ") + SDL_GetError());
+    }
     memcpy(transferData, data, dataBytes);
     SDL_UnmapGPUTransferBuffer(device, transferBuffer);
 
     // 顶点缓冲区数据上传（3）创建“上传用”命令缓冲区，开始复制过程
     SDL_GPUCommandBuffer* uploadCommandBuffer = SDL_AcquireGPUCommandBuffer(device);
-    SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(uploadCommandBuffer);
+    SDL_GPUCopyPass* copyPass = uploadCommandBuffer != nullptr
+        ? SDL_BeginGPUCopyPass(uploadCommandBuffer) : nullptr;
+    if (copyPass == nullptr) {
+        if (uploadCommandBuffer != nullptr) SDL_CancelGPUCommandBuffer(uploadCommandBuffer);
+        SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+        throw std::runtime_error(std::string("3D 上传 CopyPass 创建失败: ") + SDL_GetError());
+    }
 
     // 顶点缓冲区数据上传（4）将整块传输缓冲区的内容上传到顶点缓冲区
     SDL_GPUTransferBufferLocation location = {
@@ -32,8 +52,8 @@ static void uploadToBuffer(SDL_GPUDevice *device,SDL_GPUBuffer* buffer,size_t ds
     };
     SDL_GPUBufferRegion region = {
         .buffer = buffer,
-        .offset = (Uint32)dstOffset,
-        .size = (Uint32)dataBytes
+        .offset = static_cast<Uint32>(dstOffset),
+        .size = static_cast<Uint32>(dataBytes)
     };
     SDL_UploadToGPUBuffer(copyPass, &location, &region, false);
 
@@ -43,49 +63,94 @@ static void uploadToBuffer(SDL_GPUDevice *device,SDL_GPUBuffer* buffer,size_t ds
     SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
 }
 
-static SDL_GPUBuffer *uploadColor3DVertexToNewBuffer(SDL_GPUDevice *device,const std::vector<std::any>& vertices) {
-    //解包，构造Color3DVertex数组（修改内存布局）
-    std::vector<ColorVertex3D> tmp;
-    tmp.reserve(vertices.size());
-    for (auto &a : vertices) {
-        tmp.push_back(std::any_cast<ColorVertex3D>(a));
+static SDL_GPUBuffer* createBufferWithBytes(SDL_GPUDevice* device, SDL_GPUBufferUsageFlags usage,
+                                            size_t byteSize) {
+    if (byteSize == 0) {
+        return nullptr;
     }
-    //创建顶点缓冲区
-    SDL_GPUBufferCreateInfo vertBufferInfo = {
-        .usage = SDL_GPU_BUFFERUSAGE_VERTEX,
-        .size = 100000
+    SDL_GPUBufferCreateInfo bufferInfo = {
+        .usage = usage,
+        .size = static_cast<Uint32>(byteSize) // 按实际字节数分配，不再写死固定容量
     };
-    auto vertexBuffer=SDL_CreateGPUBuffer(device, &vertBufferInfo);
-    //上传顶点
-    uploadToBuffer(device,vertexBuffer,0,(void*)tmp.data(),tmp.size()*sizeof(ColorVertex3D));
-    return vertexBuffer;
+    SDL_GPUBuffer* buffer = SDL_CreateGPUBuffer(device, &bufferInfo);
+    if (buffer == nullptr) {
+        throw std::runtime_error(std::string("3D GPU 缓冲区创建失败: ") + SDL_GetError());
+    }
+    return buffer;
 }
-static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::vector<Indice>& indices) {
 
-    //创建索引缓冲区
-    SDL_GPUBufferCreateInfo indexBufferInfo = {
-        .usage = SDL_GPU_BUFFERUSAGE_INDEX,
-        .size = 100000
-    };
-    auto indexBuffer=SDL_CreateGPUBuffer(device, &indexBufferInfo);
-    //上传索引
-    uploadToBuffer(device,indexBuffer,0,(void*)indices.data(),indices.size()*sizeof(Indice));
+template <typename T>
+static SDL_GPUBuffer* uploadTypedVertices(SDL_GPUDevice* device,
+                                          const std::vector<std::any>& vertices, Uint32& outStride) {
+    std::vector<T> tmp;
+    tmp.reserve(vertices.size());
+    for (const auto& a : vertices) {
+        // 元素类型与首个不一致时由 std::any_cast 直接抛 bad_any_cast，不静默混排
+        tmp.push_back(std::any_cast<T>(a));
+    }
+    const size_t bytes = tmp.size() * sizeof(T);
+    SDL_GPUBuffer* buffer = createBufferWithBytes(device, SDL_GPU_BUFFERUSAGE_VERTEX, bytes);
+    uploadToBuffer(device, buffer, 0, tmp.data(), bytes);
+    outStride = static_cast<Uint32>(sizeof(T));
+    return buffer;
+}
+
+static SDL_GPUBuffer* uploadVertexData(SDL_GPUDevice* device,
+                                       const std::vector<std::any>& vertices,
+                                       size_t& outCount, Uint32& outStride) {
+    outCount = vertices.size();
+    outStride = static_cast<Uint32>(sizeof(ColorVertex3D));
+    if (vertices.empty()) {
+        return nullptr;
+    }
+    if (std::any_cast<ColorVertex3D>(&vertices[0]) != nullptr) {
+        return uploadTypedVertices<ColorVertex3D>(device, vertices, outStride);
+    }
+    if (std::any_cast<Vertex3D>(&vertices[0]) != nullptr) {
+        return uploadTypedVertices<Vertex3D>(device, vertices, outStride);
+    }
+    throw std::runtime_error("Upload3DPass: 不支持的顶点类型（仅支持 ColorVertex3D 或 Vertex3D）");
+}
+
+static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::vector<Indice>& indices) {
+    if (indices.empty()) {
+        return nullptr;
+    }
+    // glm::ivec3 显式展开为连续 uint32 索引流，避免向量对齐填充导致索引错位
+    std::vector<uint32_t> flatIndices;
+    flatIndices.reserve(indices.size() * 3);
+    for (const auto& tri : indices) {
+        flatIndices.push_back(static_cast<uint32_t>(tri.x));
+        flatIndices.push_back(static_cast<uint32_t>(tri.y));
+        flatIndices.push_back(static_cast<uint32_t>(tri.z));
+    }
+    const size_t bytes = flatIndices.size() * sizeof(uint32_t);
+    SDL_GPUBuffer* indexBuffer = createBufferWithBytes(device, SDL_GPU_BUFFERUSAGE_INDEX, bytes);
+    uploadToBuffer(device, indexBuffer, 0, flatIndices.data(), bytes);
     return indexBuffer;
 }
 
 void Upload3DPass::uploadData(ecs::Scene *scene,std::unordered_map<Entity, DrawableGPUMesh>& drawableMeshes) {
     for (const Entity entity:ecs::getEntities<Drawable3DFlag>(scene)) {
         auto* drawableFlag= ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
-        drawableMeshes.insert({entity, DrawableGPUMesh{}});
-        //上传顶点
-        drawableMeshes.at(entity).vertexBuffer = uploadColor3DVertexToNewBuffer(device, drawableFlag->mesh.vertices);
-        drawableMeshes.at(entity).vertexCount=drawableFlag->mesh.vertices.size();
-        // 每个物体使用独立缓冲区，SDL_GPUBufferBinding 的字节偏移应从 0 开始。
-        drawableMeshes.at(entity).vertexOffset=0;
-        //上传索引
-        drawableMeshes.at(entity).indexBuffer = uploadIndexToNewBuffer(device, drawableFlag->mesh.indices);
-        drawableMeshes.at(entity).indexCount=drawableFlag->mesh.indices.size()*3;
-        drawableMeshes.at(entity).indexOffset=0;
+        if (drawableFlag == nullptr) continue;
 
+        DrawableGPUMesh gpuMesh{};
+        gpuMesh.vertexBuffer = uploadVertexData(device, drawableFlag->mesh.vertices,
+                                                gpuMesh.vertexCount, gpuMesh.vertexStride);
+        gpuMesh.vertexOffset = 0;
+        gpuMesh.indexBuffer = uploadIndexToNewBuffer(device, drawableFlag->mesh.indices);
+        gpuMesh.indexCount = drawableFlag->mesh.indices.size() * 3;
+        gpuMesh.indexOffset = 0;
+
+        // 重复上传（如场景重进触发 start）时先释放旧缓冲，避免 GPU 内存泄漏
+        const auto it = drawableMeshes.find(entity);
+        if (it != drawableMeshes.end()) {
+            if (it->second.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.vertexBuffer);
+            if (it->second.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.indexBuffer);
+            it->second = gpuMesh;
+        } else {
+            drawableMeshes.emplace(entity, gpuMesh);
+        }
     }
 }

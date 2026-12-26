@@ -12,7 +12,9 @@
 class CameraControlSystem :public ecs::System{
 private:
     size_t motionSubscribeId{};
-    size_t keyboardSubscribeId{};
+    size_t buttonSubscribeId{};
+    size_t wheelSubscribeId{};
+    bool rightMouseDown = false;
 
 public:
     Entity camera{};

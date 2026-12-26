@@ -39,7 +39,7 @@
 #include "ecs/comps/TextComponents.h"
 #include "ecs/systems/render-chain/SdlGpuRenderSystem.h"
 #include "ecs/systems/render-chain/TextLabelSystem.h"
-#include "ecs/systems/soft-render-blueprint/RenderComponents.h"
+#include "ecs/comps/RenderComponents.h"
 #include "ecs/util/TransformSceneUtil.h"
 #include "input/InputState.h"
 

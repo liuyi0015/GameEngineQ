@@ -16,7 +16,6 @@
 #include <glm/mat4x4.hpp>
 
 #include "glm/vec2.hpp"
-#include "../soft-render-blueprint/RenderComponents.h"
 #include "../../Util.h"
 #include "../../BaseComponents.h"
 #include "../../comps/RenderComponents.h"
