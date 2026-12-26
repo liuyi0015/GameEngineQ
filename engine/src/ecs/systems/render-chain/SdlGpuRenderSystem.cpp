@@ -81,11 +81,20 @@ SdlGpuRenderSystem::~SdlGpuRenderSystem() {
 void SdlGpuRenderSystem::start() {
     assert(scene!=nullptr);
     if (!device || !upload3dPass) return;
+    // 跨场景共享本 System 时先释放上一场景的网格缓存（不同场景实体 id 可能重叠，不能混用旧 buffer）
+    for (auto& [entity, mesh] : drawableMeshes) {
+        (void)entity;
+        if (mesh.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, mesh.vertexBuffer);
+        if (mesh.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, mesh.indexBuffer);
+    }
+    drawableMeshes.clear();
     upload3dPass->uploadData(scene, drawableMeshes);
 }
 void SdlGpuRenderSystem::draw() {
     if (!device || !window || !render2dPass || !render3dPass) return;
     assert(scene!=nullptr);
+    // 每帧渲染前增量同步：支持逻辑帧中运行时 createEntity / destroyEntity 的动态 3D 网格即时显示与释放
+    upload3dPass->uploadData(scene, drawableMeshes);
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
     if (commandBuffer == nullptr) {
         return;

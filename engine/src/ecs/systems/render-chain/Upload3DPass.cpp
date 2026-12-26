@@ -131,9 +131,32 @@ static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::v
 }
 
 void Upload3DPass::uploadData(ecs::Scene *scene,std::unordered_map<Entity, DrawableGPUMesh>& drawableMeshes) {
-    for (const Entity entity:ecs::getEntities<Drawable3DFlag>(scene)) {
-        auto* drawableFlag= ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
+    if (scene == nullptr) return;
+
+    // 1) 清理已销毁实体或已移除 Drawable3DFlag 组件的 GPU 缓冲，释放显存
+    for (auto it = drawableMeshes.begin(); it != drawableMeshes.end();) {
+        const Entity entity = it->first;
+        const bool hasDrawable = ecs::isEntityAlive(scene, entity) &&
+            ecs::getComponentPtr<Drawable3DFlag>(scene, entity) != nullptr;
+        if (!hasDrawable) {
+            if (it->second.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.vertexBuffer);
+            if (it->second.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.indexBuffer);
+            it = drawableMeshes.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    // 2) 增量同步：仅对新增实体或顶点数发生变化的实体上传顶点/索引，避免每帧重复上传静态网格
+    for (const Entity entity : ecs::getEntities<Drawable3DFlag>(scene)) {
+        auto* drawableFlag = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
         if (drawableFlag == nullptr) continue;
+
+        const size_t newVertexCount = drawableFlag->mesh.vertices.size();
+        const auto existing = drawableMeshes.find(entity);
+        if (existing != drawableMeshes.end() && existing->second.vertexCount == newVertexCount) {
+            continue; // 网格未变，复用已有 GPU 缓冲
+        }
 
         DrawableGPUMesh gpuMesh{};
         gpuMesh.vertexBuffer = uploadVertexData(device, drawableFlag->mesh.vertices,
@@ -143,12 +166,10 @@ void Upload3DPass::uploadData(ecs::Scene *scene,std::unordered_map<Entity, Drawa
         gpuMesh.indexCount = drawableFlag->mesh.indices.size() * 3;
         gpuMesh.indexOffset = 0;
 
-        // 重复上传（如场景重进触发 start）时先释放旧缓冲，避免 GPU 内存泄漏
-        const auto it = drawableMeshes.find(entity);
-        if (it != drawableMeshes.end()) {
-            if (it->second.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.vertexBuffer);
-            if (it->second.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, it->second.indexBuffer);
-            it->second = gpuMesh;
+        if (existing != drawableMeshes.end()) {
+            if (existing->second.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, existing->second.vertexBuffer);
+            if (existing->second.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, existing->second.indexBuffer);
+            existing->second = gpuMesh;
         } else {
             drawableMeshes.emplace(entity, gpuMesh);
         }

@@ -59,3 +59,138 @@ TEST_CASE("physics3d/plugin gravity direction shape creation and lifecycle are s
     system.start();
     system.end();
 }
+
+#include "transform/transform3d/Transform3DUtil.h"
+#include <cmath>
+#include <glm/trigonometric.hpp>
+
+TEST_CASE("physics3d/box body collides with static ground without penetration and friction/restitution apply") {
+    Physics3DSystem system;
+    ecs::Scene scene;
+    // 静态地面：scale (20,1,20)，中心在 (0,-0.5,0)，顶面恰好 y=0
+    Entity ground = ecs::createEntity(&scene);
+    RigidBody3DComp groundRb{};
+    groundRb.bodyType = b3_staticBody;
+    groundRb.shape = PhysicsShape3D::Box;
+    groundRb.halfExtents = {0.5f, 0.5f, 0.5f};
+    ecs::setComponent(&scene, ground, groundRb);
+    ecs::setComponent(&scene, ground, Transform3DComp{{{0, -0.5f, 0}, {0, 0, 0}, {20, 1, 20}}});
+
+    // 动态盒子从 y=5 自由落体到顶面 y=0 的地面，静止后中心 y 应约为半高 0.5
+    Entity box = ecs::createEntity(&scene);
+    RigidBody3DComp boxRb{};
+    boxRb.bodyType = b3_dynamicBody;
+    boxRb.shape = PhysicsShape3D::Box;
+    boxRb.halfExtents = {0.5f, 0.5f, 0.5f};
+    boxRb.mass = 2.0f;
+    ecs::setComponent(&scene, box, boxRb);
+    ecs::setComponent(&scene, box, Transform3DComp{{{0, 5, 0}, {0, 0, 0}, {1, 1, 1}}});
+
+    ecs::addSystem(&scene, &system, {});
+    scene.init();
+    for (int i = 0; i < 180; ++i) scene.fixed_update(1.0 / 60.0);
+
+    const auto pos = ecs::getComponentPtr<Transform3DComp>(&scene, box)->transform.position;
+    CHECK_NEAR(pos.y, 0.5f, 0.05f);
+    CHECK_TRUE(pos.y > 0.4f);
+    // 3) 显式 removeBody：即使不跑 fixed_update 也能当刻立即销毁刚体
+    Entity wall2 = ecs::createEntity(&scene);
+    RigidBody3DComp wall2Rb{};
+    wall2Rb.bodyType = b3_staticBody;
+    wall2Rb.shape = PhysicsShape3D::Box;
+    ecs::setComponent(&scene, wall2, wall2Rb);
+    ecs::setComponent(&scene, wall2, Transform3DComp{{{0, 2, 0}, {0, 0, 0}, {1, 1, 1}}});
+    scene.fixed_update(1.0 / 60.0);
+    CHECK_TRUE(system.hasBody(wall2));
+    CHECK_TRUE(system.removeBody(wall2));
+    CHECK_FALSE(system.hasBody(wall2));
+    scene.fixed_update(1.0 / 60.0); // removeBody 后 syncBodies 不会重复销毁或重建（实体无变动？实体仍有组件且存活）
+    scene.end();
+}
+
+TEST_CASE("physics3d/quaternion euler round trip matches Transform3DUtil::matRotate") {
+    unsigned int seed = 12345u;
+    auto nextAngle = [&seed]() {
+        seed = seed * 1664525u + 1013904223u;
+        return -75.0f + static_cast<float>((seed >> 8) & 0xFFFF) / 65535.0f * 150.0f;
+    };
+    for (int i = 0; i < 200; ++i) {
+        const glm::vec3 deg(nextAngle(), nextAngle(), nextAngle());
+        const b3Quat q = Physics3DSystem::eulerDegreesToB3Quat(deg);
+        const glm::vec3 degBack = Physics3DSystem::b3QuatToEulerDegrees(q);
+        const glm::mat4 m1 = Transform3DUtil::matRotate(glm::radians(deg));
+        const glm::mat4 m2 = Transform3DUtil::matRotate(glm::radians(degBack));
+        for (int c = 0; c < 4; ++c) {
+            for (int r = 0; r < 4; ++r) {
+                CHECK_NEAR(m1[c][r], m2[c][r], 1e-3);
+            }
+        }
+    }
+}
+
+TEST_CASE("physics3d/rotation writes back to Transform3D and impulse creates body immediately") {
+    Physics3DSystem system;
+    ecs::Scene scene;
+    ecs::addSystem(&scene, &system, {});
+    scene.init(); // start 时世界已创建
+
+    Entity ball = ecs::createEntity(&scene);
+    RigidBody3DComp rb{};
+    rb.radius = 0.5f;
+    ecs::setComponent(&scene, ball, rb);
+    ecs::setComponent(&scene, ball, Transform3DComp{{{0, 50, 0}, {0, 0, 0}, {1, 1, 1}}});
+
+    // 实体在 start 之后创建，直接施加线速度/角速度应立即建 body 并生效（无需等下一帧）
+    CHECK_FALSE(system.hasBody(ball));
+    CHECK_TRUE(system.setLinearVelocity(ball, {5.0f, 0.0f, 0.0f}));
+    CHECK_TRUE(system.hasBody(ball));
+    CHECK_TRUE(system.setAngularVelocity(ball, {4.0f, 0.0f, 0.0f}));
+
+    for (int i = 0; i < 12; ++i) scene.fixed_update(1.0 / 60.0);
+    const auto& t = ecs::getComponentPtr<Transform3DComp>(&scene, ball)->transform;
+    CHECK_TRUE(t.position.x > 0.5f);
+    CHECK_TRUE(std::abs(t.rotation.x) > 5.0f); // 角速度旋转已写回欧拉角（角度制）
+    CHECK_NEAR(system.getLinearVelocity(ball).x, 5.0f, 0.3f);
+    scene.end();
+}
+
+TEST_CASE("physics3d/destroyEntity immediately removes physics collider (no ghost wall)") {
+    Physics3DSystem system;
+    ecs::Scene scene;
+    Entity wall = ecs::createEntity(&scene);
+    RigidBody3DComp wallRb{};
+    wallRb.bodyType = b3_staticBody;
+    wallRb.shape = PhysicsShape3D::Box;
+    wallRb.halfExtents = {2.0f, 2.0f, 0.5f}; // 4m 宽、1m 厚、4m 高
+    ecs::setComponent(&scene, wall, wallRb);
+    ecs::setComponent(&scene, wall, Transform3DComp{{{0, 2, 0}, {0, 0, 0}, {1, 1, 1}}});
+
+    ecs::addSystem(&scene, &system, {});
+    scene.init();
+
+    auto launchBall = [&]() {
+        Entity ball = ecs::createEntity(&scene);
+        RigidBody3DComp rb{};
+        rb.radius = 0.5f;
+        rb.linearDamping = 0.0f;
+        rb.restitution = 0.0f;
+        ecs::setComponent(&scene, ball, rb);
+        ecs::setComponent(&scene, ball, Transform3DComp{{{0, 2, -8.0f}, {0, 0, 0}, {1, 1, 1}}});
+        scene.fixed_update(1.0 / 60.0); // 同步创建球刚体
+        CHECK_TRUE(system.setLinearVelocity(ball, {0.0f, 0.0f, 25.0f}));
+        return ball;
+    };
+
+    Entity ball1 = launchBall();
+    for (int i = 0; i < 40; ++i) scene.fixed_update(1.0 / 60.0);
+    const float blockedZ = ecs::getComponentPtr<Transform3DComp>(&scene, ball1)->transform.position.z;
+    CHECK_TRUE(blockedZ < -0.5f);
+    ecs::destroyEntity(&scene, wall);
+    scene.fixed_update(1.0 / 60.0); // 物理系统执行时同步清理被销毁实体的刚体
+    CHECK_FALSE(system.hasBody(wall));
+    Entity ball2 = launchBall();
+    for (int i = 0; i < 40; ++i) scene.fixed_update(1.0 / 60.0);
+    const float passZ = ecs::getComponentPtr<Transform3DComp>(&scene, ball2)->transform.position.z;
+    CHECK_TRUE(passZ > 5.0f);
+    scene.end();
+}

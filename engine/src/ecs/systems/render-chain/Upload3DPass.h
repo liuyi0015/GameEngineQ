@@ -36,6 +36,7 @@ private:
     SDL_GPUDevice* device;
 public:
     Upload3DPass(SDL_GPUDevice *device):device(device) {};
+    // 增量同步场景 3D 网格到 GPU 缓存：新增实体上传、顶点数变化重传、已销毁/无组件实体释放缓冲（幂等）。
     void uploadData(ecs::Scene *scene, std::unordered_map<Entity, DrawableGPUMesh> &drawableMeshes);
 };
 

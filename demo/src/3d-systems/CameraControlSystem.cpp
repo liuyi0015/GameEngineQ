@@ -13,9 +13,15 @@
 #include "transform/transform3d/Transform3D.h"
 #include "transform/transform3d/Transform3DUtil.h"
 #include "ecs/util/TransformSceneUtil.h"
+#include "ecs/comps/RenderComponents.h"
 
 void CameraControlSystem::start() {
     rightMouseDown = false;
+    // 跨场景共享时自动绑定当前场景第一台 3D 相机，避免沿用旧场景已失效的相机实体 id
+    if (scene != nullptr) {
+        const auto cameras = ecs::searchEntity<Camera3DComp>(scene);
+        if (!cameras.empty()) camera = cameras.front();
+    }
     motionSubscribeId=EventBus::getInstance().subscribe("input.mousemotion", [this](std::any param) {
         SDL_MouseMotionEvent event = std::any_cast<const SDL_MouseMotionEvent&>(param);
         rotateCamera(event);

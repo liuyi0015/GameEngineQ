@@ -4,10 +4,38 @@
 
 #include "Physics3DSystem.h"
 
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include <glm/common.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/trigonometric.hpp>
+
 #include "Physics3DComponents.h"
 #include "box3d/box3d.h"
+#include "box3d/collision.h"
 #include "ecs/Util.h"
+#include "ecs/BaseComponents.h"
 #include "ecs/util/TransformSceneUtil.h"
+
+b3Quat Physics3DSystem::eulerDegreesToB3Quat(const glm::vec3& degrees) {
+    // 复用引擎自身的旋转矩阵构造，保证初始刚体朝向与渲染完全一致
+    const glm::mat4 m = Transform3DUtil::matRotate(glm::radians(degrees));
+    const glm::quat q = glm::normalize(glm::quat_cast(glm::mat3(m)));
+    return b3Quat{{q.x, q.y, q.z}, q.w};
+}
+
+glm::vec3 Physics3DSystem::b3QuatToEulerDegrees(const b3Quat& b3q) {
+    const glm::quat q = glm::normalize(glm::quat(b3q.s, b3q.v.x, b3q.v.y, b3q.v.z));
+    const glm::mat3 m = glm::mat3_cast(q); // GLM 列优先：m[col][row]
+    // R = Rz(z)*Ry(y)*Rx(x)（与 Transform3DUtil::matRotate 相同顺序）的解析反解：
+    // R[2][0] = -sin(y) => m[0][2]；R[2][1] => m[1][2]；R[2][2] => m[2][2]；R[1][0] => m[0][1]
+    const float y = std::asin(std::clamp(-m[0][2], -1.0f, 1.0f));
+    const float x = std::atan2(m[1][2], m[2][2]);
+    const float z = std::atan2(m[0][1], m[0][0]);
+    return glm::degrees(glm::vec3(x, y, z));
+}
 
 void Physics3DSystem::start() {
     end(); // 重复 start 前先清理旧 world
@@ -19,36 +47,7 @@ void Physics3DSystem::start() {
         worldId = {};
         return;
     }
-
-    for (const auto entity : ecs::getEntities<RigidBody3DComp>(scene)) {
-        auto* rigidBodyComp = ecs::getComponentPtr<RigidBody3DComp>(scene, entity);
-        auto* transformComp = ecs::getComponentPtr<Transform3DComp>(scene, entity);
-        if (rigidBodyComp == nullptr || transformComp == nullptr) {
-            continue;
-        }
-
-        b3BodyDef bodyDef = b3DefaultBodyDef();
-        bodyDef.type = rigidBodyComp->bodyType;
-        // 必须在 b3CreateBody 之前设置位置（原先在 create 后赋值导致所有刚体都建在 (0,0,0)）
-        bodyDef.position = b3Vec3{
-            transformComp->transform.position.x,
-            transformComp->transform.position.y,
-            transformComp->transform.position.z
-        };
-        const b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
-        if (!b3Body_IsValid(bodyId)) {
-            continue;
-        }
-
-        b3ShapeDef shapeDef = b3DefaultShapeDef();
-        shapeDef.density = 1.0f;
-        // 默认使用有效球体碰撞形状，替代原先 b3CreateMesh 空顶点网格可能导致的崩溃
-        const float radius = rigidBodyComp->radius > 0.0f ? rigidBodyComp->radius : 50.0f;
-        const b3Sphere sphere{b3Vec3{0.0f, 0.0f, 0.0f}, radius};
-        b3CreateSphereShape(bodyId, &shapeDef, &sphere);
-
-        bodyIds[entity] = bodyId;
-    }
+    syncBodies(); // 立即建齐当前场景刚体，便于切场景后第一帧即可施力
 }
 
 void Physics3DSystem::end() {
@@ -59,24 +58,171 @@ void Physics3DSystem::end() {
     bodyIds.clear();
 }
 
+void Physics3DSystem::syncBodies() {
+    if (!b3World_IsValid(worldId)) {
+        return;
+    }
+
+    // 1) 立即销毁：实体已销毁（destroyEntity 立即移出 aliveEntities）或已移除刚体组件
+    std::vector<Entity> stale;
+    for (const auto& [entity, bodyId] : bodyIds) {
+        const bool alive = scene != nullptr && ecs::isEntityAlive(scene, entity);
+        if (!alive || ecs::getComponentPtr<RigidBody3DComp>(scene, entity) == nullptr ||
+            !b3Body_IsValid(bodyId)) {
+            stale.push_back(entity);
+        }
+    }
+    for (Entity entity : stale) {
+        auto it = bodyIds.find(entity);
+        if (it != bodyIds.end()) {
+            if (b3Body_IsValid(it->second)) {
+                b3DestroyBody(it->second);
+            }
+            bodyIds.erase(it);
+        }
+    }
+
+    // 2) 为尚未建刚体的新增 RigidBody3DComp 实体创建刚体（要求同时挂 Transform3DComp，缺 Transform 显式跳过）
+    for (Entity entity : ecs::getEntities<RigidBody3DComp>(scene)) {
+        if (bodyIds.find(entity) == bodyIds.end()) {
+            createBodyForEntity(entity);
+        }
+    }
+}
+
+b3BodyId Physics3DSystem::createBodyForEntity(Entity entity) {
+    if (!b3World_IsValid(worldId)) {
+        return b3BodyId{};
+    }
+    auto* rb = ecs::getComponentPtr<RigidBody3DComp>(scene, entity);
+    auto* transformComp = ecs::getComponentPtr<Transform3DComp>(scene, entity);
+    if (rb == nullptr || transformComp == nullptr) {
+        return b3BodyId{};
+    }
+
+    b3BodyDef bodyDef = b3DefaultBodyDef();
+    bodyDef.type = rb->bodyType;
+    bodyDef.position = b3Vec3{
+        transformComp->transform.position.x,
+        transformComp->transform.position.y,
+        transformComp->transform.position.z
+    };
+    bodyDef.rotation = eulerDegreesToB3Quat(transformComp->transform.rotation);
+    bodyDef.linearDamping = rb->linearDamping;
+    bodyDef.angularDamping = rb->angularDamping;
+
+    const b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
+    if (!b3Body_IsValid(bodyId)) {
+        return b3BodyId{};
+    }
+
+    b3ShapeDef shapeDef = b3DefaultShapeDef();
+    shapeDef.baseMaterial.friction = std::max(0.0f, rb->friction);
+    shapeDef.baseMaterial.restitution = std::clamp(rb->restitution, 0.0f, 1.0f);
+
+    const glm::vec3 scale = glm::max(transformComp->transform.scale, glm::vec3(1e-4f));
+    float volume = 1.0f;
+    if (rb->shape == PhysicsShape3D::Box) {
+        const glm::vec3 half = glm::max(rb->halfExtents * scale, glm::vec3(1e-4f));
+        const b3BoxHull box = b3MakeBoxHull(half.x, half.y, half.z);
+        volume = 8.0f * half.x * half.y * half.z;
+        shapeDef.density = rb->mass > 0.0f ? std::max(rb->mass / volume, 1e-4f) : 1.0f;
+        b3CreateHullShape(bodyId, &shapeDef, &box.base);
+    } else {
+        const float radius = std::max(rb->radius * scale.x, 1e-4f);
+        const b3Sphere sphere{b3Vec3{0.0f, 0.0f, 0.0f}, radius};
+        volume = (4.0f / 3.0f) * 3.14159265358979323846f * radius * radius * radius;
+        shapeDef.density = rb->mass > 0.0f ? std::max(rb->mass / volume, 1e-4f) : 1.0f;
+        b3CreateSphereShape(bodyId, &shapeDef, &sphere);
+    }
+
+    bodyIds[entity] = bodyId;
+    return bodyId;
+}
+
+b3BodyId Physics3DSystem::findBodyForControl(Entity entity) {
+    if (!b3World_IsValid(worldId) || scene == nullptr || !ecs::isEntityAlive(scene, entity)) {
+        return b3BodyId{};
+    }
+    if (const auto it = bodyIds.find(entity); it != bodyIds.end() && b3Body_IsValid(it->second)) {
+        return it->second;
+    }
+    // 尚未创建（例如本帧新建实体后当帧发射）：立即创建使其即时生效
+    return createBodyForEntity(entity);
+}
+
+bool Physics3DSystem::removeBody(Entity entity) {
+    const auto it = bodyIds.find(entity);
+    if (it == bodyIds.end()) return false;
+    if (b3Body_IsValid(it->second)) {
+        b3DestroyBody(it->second);
+    }
+    bodyIds.erase(it);
+    return true;
+}
+
+bool Physics3DSystem::applyImpulse(Entity entity, const glm::vec3& impulse) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id)) return false;
+    b3Body_ApplyLinearImpulseToCenter(id, b3Vec3{impulse.x, impulse.y, impulse.z}, true);
+    return true;
+}
+
+bool Physics3DSystem::applyForceToCenter(Entity entity, const glm::vec3& force) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id)) return false;
+    b3Body_ApplyForceToCenter(id, b3Vec3{force.x, force.y, force.z}, true);
+    return true;
+}
+
+bool Physics3DSystem::setLinearVelocity(Entity entity, const glm::vec3& velocity) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id)) return false;
+    b3Body_SetLinearVelocity(id, b3Vec3{velocity.x, velocity.y, velocity.z});
+    return true;
+}
+
+bool Physics3DSystem::setAngularVelocity(Entity entity, const glm::vec3& angularVelocityRad) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id)) return false;
+    b3Body_SetAngularVelocity(id, b3Vec3{angularVelocityRad.x, angularVelocityRad.y, angularVelocityRad.z});
+    return true;
+}
+
+glm::vec3 Physics3DSystem::getLinearVelocity(Entity entity) const {
+    if (!b3World_IsValid(worldId)) return glm::vec3(0.0f);
+    const auto it = bodyIds.find(entity);
+    if (it == bodyIds.end() || !b3Body_IsValid(it->second)) return glm::vec3(0.0f);
+    const b3Vec3 v = b3Body_GetLinearVelocity(it->second);
+    return {v.x, v.y, v.z};
+}
+
+bool Physics3DSystem::hasBody(Entity entity) const {
+    const auto it = bodyIds.find(entity);
+    return it != bodyIds.end() && b3Body_IsValid(it->second);
+}
+
 void Physics3DSystem::fixed_update(double deltaTime) {
     if (!b3World_IsValid(worldId)) {
         return;
     }
+    syncBodies();
     b3World_Step(worldId, static_cast<float>(deltaTime), 4);
 
+    // 仅回写动态刚体（静态刚体不被物理步进改变位置；kinematic 由逻辑驱动）
     for (const auto entity : ecs::getEntities<RigidBody3DComp>(scene)) {
+        const auto* rb = ecs::getComponentPtr<RigidBody3DComp>(scene, entity);
+        auto* transformComp = ecs::getComponentPtr<Transform3DComp>(scene, entity);
+        if (rb == nullptr || rb->bodyType != b3_dynamicBody || transformComp == nullptr) {
+            continue;
+        }
         const auto it = bodyIds.find(entity);
         if (it == bodyIds.end() || !b3Body_IsValid(it->second)) {
             continue;
         }
-        auto* transformComp = ecs::getComponentPtr<Transform3DComp>(scene, entity);
-        if (transformComp == nullptr) {
-            continue;
-        }
-        const b3Vec3 position = b3Body_GetPosition(it->second);
-        // 3D 物理世界与 Transform3D 同为 y 向上世界系，不再对 y 取负翻转（start 未取负，回写也不应取负）
+        const b3Pos position = b3Body_GetPosition(it->second);
         transformComp->transform.position = {position.x, position.y, position.z};
-        // TODO: b3Body_GetRotation 四元数转 Transform3D 欧拉角后再写回（暂不抹除已有 rotation）
+        const b3Quat rotation = b3Body_GetRotation(it->second);
+        transformComp->transform.rotation = b3QuatToEulerDegrees(rotation);
     }
 }
