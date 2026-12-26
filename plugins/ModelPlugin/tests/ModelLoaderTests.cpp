@@ -86,3 +86,71 @@ TEST_CASE("model/returns false with message for missing or invalid OBJ without c
     CHECK_FALSE(ok); // 无有效面网格返回 false 并给出原因，不崩溃
     CHECK_FALSE(err.empty());
 }
+
+TEST_CASE("model/ensureModelUVs fills uvless OBJ with cylindrical UVs and fixes seams") {
+    // 绕 Z 轴一圈四根立柱围成的方形环带，故意不提供 vt
+    const char* objText =
+        "o Ring\n"
+        "v -1 0 -1\n"
+        "v 1 0 -1\n"
+        "v 1 2 -1\n"
+        "v -1 2 -1\n"
+        "v -1 0 1\n"
+        "v 1 0 1\n"
+        "v 1 2 1\n"
+        "v -1 2 1\n"
+        "f 1 2 3 4\n"
+        "f 5 6 7 8\n";
+    TempObjFile tmp(objText, "model_uv_ring_test.obj");
+
+    ModelData model;
+    CHECK_TRUE(loadObjModel(tmp.path, model));
+    CHECK_EQ(ensureModelUVs(model, ModelUVProjection::Cylindrical), 1u);
+
+    const auto& sub = model.submeshes[0];
+    bool hasNonZeroU = false;
+    for (size_t i = 0; i < sub.vertices.size(); ++i) {
+        const auto& uv = sub.vertices[i].uv;
+        CHECK_TRUE(uv.x >= -0.5f && uv.x <= 1.5f);
+        if (std::abs(uv.x) > 0.01f) hasNonZeroU = true;
+        // 同一高度的顶点 v 一致，顶部（y=2）对应 v=0，底部（y=0）对应 v=1
+        const float expectedV = (sub.vertices[i].position.y > 1.0f) ? 0.0f : 1.0f;
+        CHECK_NEAR(uv.y, expectedV, 1e-4);
+    }
+    CHECK_TRUE(hasNonZeroU);
+
+    // 接缝三角形内任意两顶点的 u 差不应超过 0.5（防止跨 0/1 边界整片拉伸）
+    for (const auto& tri : sub.triangles) {
+        const float u0 = sub.vertices[static_cast<size_t>(tri.x)].uv.x;
+        const float u1 = sub.vertices[static_cast<size_t>(tri.y)].uv.x;
+        const float u2 = sub.vertices[static_cast<size_t>(tri.z)].uv.x;
+        CHECK_TRUE(std::abs(u1 - u0) <= 0.5f + 1e-4f);
+        CHECK_TRUE(std::abs(u2 - u0) <= 0.5f + 1e-4f);
+    }
+
+    // 再次调用幂等：已有 UV 不再覆盖
+    const glm::vec2 firstUV = sub.vertices[0].uv;
+    CHECK_EQ(ensureModelUVs(model), 0u);
+    CHECK_NEAR(model.submeshes[0].vertices[0].uv.x, firstUV.x, 1e-6);
+    CHECK_NEAR(model.submeshes[0].vertices[0].uv.y, firstUV.y, 1e-6);
+}
+
+TEST_CASE("model/generateSubmeshUVs supports spherical and planar projections") {
+    ModelSubmesh sub;
+    ModelVertex a; a.position = {0, 1, 0};   // 正北极（包围盒中心为原点）
+    ModelVertex b; b.position = {-1, -1, -1};
+    ModelVertex c; c.position = {1, -1, 1};
+    ModelVertex d; d.position = {0, -1, 0};  // 正南极
+    sub.vertices = {a, b, c, d};
+    sub.triangles = {{0, 1, 2}, {3, 2, 1}};
+
+    generateSubmeshUVs(sub, ModelUVProjection::Spherical);
+    CHECK_NEAR(sub.vertices[0].uv.y, 0.0f, 1e-4); // 北极 v=0
+    CHECK_NEAR(sub.vertices[3].uv.y, 1.0f, 1e-4); // 南极 v=1
+
+    generateSubmeshUVs(sub, ModelUVProjection::PlanarXZ);
+    CHECK_NEAR(sub.vertices[1].uv.x, 0.0f, 1e-4);
+    CHECK_NEAR(sub.vertices[2].uv.x, 1.0f, 1e-4);
+    CHECK_NEAR(sub.vertices[1].uv.y, 0.0f, 1e-4);
+    CHECK_NEAR(sub.vertices[2].uv.y, 1.0f, 1e-4);
+}

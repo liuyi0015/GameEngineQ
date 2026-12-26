@@ -62,11 +62,17 @@ SdlGpuRenderSystem::SdlGpuRenderSystem() {
 }
 
 SdlGpuRenderSystem::~SdlGpuRenderSystem() {
-    // 先释放依赖 GPU device 的 Pass 与纹理缓存，最后释放 device。
+    // 先释放依赖 GPU device 的 Pass 与网格/纹理缓存，最后释放 device。
     delete render2dPass; render2dPass = nullptr;
     delete render3dPass; render3dPass = nullptr;
     delete upload3dPass; upload3dPass = nullptr;
     if (device != nullptr) {
+        for (auto& [entity, mesh] : drawableMeshes) {
+            (void)entity;
+            if (mesh.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, mesh.vertexBuffer);
+            if (mesh.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, mesh.indexBuffer);
+        }
+        drawableMeshes.clear();
         SDL_DestroyGPUDevice(device);
         device = nullptr;
     }

@@ -5,6 +5,7 @@
 #ifndef GAMEENGINEQ_RENDER3DPASS_H
 #define GAMEENGINEQ_RENDER3DPASS_H
 
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 
@@ -24,15 +25,26 @@ struct MVP {
 
 class Render3DPass {
 private:
+    struct TextureEntry {
+        SDL_GPUTexture* texture = nullptr;
+        int width = 0;
+        int height = 0;
+        uint64_t pixelHash = 0;
+    };
+
     SDL_GPUDevice* device;
     SDL_Window* window;
     // 按 Material.passRecipeMap["shader_pipeline"] 懒加载缓存多条 3D 管线（默认 "3d_color"）
     std::unordered_map<std::string, SDL_GPUGraphicsPipeline*> pipelines;
+    std::unordered_map<SDL_Surface*, TextureEntry> textures; // 贴图 GPU 缓存（不拥有 SDL_Surface*）
+    SDL_GPUSampler* sampler = nullptr;
+    SDL_Surface* whiteSurface = nullptr; // 无贴图材质的白图兜底
     SDL_GPUTexture* depthTexture = nullptr;
     Uint32 depthTextureWidth = 0;
     Uint32 depthTextureHeight = 0;
     bool ensureDepthTexture(Uint32 width, Uint32 height);
     SDL_GPUGraphicsPipeline* getOrCreatePipeline(const std::string& name);
+    SDL_GPUTexture* ensureTexture(SDL_Surface* surface);
 
 public:
     Render3DPass(SDL_GPUDevice* device, SDL_Window* window);

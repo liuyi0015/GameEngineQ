@@ -7,6 +7,7 @@
 #ifndef GAMEENGINEQ_MODELLOADER_H
 #define GAMEENGINEQ_MODELLOADER_H
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -33,5 +34,21 @@ struct ModelData {
 // 从 OBJ 文件加载模型（内部已做三角化与多 shape 拆分）。
 // 成功返回 true；文件不存在/读取失败/解析失败返回 false 并填充 errorMessage（非空指针时），不抛异常。
 bool loadObjModel(const std::string& path, ModelData& out, std::string* errorMessage = nullptr);
+
+// OBJ 未提供 vt 时，由调用方显式选择的 UV 投影方式。
+// UV 约定：v=0 对应模型顶部（图片上边），与引擎 GPU 贴图坐标（左上原点）一致。
+enum class ModelUVProjection {
+    Cylindrical, // 绕包围盒 Y 轴圆柱投影（适合兔子、雕塑等近旋转体）
+    Spherical,   // 以包围盒中心为球心的球面投影
+    PlanarXZ     // 顶视 XZ 平面投影（适合地面、平面）
+};
+
+// 覆盖生成单个 submesh 的投影 UV。
+// 对按三角形展开角点的网格（loadObjModel 的输出），自动修正圆柱/球面 u 跨接缝（0/1 跳变）的三角形拉伸。
+void generateSubmeshUVs(ModelSubmesh& submesh, ModelUVProjection projection);
+
+// 仅为所有顶点 UV 都为 (0,0) 的 submesh 生成投影 UV（已有 UV 的 submesh 原样保留）。
+// 返回本次补齐 UV 的 submesh 数量。
+size_t ensureModelUVs(ModelData& model, ModelUVProjection projection = ModelUVProjection::Cylindrical);
 
 #endif //GAMEENGINEQ_MODELLOADER_H

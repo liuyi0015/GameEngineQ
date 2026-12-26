@@ -4,7 +4,6 @@
 
 #include <SDL3_ttf/SDL_ttf.h>
 
-#include "../soft-render-blueprint/RenderComponents.h"
 #include "../../Util.h"
 #include "../../BaseComponents.h"
 #include "../../comps/RenderComponents.h"

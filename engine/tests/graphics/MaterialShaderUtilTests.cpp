@@ -1,8 +1,10 @@
 #include "TestFramework.h"
 
 #include "ecs/systems/render-chain/MaterialShaderUtil.h"
+#include "ecs/systems/render-chain/Upload3DPass.h"
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -53,4 +55,42 @@ TEST_CASE("graphics/material frag_params uses explicit 16-float array and reject
 
     material.passRecipeMap["frag_params"] = std::vector<float>(16, 1.0f); // 容器类型不符也应报错
     CHECK_THROWS_AS(resolveFragParams(material, kDefaults), std::bad_any_cast);
+}
+
+TEST_CASE("graphics/resolveMaterialSurface resolves SoftRecipe or direct SDL_Surface and validates types") {
+    Material material;
+    CHECK_TRUE(resolveMaterialSurface(material) == nullptr);
+
+    SDL_Surface* fakeSurface = reinterpret_cast<SDL_Surface*>(0x1234);
+    material.passRecipeMap["texture_surface"] = fakeSurface;
+    CHECK_TRUE(resolveMaterialSurface(material) == fakeSurface);
+
+    SDL_Surface* recipeSurface = reinterpret_cast<SDL_Surface*>(0x5678);
+    SoftRecipe recipe{"3d_tex_lambert", {255, 255, 255, 255}, recipeSurface};
+    material.passRecipeMap["3dprocess"] = recipe; // 3dprocess 优先级高于 texture_surface
+    CHECK_TRUE(resolveMaterialSurface(material) == recipeSurface);
+
+    // SoftRecipe 内 surface 为 nullptr 时返回 nullptr（交由渲染端白图兜底）
+    material.passRecipeMap["3dprocess"] = SoftRecipe{"3d_tex_lambert", {255, 255, 255, 255}, nullptr};
+    CHECK_TRUE(resolveMaterialSurface(material) == nullptr);
+
+    // 类型写错直接抛 bad_any_cast
+    material.passRecipeMap["3dprocess"] = 42;
+    CHECK_THROWS_AS(resolveMaterialSurface(material), std::bad_any_cast);
+    material.passRecipeMap.erase("3dprocess");
+    material.passRecipeMap["texture_surface"] = 123;
+    CHECK_THROWS_AS(resolveMaterialSurface(material), std::bad_any_cast);
+}
+
+TEST_CASE("graphics/Vertex3D layout matches 48-byte GPU stride") {
+    Vertex3D v{};
+    v.pos = {1, 2, 3};
+    v.color = {0.5f, 0.5f, 0.5f, 1.0f};
+    v.normal = {0, 1, 0};
+    v.uv = {0.25f, 0.75f};
+    CHECK_EQ(sizeof(Vertex3D), 48u);
+    CHECK_EQ(offsetof(Vertex3D, pos), 0u);
+    CHECK_EQ(offsetof(Vertex3D, color), 12u);
+    CHECK_EQ(offsetof(Vertex3D, normal), 28u);
+    CHECK_EQ(offsetof(Vertex3D, uv), 40u);
 }

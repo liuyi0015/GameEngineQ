@@ -1,9 +1,13 @@
 #include "ModelLoader.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
 
+#include "glm/common.hpp"
+#include "glm/geometric.hpp"
 #include "tiny_obj_c.h"
 
 namespace {
@@ -160,4 +164,88 @@ bool loadObjModel(const std::string& path, ModelData& out, std::string* errorMes
         return false;
     }
     return true;
+}
+
+namespace {
+    // 把接缝另一侧的 u 拉回与 u0 相差不超过 0.5 的相邻圈，配合 REPEAT 采样实现跨接缝连续采样。
+    float unwrapU(float u, float u0) {
+        while (u - u0 > 0.5f) u -= 1.0f;
+        while (u - u0 < -0.5f) u += 1.0f;
+        return u;
+    }
+
+    void fixTriangleSeams(ModelSubmesh& submesh) {
+        auto& verts = submesh.vertices;
+        for (const auto& tri : submesh.triangles) {
+            const auto i0 = static_cast<size_t>(tri.x);
+            const auto i1 = static_cast<size_t>(tri.y);
+            const auto i2 = static_cast<size_t>(tri.z);
+            if (i0 >= verts.size() || i1 >= verts.size() || i2 >= verts.size()) continue;
+            const float u0 = verts[i0].uv.x;
+            verts[i1].uv.x = unwrapU(verts[i1].uv.x, u0);
+            verts[i2].uv.x = unwrapU(verts[i2].uv.x, u0);
+        }
+    }
+}
+
+void generateSubmeshUVs(ModelSubmesh& submesh, ModelUVProjection projection) {
+    if (submesh.vertices.empty()) return;
+
+    glm::vec3 minP = submesh.vertices[0].position;
+    glm::vec3 maxP = minP;
+    for (const auto& v : submesh.vertices) {
+        minP = glm::min(minP, v.position);
+        maxP = glm::max(maxP, v.position);
+    }
+    const glm::vec3 center = (minP + maxP) * 0.5f;
+    const glm::vec3 extent = glm::max(maxP - minP, glm::vec3(1e-6f));
+    constexpr float kPi = 3.14159265358979323846f;
+
+    for (auto& v : submesh.vertices) {
+        const glm::vec3 p = v.position - center;
+        switch (projection) {
+            case ModelUVProjection::Cylindrical: {
+                const float angle = std::atan2(p.z, p.x); // [-pi, pi]
+                float u = angle / (2.0f * kPi) + 0.5f;     // [0, 1]
+                u -= std::floor(u);
+                const float t = (v.position.y - minP.y) / extent.y;
+                v.uv = {u, 1.0f - t};                      // v=0 在模型顶部
+                break;
+            }
+            case ModelUVProjection::Spherical: {
+                const float r = std::max(glm::length(p), 1e-6f);
+                const float ny = std::clamp(p.y / r, -1.0f, 1.0f);
+                const float angle = std::atan2(p.z, p.x);
+                float u = angle / (2.0f * kPi) + 0.5f;
+                u -= std::floor(u);
+                const float t = 0.5f + std::asin(ny) / kPi; // 北极=1，南极=0
+                v.uv = {u, 1.0f - t};                       // v=0 在北极
+                break;
+            }
+            case ModelUVProjection::PlanarXZ: {
+                const float u = (v.position.x - minP.x) / extent.x;
+                const float w = (v.position.z - minP.z) / extent.z;
+                v.uv = {u, w};
+                break;
+            }
+        }
+    }
+
+    if (projection != ModelUVProjection::PlanarXZ) {
+        fixTriangleSeams(submesh);
+    }
+}
+
+size_t ensureModelUVs(ModelData& model, ModelUVProjection projection) {
+    size_t patched = 0;
+    for (auto& submesh : model.submeshes) {
+        if (submesh.vertices.empty()) continue;
+        const bool allZeroUV = std::all_of(submesh.vertices.begin(), submesh.vertices.end(),
+            [](const ModelVertex& v) { return std::abs(v.uv.x) < 1e-6f && std::abs(v.uv.y) < 1e-6f; });
+        if (allZeroUV) {
+            generateSubmeshUVs(submesh, projection);
+            ++patched;
+        }
+    }
+    return patched;
 }
