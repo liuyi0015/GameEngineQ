@@ -1,17 +1,21 @@
 #ifndef CLIONPROJECT_RESOURCEMANAGER_H
 #define CLIONPROJECT_RESOURCEMANAGER_H
 
-#include <unordered_map>
 #include <memory>
 #include <string>
+#include <typeindex>
+#include <unordered_map>
 #include <vector>
 
-#include "SDL3/SDL_render.h"
-#include "SDL3_image/SDL_image.h"
-#include "SDL3_ttf/SDL_ttf.h"
+// 多态基类，仅用于让 ResourceManager 统一持有任意类型的 ResourceCache。
+class ResourceCacheBase {
+public:
+    virtual ~ResourceCacheBase() = default;
+};
 
+// 单个类型的资源缓存；资源类型与释放策略完全由使用方决定，核心不绑定具体资源类型。
 template<typename T>
-class ResourceCache {
+class ResourceCache : public ResourceCacheBase {
 private:
     std::vector<T> _trashBox;
     std::unordered_map<std::string,T> m_cache;
@@ -48,9 +52,6 @@ public:
         return m_cache.size();
     }
 
-    std::unordered_map<std::string,const T&> getAll() const {
-        return m_cache;
-    };
     // 获取所有资源的ID列表
     [[nodiscard]] std::vector<std::string> getAllIds() const {
         std::vector<std::string> ids;
@@ -62,27 +63,28 @@ public:
     }
 };
 
+// 通用类型资源注册表：核心不预置任何固定资源类型（不硬编码贴图/字体/动画等类型）。
+// 各模块（含插件）按需调用 getCache<T>()：同一类型 T 在进程内共享同一份缓存，不同模块也可按类型存取同一资源。
 class ResourceManager {
 private:
-    // 私有构造函数
+    std::unordered_map<std::type_index, std::unique_ptr<ResourceCacheBase>> m_caches;
     ResourceManager() = default;
-    // 资源缓存成员变量
-    ResourceCache<SDL_Surface*> m_surfaceCache;
-    ResourceCache<TTF_Font*> m_fontCache;
-    ResourceCache<IMG_Animation*> m_animationCache;
 
 public:
-    // 禁止拷贝和赋值
     ResourceManager(const ResourceManager&) = delete;
     ResourceManager& operator=(const ResourceManager&) = delete;
-    // 实现在 ResourceManager.cpp，确保 exe 和引擎 DLL 共享缓存。
+    // 实现在 ResourceManager.cpp，确保 exe 和引擎 DLL 共享同一个注册表实例。
     static ResourceManager& getInstance();
 
-    // 访问缓存的接口，有set方法就不能返回const了
-    ResourceCache<SDL_Surface*>& getSurfaceCache() { return m_surfaceCache; }
-    ResourceCache<TTF_Font*>& getFontCache() { return m_fontCache; }
-    ResourceCache<IMG_Animation*>& getAnimationCache() { return m_animationCache; }
-
+    // 获取类型 T 对应的缓存（首次访问该类型时自动创建）。
+    template <typename T>
+    ResourceCache<T>& getCache() {
+        auto& holder = m_caches[std::type_index(typeid(T))];
+        if (!holder) {
+            holder = std::make_unique<ResourceCache<T>>();
+        }
+        return *static_cast<ResourceCache<T>*>(holder.get());
+    }
 };
 
 #endif //CLIONPROJECT_RESOURCEMANAGER_H

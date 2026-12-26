@@ -9,23 +9,23 @@
 
 #include "core/Application.h"
 #include "ecs/Scene.h"
+#include "ecs/SceneManager.h"
 class DemogameApplication:public Application{
 private:
-    // 成员按声明逆序析构：先声明的 ownedSystems 后析构，保证 ownedScenes 析构触发 System::end 时 System 本体仍存活。
+    // 成员按声明逆序析构：sceneManager 最先析构且不触碰 Scene；
+    // ownedScenes 次之析构（触发剩余活跃 Scene 的 end），最后 ownedSystems 析构，System 本体始终存活。
     std::vector<std::unique_ptr<ecs::System>> ownedSystems;
     std::vector<std::unique_ptr<ecs::Scene>> ownedScenes;
-    ecs::Scene* scene=nullptr;
+    ecs::SceneManager sceneManager;
 public:
     ~DemogameApplication()override = default;
     void init()override;
     void fixed_update(double deltaTime)override {
-        scene->fixed_update(deltaTime);
+        sceneManager.fixed_update(deltaTime);
     };
-    void update(double deltaTime)override {
-        scene->update(deltaTime);
-    };
+    void update(double deltaTime)override;
     void draw()override {
-        scene->draw();
+        sceneManager.draw();
     };
 };
 

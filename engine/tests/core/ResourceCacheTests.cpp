@@ -55,3 +55,21 @@ TEST_CASE("core/resource-cache keeps trashed resources alive until cleanup") {
     cache.clearTrashBox();
     CHECK_TRUE(observer.expired());
 }
+
+TEST_CASE("core/resource-manager caches by resource type without fixing concrete types") {
+    auto& rm = ResourceManager::getInstance();
+    auto& intCache = rm.getCache<int*>();
+    auto& floatCache = rm.getCache<float*>();
+
+    // 同一类型多次获取返回同一缓存；不同类型互不干扰。
+    int value = 7;
+    float fvalue = 1.5f;
+    CHECK_TRUE(&intCache == &rm.getCache<int*>());
+    intCache.set("shared", &value);
+    floatCache.set("shared", &fvalue);
+
+    CHECK_TRUE(intCache.get("shared") == &value);
+    CHECK_EQ(rm.getCache<float*>().get("shared"), &fvalue);
+    intCache.erase("shared");
+    floatCache.erase("shared");
+}

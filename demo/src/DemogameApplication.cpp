@@ -6,13 +6,14 @@
 
 #include <stdexcept>
 
-#include "tiny_obj_c.h"
 #include "simple-systems/GameComponents.h"
 #include "ecs/BaseComponents.h"
 #include "simple-systems/ChangeTransformSystem.h"
-#include "ecs/systems/anim/AnimationSystem.h"
+#include "AnimationSystem.h"
+#include "FrameTimeline.h"
 #include "ecs/systems/soft-render-blueprint/RenderComponents.h"
 #include "SDL3_ttf/SDL_ttf.h"
+#include "SDL3_image/SDL_image.h"
 #include "simple-systems/PrintSystem.h"
 #include "core/ResourceManager.hpp"
 #include "ecs/systems/soft-render-blueprint/SoftRenderSystem.h"
@@ -21,11 +22,12 @@
 #include "graphics/Shape3DBuilder.h"
 #include "3d-systems/ChangeTransform3DSystem.h"
 #include "core/AudioPlayer.h"
-#include "ecs/systems/anim/FrameTimeline.h"
 #include "ecs/systems/render-chain/SdlGpuRenderSystem.h"
 #include "3d-systems/CameraControlSystem.h"
 #include "ecs/comps/RenderComponents.h"
 #include "ecs/systems/render-chain/Render3DPass.h"
+#include "input/InputState.h"
+#include <SDL3/SDL_scancode.h>
 // ecs::Scene *DemogameApplication::loadScene1() {
 //
 //     auto* scene=new ecs::Scene("scene1");
@@ -88,7 +90,7 @@ private:
             vs[3].uv={0,1};//左下
             mesh.vertices.push_back(vs[3]);
             mesh.indices=rect.indices;
-            auto* img1_surface=ResourceManager::getInstance().getSurfaceCache().get("img1-tex");
+            auto* img1_surface=ResourceManager::getInstance().getCache<SDL_Surface*>().get("img1-tex");
             //todo 目前pipeline写死在render2dProcess，这里配置无效
             SoftRecipe recipe={"img1-pipeline",{255,255,255,255},img1_surface};
             Material material;
@@ -98,13 +100,19 @@ private:
             // ecs::setComponent<RotationFlag>(this,img1_entity,{-40.0f});
             AnimationFlag animFlag;
             AnimationClip animClip;
-            animClip.duration=1;
+            animClip.duration=0; // 0 表示自动采用 FrameTimeline 从 GIF 帧 delay 累计的真实总时长
             animClip.loop=true;
-            //拿组件里的地址而不是源数据地址，注意取地址符
-            SoftRecipe * materialPtrOnDrawable = std::any_cast<SoftRecipe>(
-                &ecs::getComponentPtr<Drawable2DFlag>(this,img1_entity)->material.passRecipeMap["2dprocess"]);
-            auto* frame_timeline=new FrameTimeline("anim1",&materialPtrOnDrawable->surface);
-            animClip.timelines.push_back(std::shared_ptr<FrameTimeline>(frame_timeline));
+            // 安全目标解析器：每次写帧前现查组件与 recipe，避免长期缓存组件内部地址在 setComponent 后悬空。
+            auto surfaceTargetResolver = [this, img1_entity]() -> SDL_Surface** {
+                auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(this, img1_entity);
+                if (drawable == nullptr) return nullptr;
+                const auto it = drawable->material.passRecipeMap.find("2dprocess");
+                if (it == drawable->material.passRecipeMap.end()) return nullptr;
+                auto* recipe = std::any_cast<SoftRecipe>(&it->second);
+                return recipe != nullptr ? &recipe->surface : nullptr;
+            };
+            auto frame_timeline = std::make_shared<FrameTimeline>("anim1", surfaceTargetResolver);
+            animClip.timelines.push_back(frame_timeline);
             animFlag.anims.push_back(animClip);
             ecs::setComponent<AnimationFlag>(this,img1_entity,animFlag);
         }
@@ -134,17 +142,17 @@ private:
         if (img1==nullptr) {
             throw std::runtime_error(std::string("图片加载失败 assets/texture/1.png：")+SDL_GetError());
         }
-        ResourceManager::getInstance().getSurfaceCache().set("img1-tex",img1);
-        //动画
+        ResourceManager::getInstance().getCache<SDL_Surface*>().set("img1-tex",img1);
+        //动画（动画类型由动画插件/Demo 自己使用，核心只提供通用类型缓存）
         auto anim1=IMG_LoadAnimation("assets/texture/1.gif");
         if (anim1==nullptr) {
             throw std::runtime_error(std::string("动画加载失败 assets/texture/1.gif：")+SDL_GetError());
         }
-        ResourceManager::getInstance().getAnimationCache().set("anim1",anim1);
+        ResourceManager::getInstance().getCache<IMG_Animation*>().set("anim1",anim1);
     }
 public:
     Scene1(PrintSystem* printSystem1,PrintSystem* printSystem2,ChangeTransformSystem* changeTransformSystem,
-        AnimationSystem* animationSystem,SoftRenderSystem* renderSystem) {
+        ecs::System* animationSystem,SoftRenderSystem* renderSystem) {
             {
 
             //普通system
@@ -153,14 +161,16 @@ public:
             ecs::addSystem(this,printSystem1,{10,0,0,0});
             ecs::addSystem(this,printSystem2,{});
             ecs::addSystem(this, renderSystem, {});
-            ecs::addSystem(this,animationSystem,{});
+            if (animationSystem != nullptr) {
+                ecs::addSystem(this,animationSystem,{});
+            }
             }
         loadResources();
         loadContent();
 
     }
     Scene1(PrintSystem* printSystem1,PrintSystem* printSystem2,ChangeTransformSystem* changeTransformSystem,
-        AnimationSystem* animationSystem,SdlGpuRenderSystem* renderSystem) {
+        ecs::System* animationSystem,SdlGpuRenderSystem* renderSystem) {
         {
 
             //普通system
@@ -169,7 +179,9 @@ public:
             ecs::addSystem(this,printSystem1,{10,0,0,0});
             ecs::addSystem(this,printSystem2,{});
             ecs::addSystem(this, renderSystem, {});
-            ecs::addSystem(this,animationSystem,{});
+            if (animationSystem != nullptr) {
+                ecs::addSystem(this,animationSystem,{});
+            }
         }
         loadResources();
         loadContent();
@@ -184,7 +196,7 @@ class Scene2:public ecs::Scene {
 private:
     void loadResources() {
         auto* img1=IMG_Load("assets/texture/1.png");
-            ResourceManager::getInstance().getSurfaceCache().set("img1-tex",img1);
+            ResourceManager::getInstance().getCache<SDL_Surface*>().set("img1-tex",img1);
     }
     void loadContent(CameraControlSystem* cameraControlSystem) {
         {
@@ -286,7 +298,7 @@ void DemogameApplication::init() {
     auto* print_system1 = new PrintSystem(1);
     auto* print_system2 = new PrintSystem(2);
     auto* changeTransformSystem=new ChangeTransformSystem();
-    auto* animationSystem=new AnimationSystem();
+    ecs::System* animationSystem=new AnimationSystem();
     auto* softRenderSystem=new SoftRenderSystem();
     auto* sdlgpuRenderSystem=new SdlGpuRenderSystem();
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
@@ -304,7 +316,21 @@ void DemogameApplication::init() {
     ownedSystems.emplace_back(cameraControlSystem);
     ownedScenes.emplace_back(scene1);
     ownedScenes.emplace_back(scene2);
-    scene=scene1;
+
+    // 场景注册与初始激活统一交给 SceneManager（switchTo 内部走 Scene::start 完成排序与 System 启动）。
+    sceneManager.registerScene("scene1", scene1);
+    sceneManager.registerScene("scene2", scene2);
+    sceneManager.switchTo("scene1");
 	AudioPlayer::loadAndPlay("assets/sound/2.mp3");
-    scene->init();
+    std::cout << "场景控制：按 1 切到场景 1（2D），按 2 切到场景 2（3D）" << std::endl;
+}
+
+void DemogameApplication::update(double deltaTime) {
+    // 场景切换放在本帧 update 之前：切换当帧只更新新场景，旧场景不再执行逻辑。
+    if (InputState::isPressed(SDL_SCANCODE_1)) {
+        sceneManager.switchTo("scene1");
+    } else if (InputState::isPressed(SDL_SCANCODE_2)) {
+        sceneManager.switchTo("scene2");
+    }
+    sceneManager.update(deltaTime);
 }

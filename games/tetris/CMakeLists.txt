@@ -21,8 +21,9 @@ if(WIN32)
     target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app_icon.rc")
 endif()
 
-# 只链接引擎（不依赖 demo 场景或手柄插件），保证 GAMEENGINE_BUILD_DEMO/PLUGINS=OFF 时也能独立构建。
+# 只链接引擎（不依赖 demo 场景或其他插件）。
 target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ)
 
-# 开发期直接输出到构建根目录并同步 DLL/着色器；打包用根目录登记的 TetrisGame_Package 目标。
+# 开发期直接输出到构建根目录并同步 DLL/着色器；打包目标 TetrisGame_Package 由本文件声明。
 gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")

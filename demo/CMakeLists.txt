@@ -19,18 +19,24 @@ target_include_directories(${PROJECT_NAME} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
-# 链接引擎；手柄桥接插件存在才链接并开启宏，否则以无插件配置编译（兼容不支持当前工具链被跳过的插件）。
-target_link_libraries(${PROJECT_NAME} PRIVATE
-        GameEngineQ
-)
-
-if(TARGET MyJoystickBridgePlugin)
-    target_link_libraries(${PROJECT_NAME} PRIVATE MyJoystickBridgePlugin)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE GAMEENGINE_HAS_JOYSTICK_BRIDGE=1)
-else()
-    message(WARNING "GameEngineQDemo: MyJoystickBridgePlugin 目标不存在（当前工具链未构建），Demo 将不带手柄桥接插件编译。")
-    target_compile_definitions(${PROJECT_NAME} PRIVATE GAMEENGINE_HAS_JOYSTICK_BRIDGE=0)
+# Demo 硬性依赖引擎、手柄桥接插件与动画插件；插件目标未生成时配置阶段直接报错，不做宏降级编译。
+if(NOT TARGET MyJoystickBridgePlugin)
+    message(FATAL_ERROR
+            "GameEngineQDemo 依赖插件 MyJoystickBridgePlugin，但目标未生成。"
+            "请在根 CMakeLists.txt 中通过 add_subdirectory(plugins/MyJoystickBridgePlugin) 添加它，并确认当前工具链提供 MyJoystickCore 导入库。")
+endif()
+if(NOT TARGET AnimationPlugin)
+    message(FATAL_ERROR
+            "GameEngineQDemo 依赖插件 AnimationPlugin，但目标未生成。"
+            "请在根 CMakeLists.txt 中通过 add_subdirectory(plugins/AnimationPlugin) 添加它。")
 endif()
 
-# 开发期直接可运行：exe 输出到构建根目录并自动同步 DLL/assets（打包请用根 CMake 的 GameEngineQDemo_Package 目标）。
+target_link_libraries(${PROJECT_NAME} PRIVATE
+        GameEngineQ
+        MyJoystickBridgePlugin
+        AnimationPlugin
+)
+
+# 开发期运行与打包都由本游戏自己的 CMakeLists 声明。
 gameengine_dev_runtime(${PROJECT_NAME})
+gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")

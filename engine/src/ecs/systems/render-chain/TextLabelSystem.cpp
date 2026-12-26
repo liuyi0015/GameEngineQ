@@ -9,10 +9,27 @@
 #include "../../BaseComponents.h"
 #include "../../comps/RenderComponents.h"
 #include "../../comps/TextComponents.h"
+#include "core/ResourceManager.hpp"
 
 namespace {
     bool sameColor(const SDL_Color& a, const SDL_Color& b) {
         return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    }
+
+    // 字体统一从 ResourceManager 的类型缓存获取（键：路径#字号）；打开失败也缓存 nullptr 并只报错一次。
+    // 共享缓存中的字体不由单个 TextLabelSystem 关闭，避免场景切换/多系统共用同一字体时被提前 TTF_CloseFont。
+    TTF_Font* getCachedFont(const std::string& path, int size) {
+        const std::string key = path + "#" + std::to_string(size);
+        auto& fontCache = ResourceManager::getInstance().getCache<TTF_Font*>();
+        if (fontCache.contains(key)) {
+            return fontCache.get(key);
+        }
+        TTF_Font* font = TTF_OpenFont(path.c_str(), static_cast<float>(size));
+        fontCache.set(key, font);
+        if (font == nullptr) {
+            std::cerr << "TextLabel 字体打开失败 " << path << " size=" << size << "：" << SDL_GetError() << std::endl;
+        }
+        return font;
     }
 
     // 清理某个存活实体 Drawable2DFlag 中指向指定 surface 的引用，防止系统释放 surface 后渲染器读到悬空指针。
@@ -44,6 +61,7 @@ void TextLabelSystem::end() {
 }
 
 void TextLabelSystem::clearResources() {
+    // 只释放本系统拥有的文字 Surface；字体归 ResourceManager 共享缓存管理，不在此 TTF_CloseFont。
     for (auto& [entity, state] : states) {
         if (scene != nullptr) {
             clearSurfaceReference(scene, entity, state.surface);
@@ -53,29 +71,6 @@ void TextLabelSystem::clearResources() {
         }
     }
     states.clear();
-    for (auto& [key, font] : fonts) {
-        (void)key;
-        if (font != nullptr) {
-            TTF_CloseFont(font);
-        }
-    }
-    fonts.clear();
-    failedFonts.clear();
-}
-
-TTF_Font* TextLabelSystem::getFont(const std::string& path, int size) {
-    const std::string key = path + "#" + std::to_string(size);
-    const auto it = fonts.find(key);
-    if (it != fonts.end()) {
-        return it->second;
-    }
-    TTF_Font* font = TTF_OpenFont(path.c_str(), static_cast<float>(size));
-    if (font == nullptr && !failedFonts.contains(key)) {
-        failedFonts.insert(key);
-        std::cerr << "TextLabel 字体打开失败 " << path << " size=" << size << "：" << SDL_GetError() << std::endl;
-    }
-    fonts[key] = font;
-    return font;
 }
 
 void TextLabelSystem::update(double deltaTime) {
@@ -106,7 +101,7 @@ void TextLabelSystem::update(double deltaTime) {
             state.fontSize = label->fontSize;
             state.color = label->color;
 
-            if (TTF_Font* font = getFont(label->fontPath, label->fontSize)) {
+            if (TTF_Font* font = getCachedFont(label->fontPath, label->fontSize)) {
                 SDL_Surface* rendered = nullptr;
                 if (!label->text.empty()) {
                     rendered = TTF_RenderText_Blended(font, label->text.c_str(), label->text.size(), label->color);

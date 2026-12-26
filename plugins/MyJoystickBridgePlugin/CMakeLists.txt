@@ -43,10 +43,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         GameEngineQ
 )
 
-# 把外部核心库 DLL 路径传给上层根 CMake 的部署函数，确保它也被复制到游戏 exe 旁边。
-set(MY_JOYSTICK_CORE_RUNTIME_DLL "${MY_CORE_DLL}" PARENT_SCOPE)
-
 # 自己的插件 DLL 输出目录，避免带 lib 前缀。
+# GAMEENGINE_EXTRA_RUNTIME_DLLS：声明 CMake 无法从导入库自动推导的外部运行时 DLL，
+# 凡链接本插件或被游戏声明为运行时插件的目标，部署/打包时都会自动带上它。
 set_target_properties(${PROJECT_NAME} PROPERTIES
         PREFIX ""
         RUNTIME_OUTPUT_DIRECTORY
@@ -55,6 +54,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
         "${CMAKE_CURRENT_SOURCE_DIR}/Binaries/${CMAKE_CXX_COMPILER_ID}/$<CONFIG>"
         ARCHIVE_OUTPUT_DIRECTORY
         "${CMAKE_CURRENT_BINARY_DIR}/lib"
+        GAMEENGINE_EXTRA_RUNTIME_DLLS "${MY_CORE_DLL}"
 )
 
 # .dll 是运行时要加载的库，链接完插件后复制到插件 DLL 旁边。

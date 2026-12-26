@@ -17,14 +17,9 @@
 #include "input/InputMapping.h"
 #include "input/InputState.h"
 
-#ifndef GAMEENGINE_HAS_JOYSTICK_BRIDGE
-#define GAMEENGINE_HAS_JOYSTICK_BRIDGE 0
-#endif
-
-#if GAMEENGINE_HAS_JOYSTICK_BRIDGE
 #include "MyJoystickBridge.h"
+
 static MyJoystickBridge joystickBridge;
-#endif
 
 // 原主循环里的帧计时与 FPS 统计状态，改为文件级静态变量供 SDL_AppIterate 每帧使用。
 static Uint32 lastTick = 0;         // 上一帧时间（毫秒）
@@ -71,11 +66,9 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
 	}
 	AudioPlayer::init();
 	TTF_Init();
-#if GAMEENGINE_HAS_JOYSTICK_BRIDGE
 	if (!joystickBridge.init()) {
 		std::cerr << "手柄桥接插件初始化失败" << std::endl;
 	}
-#endif
 	// 创建窗口（失败时再尝试 dummy 无头驱动重建）
 	SDL_Window* window = SDL_CreateWindow(config.WINDOW_TITLE.c_str(), config.WINDOW_WIDTH, config.WINDOW_HEIGHT, 0);
 	if (!window) {
@@ -134,9 +127,7 @@ SDL_AppResult SDLCALL SDL_AppEvent(void* appstate, SDL_Event* event) {
 	}
 	InputMapping::handleInput(*event);
 	InputState::handleEvent(*event);
-#if GAMEENGINE_HAS_JOYSTICK_BRIDGE
 	joystickBridge.handleSDLEvent(*event);
-#endif
 	return SDL_APP_CONTINUE;
 }
 
@@ -190,9 +181,7 @@ void SDLCALL SDL_AppQuit(void* appstate, SDL_AppResult result) {
 	(void)appstate;
 	(void)result;
 	// 只做对称清理；SDL 在本函数返回后会自动调用 SDL_Quit()，这里不要重复调用。
-#if GAMEENGINE_HAS_JOYSTICK_BRIDGE
 	joystickBridge.shutdown();
-#endif
 	delete static_cast<Application*>(appstate); // 析构时释放 Scene（触发 System::end）与 RAII 持有的 System
 	ApplicationContext::getInstance().set<Application*>("app", nullptr);
 	TTF_Quit();

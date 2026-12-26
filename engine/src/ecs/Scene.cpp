@@ -14,25 +14,34 @@ struct SystemComparer{
 ecs::Scene::~Scene() {
     end();
 }
-void ecs::Scene::init() {
-
+void ecs::Scene::sortSystems() {
     std::sort(system_start_orders.begin(), system_start_orders.end(), SystemComparer());
     std::sort(system_end_orders.begin(), system_end_orders.end(), SystemComparer());
     std::sort(system_fixed_update_orders.begin(), system_fixed_update_orders.end(), SystemComparer());
     std::sort(system_update_orders.begin(), system_update_orders.end(), SystemComparer());
     std::sort(system_draw_orders.begin(), system_draw_orders.end(), SystemComparer());
-    for (auto [id,system]:systemIds) {
-        system->scene=this;
-    }
+}
+
+void ecs::Scene::init() {
     start();
 }
 void ecs::Scene::start(){
     if (m_started) {
         return;
     }
+    sortSystems();
+    // 共享 System 可能被多个 Scene 注册：激活前必须先把自己的 scene 指针指回 this，
+    // 保证随后各 System 的 start() 以及之后的 update/draw 访问的是当前活跃场景的数据。
+    for (auto [id,system]:systemIds) {
+        if (system != nullptr) {
+            system->scene=this;
+        }
+    }
     for (const auto& systemOrder:system_start_orders) {
         auto system=systemIds[systemOrder.first];
-        system->start();
+        if (system != nullptr) {
+            system->start();
+        }
     }
     m_started = true;
 }

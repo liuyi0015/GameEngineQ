@@ -5,8 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(${PROJECT_NAME})
 
-option(GAMEENGINE_BUILD_TESTING "Build GameEngineQ tests" ON)
-if(GAMEENGINE_BUILD_TESTING)
+if(BUILD_TESTING)
     enable_testing()
     add_subdirectory(tests)
 endif()
@@ -39,109 +38,30 @@ set(SDLMIXER_VENDORED ON)
 set(SDLIMAGE_AVIF OFF)   # SDL_image解析avif需要libaom 需要 Perl，且一般用不到 AVIF
 set(GLM_BUILD_LIBRARY OFF CACHE BOOL "Build GLM as a compiled library" FORCE)
 
-include(FetchContent)
+include("${CMAKE_SOURCE_DIR}/cmake/DeclareThirdParty.cmake")
+# 核心只缓存/声明自身基础依赖（SDL 系与 glm）；box2d/box3d/tinyobjloader 分别由各自插件管理。
 set(GAMEENGINE_THIRDPARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty")
 
-# 模块本地缓存第三方依赖源码（engine/thirdparty），构建产物仍隔离在各构建目录 _deps/<name>-build。
-# 自带依赖接入方式：直接把含 CMakeLists.txt 的源码目录放到 engine/thirdparty/<目录名> 即可（无需 .git），
-# 只要已存在就绝不覆盖、不更新、不触碰其 git 状态；只有目录缺失时才浅克隆补齐。
-# submodule_mode：NONE=无子模块，RECURSE=递归子模块，FLAT=仅第一层子模块（不往嵌套层递归）。
-# SDL_image 用 FLAT 是因为 JXL 默认 OFF 且 libjxl 嵌套了 Google 源站 skcms 与大型测试库 testdata。
-function(gameengine_declare_dependency name local_dir repo git_tag submodule_mode)
-    set(_dest "${GAMEENGINE_THIRDPARTY_DIR}/${local_dir}")
-
-    if(NOT EXISTS "${_dest}/CMakeLists.txt")
-        if(EXISTS "${_dest}")
-            message(FATAL_ERROR
-                    "第三方目录 ${_dest} 已存在但缺少 CMakeLists.txt。\n"
-                    "为避免误删文件不会自动清理：请手动移走或删除该目录后重新配置，或放入完整源码。")
-        endif()
-
-        find_package(Git QUIET)
-        if(NOT Git_FOUND)
-            message(FATAL_ERROR
-                    "本地缺少依赖 ${_dest} 且未找到 Git 无法自动拉取。\n"
-                    "请安装 Git 后重试，或手动将含 CMakeLists.txt 的依赖源码放入 ${_dest}。")
-        endif()
-
-        # 先克隆到 thirdparty 下同级的随机临时目录，全部成功后再整体改名，避免半成品污染缓存目录。
-        string(RANDOM LENGTH 8 ALPHABET abcdefghijklmnopqrstuvwxyz0123456789 _rand)
-        set(_stage "${GAMEENGINE_THIRDPARTY_DIR}/.cache_tmp_${name}_${_rand}")
-        file(MAKE_DIRECTORY "${GAMEENGINE_THIRDPARTY_DIR}")
-        message(STATUS "本地未找到 ${local_dir}，自动浅克隆到模块缓存: ${repo} (${git_tag})")
-
-        execute_process(
-                COMMAND "${GIT_EXECUTABLE}" clone --depth 1 --branch "${git_tag}" --single-branch -- "${repo}" "${_stage}"
-                RESULT_VARIABLE _rc ERROR_VARIABLE _err)
-        if(_rc EQUAL 0 AND NOT submodule_mode STREQUAL "NONE")
-            set(_sub_common --init --jobs 4)
-            if(submodule_mode STREQUAL "RECURSE")
-                list(APPEND _sub_common --recursive)
-            endif()
-            # 与旧 setup.ps1 一致：子模块先试 --depth 1，失败退回非浅层再试一次
-            execute_process(
-                    COMMAND "${GIT_EXECUTABLE}" -C "${_stage}" submodule update --depth 1 ${_sub_common}
-                    RESULT_VARIABLE _rc ERROR_VARIABLE _err)
-            if(NOT _rc EQUAL 0)
-                message(STATUS "${name} 子模块浅克隆失败，退回完整深度重试")
-                execute_process(
-                        COMMAND "${GIT_EXECUTABLE}" -C "${_stage}" submodule update ${_sub_common}
-                        RESULT_VARIABLE _rc ERROR_VARIABLE _err)
-            endif()
-        endif()
-
-        if(NOT _rc EQUAL 0)
-            file(REMOVE_RECURSE "${_stage}")
-            message(FATAL_ERROR "拉取第三方依赖 ${local_dir} 失败（已清理临时目录）：\n${_err}")
-        endif()
-
-        # 若并发配置刚好已生成目标目录，丢弃本次临时目录；否则整体原子改名（同目录卷内移动，.git 相对链接不受影响）。
-        if(EXISTS "${_dest}")
-            file(REMOVE_RECURSE "${_stage}")
-        else()
-            file(RENAME "${_stage}" "${_dest}")
-        endif()
-    endif()
-
-    # 仅以本地 SOURCE_DIR 交给 FetchContent 挂载（不带下载方式，FetchContent 不会下载或删除本地源码）。
-    FetchContent_Declare(${name}
-            SOURCE_DIR "${_dest}"
-            BINARY_DIR "${CMAKE_BINARY_DIR}/_deps/${name}-build"
-    )
-endfunction()
-
-# 6 个库固定 tag；glm/tinyobjloader 无固定 tag，沿用原 master/release 分支头（当前远端 HEAD 与本地提交一致）。
-gameengine_declare_dependency(box3d         box3d         https://github.com/erincatto/box3d.git          v0.1.0        NONE)
-gameengine_declare_dependency(box2d         box2d         https://github.com/erincatto/box2d.git          v3.1.1        NONE)
+# 核心基础依赖固定 tag（glm 沿用原 master 分支头）。
 gameengine_declare_dependency(sdl           SDL           https://github.com/libsdl-org/SDL.git          release-3.4.0 NONE)
 gameengine_declare_dependency(sdl_ttf       SDL_ttf       https://github.com/libsdl-org/SDL_ttf.git       release-3.2.2 RECURSE)
 gameengine_declare_dependency(sdl_image     SDL_image     https://github.com/libsdl-org/SDL_image.git     release-3.2.6 FLAT)
 gameengine_declare_dependency(sdl_mixer     SDL_mixer     https://github.com/libsdl-org/SDL_mixer.git     release-3.2.4 RECURSE)
 gameengine_declare_dependency(glm           glm           https://github.com/g-truc/glm.git              master        NONE)
-gameengine_declare_dependency(tinyobjloader tinyobjloader https://github.com/tinyobjloader/tinyobjloader.git release     NONE)
 
-FetchContent_MakeAvailable(box3d box2d sdl sdl_ttf sdl_image sdl_mixer glm tinyobjloader)
+FetchContent_MakeAvailable(sdl sdl_ttf sdl_image sdl_mixer glm)
 
 # harfbuzz.cc 是 unity 源文件，Debug 下生成的 obj 超过 COFF 节数上限，需启用 big-obj
 if(MINGW AND TARGET harfbuzz)
     target_compile_options(harfbuzz PRIVATE -Wa,-mbig-obj)
 endif()
-#
-if(MSVC)
-    set_target_properties(tinyobjloader_c PROPERTIES
-            WINDOWS_EXPORT_ALL_SYMBOLS ON
-    )
-endif()
-# 链接所有依赖（动态）
+# 核心链接基础依赖；物理与模型导入库由各插件自行链接并传递给需要的游戏。
 target_link_libraries(${PROJECT_NAME} PUBLIC
         SDL3::SDL3
         SDL3_ttf::SDL3_ttf
         SDL3_image::SDL3_image
         SDL3_mixer::SDL3_mixer
-        box2d::box2d
-        box3d::box3d
         glm::glm
-        tinyobjloader_c
 )
 if(MINGW)
 

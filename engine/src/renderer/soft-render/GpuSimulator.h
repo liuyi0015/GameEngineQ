@@ -74,16 +74,6 @@ public:
     }
     // 离屏渲染落盘：把像素缓冲编码为 PNG 文件（纯 CPU 操作，无需窗口或 GPU 设备）。成功返回 true。
     bool savePng(const std::string& path) const;
-    void testColorBuffer() {
-        SDL_Window* window=SDL_CreateWindow("ColorBuffer Test", 800, 600,0);
-        SDL_Renderer* renderer=SDL_CreateRenderer(window,"opengl");
-        auto img1=this->toSurface();
-        SDL_Texture* texture=SDL_CreateTextureFromSurface(renderer, img1);
-        SDL_RenderClear(renderer);
-        SDL_RenderTexture(renderer,texture,nullptr,nullptr);
-        SDL_RenderPresent(renderer);
-        // while (true);
-    }
 };
 
 struct Uniform {//一次绘制中全局不变的数据

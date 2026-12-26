@@ -24,8 +24,10 @@ namespace ecs {
     public:
         ~Scene();
 
+        // init 等价于排序并 start（兼容旧调用）；SceneManager 切换场景时直接调 start/end 即可。
         void init();
 
+        // 激活场景：幂等；每次激活前重新排序并把本场景所有 System 的 scene 指针重指到本场景（支持跨场景共享 System）。
         void start();
 
         void fixed_update(double deltaTime);
@@ -55,6 +57,7 @@ namespace ecs {
         std::vector<SystemOrder> system_draw_orders;
 
     private:
+        void sortSystems();
         bool m_started = false;
     };
 

@@ -10,11 +10,10 @@
 #include "../../Entity.h"
 #include "../../System.h"
 
-struct TTF_Font;
-
 // 把 TextLabelComp 显式转换为文本纹理并同步到实体上的 Drawable2DFlag（供 SdlGpuRenderSystem / Render2DPass 绘制）。
 // 用户通过 ecs::ExecutionOrders.update_order 自行决定本系统在其他逻辑系统中的先后顺序（例如放在计分逻辑之后运行）。
-// 字体按 (fontPath, fontSize) 缓存；只有 text/font/size/color 变化时才重新渲染文字，不做每帧盲重绘。
+// 字体统一缓存在 ResourceManager::getCache<TTF_Font*>()（按 路径#字号 共享，本系统只借用不关闭）；
+// 只有 text/font/size/color 变化时才重新渲染文字，不做每帧盲重绘。
 class TextLabelSystem final : public ecs::System {
 public:
     TextLabelSystem() = default;
@@ -32,11 +31,8 @@ private:
         SDL_Color color{0, 0, 0, 0};
     };
 
-    std::unordered_map<std::string, TTF_Font*> fonts;
-    std::unordered_set<std::string> failedFonts;
     std::unordered_map<Entity, LabelState> states;
 
-    TTF_Font* getFont(const std::string& path, int size);
     void clearResources();
 };
 
