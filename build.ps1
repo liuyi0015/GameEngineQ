@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Build failed with exit code $LASTEXITCODE."
 }
 
-$executablePath = Join-Path $buildDirectory 'GameEngineQDemo.exe'
+$executablePath = Join-Path $buildDirectory 'demo/GameEngineQDemo.exe'
 if (Test-Path $executablePath -PathType Leaf) {
     Write-Host "Build complete: $executablePath"
 } else {

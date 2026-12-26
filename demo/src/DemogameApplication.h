@@ -4,15 +4,19 @@
 
 #ifndef GAMEENGINE_DEMOGAMEAPPLICATION_H
 #define GAMEENGINE_DEMOGAMEAPPLICATION_H
+#include <memory>
+#include <vector>
+
 #include "core/Application.h"
 #include "ecs/Scene.h"
 class DemogameApplication:public Application{
 private:
+    // 成员按声明逆序析构：先声明的 ownedSystems 后析构，保证 ownedScenes 析构触发 System::end 时 System 本体仍存活。
+    std::vector<std::unique_ptr<ecs::System>> ownedSystems;
+    std::vector<std::unique_ptr<ecs::Scene>> ownedScenes;
     ecs::Scene* scene=nullptr;
 public:
-    ~DemogameApplication()override {
-        delete scene;
-    };
+    ~DemogameApplication()override = default;
     void init()override;
     void fixed_update(double deltaTime)override {
         scene->fixed_update(deltaTime);

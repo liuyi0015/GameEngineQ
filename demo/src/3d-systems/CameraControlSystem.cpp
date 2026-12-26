@@ -44,9 +44,9 @@ void CameraControlSystem::fixed_update(double deltaTime) {
     glm::vec3 rotation = ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.rotation;
     glm::vec3 forward = Transform3DUtil::matRotate(glm::radians(rotation))*glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
     glm::vec3 right = Transform3DUtil::matRotate(glm::radians(rotation))*glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
-    std::cout << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.x
-    << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.y
-    << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.z << std::endl;
+    // std::cout << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.x
+    // << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.y
+    // << " " << ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position.z << std::endl;
     if (SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_W]) {
         ecs::getComponentPtr<Transform3DComp>(scene, camera)->transform.position += forward * speed * static_cast<float>(deltaTime);
     }

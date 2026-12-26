@@ -1,10 +1,9 @@
 #ifndef GAMEENGINEQ_RENDER2DPASS_H
 #define GAMEENGINEQ_RENDER2DPASS_H
 
+#include <cstdint>
 #include <unordered_map>
 
-#include "DrawableGPUMesh.h"
-#include "../../Entity.h"
 #include "SDL3/SDL_gpu.h"
 #include "SDL3/SDL_surface.h"
 
@@ -12,29 +11,39 @@ namespace ecs {
     class Scene;
 }
 
+// 动态 2D 贴图精灵 Pass：所有精灵共享同一个单位四边形网格，位置/尺寸/旋转通过 uniform 矩阵传入。
+// 运行时 createEntity / destroyEntity 只影响当次 draw 遍历到的活体实体，不需要分配或回收每实体的 GPU 网格缓冲。
 class Render2DPass {
 private:
     struct TextureEntry {
         SDL_GPUTexture* texture = nullptr;
-        SDL_Surface* source = nullptr;
         int width = 0;
         int height = 0;
+        uint64_t pixelHash = 0;
     };
 
     SDL_GPUDevice* device;
     SDL_Window* window;
     SDL_GPUGraphicsPipeline* pipeline = nullptr;
     SDL_GPUSampler* sampler = nullptr;
-    std::unordered_map<Entity, TextureEntry> textures;
+    SDL_GPUBuffer* unitVertexBuffer = nullptr;
+    SDL_GPUBuffer* unitIndexBuffer = nullptr;
 
-    SDL_GPUTexture* ensureTexture(Entity entity, SDL_Surface* surface);
+    // 纯色兜底 1x1 白纹理（引擎自有）：surface 为空时采样它；贴图精灵传图片 surface 不受影响。
+    SDL_Surface* whiteSurface = nullptr;
+
+    // GPU 纹理按源 surface 共享：100 个同色方块引用同一 surface 也只建一张 GPU 纹理。
+    // 键为源 surface 的地址值（渲染器不负责 destroy 外部 surface），当没有活体实体引用某源 surface 时清理对应 GPU 纹理。
+    std::unordered_map<SDL_Surface*, TextureEntry> textures;
+
+    bool createUnitQuad();
+    SDL_GPUTexture* ensureTexture(SDL_Surface* surface);
 
 public:
     Render2DPass(SDL_GPUDevice* device, SDL_Window* window);
     ~Render2DPass();
 
-    void draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer,
-              const std::unordered_map<Entity, DrawableGPUMesh>& drawableMeshes);
+    void draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer);
 };
 
 #endif // GAMEENGINEQ_RENDER2DPASS_H

@@ -149,7 +149,7 @@ static MVP collectMVP(ecs::Scene* scene,Entity entity,Entity camera) {
     MVP mvpMatrix={modelMatrix,viewMatrix,projectMatrix};
     glm::vec4 debugPos={10,10,100,1};
     glm::vec4 debugndc=projectMatrix*viewMatrix*modelMatrix*debugPos;
-    std::cout<<debugndc.x<<","<<debugndc.y<<","<<debugndc.z<<","<<debugndc.w<<std::endl;
+    // std::cout<<debugndc.x<<","<<debugndc.y<<","<<debugndc.z<<","<<debugndc.w<<std::endl;
     return mvpMatrix;
 }
 Render3DPass::Render3DPass(SDL_GPUDevice *device, SDL_Window *window):device(device),window(window) {

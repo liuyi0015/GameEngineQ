@@ -8,7 +8,6 @@
 #include <unordered_map>
 
 #include "DrawableGPUMesh.h"
-#include "Upload2DPass.h"
 #include "Upload3DPass.h"
 #include "../../System.h"
 #include "../../Entity.h"
@@ -22,10 +21,8 @@ private:
     SDL_Window *window;
     Render2DPass* render2dPass=nullptr;
     Render3DPass* render3dPass=nullptr;
-    Upload2DPass* upload2dPass=nullptr;
     Upload3DPass* upload3dPass=nullptr;
-    //保存场景的顶点数据布局
-    std::unordered_map<Entity, DrawableGPUMesh> drawable2dMeshes;
+    // 2D 改用共享单位四边形，不再为每个实体预存网格缓冲；这里仅保留 3D 网格映射。
     std::unordered_map<Entity, DrawableGPUMesh> drawableMeshes;
 
     std::unordered_map<std::string, SDL_GPUTexture*> targets;

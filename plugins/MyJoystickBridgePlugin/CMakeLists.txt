@@ -1,39 +1,50 @@
 cmake_minimum_required(VERSION 4.2)
 project("MyJoystickBridgePlugin")
-file(GLOB_RECURSE MYJOYSTICK_SOURCES CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-)
-add_library(${PROJECT_NAME} ${MYJOYSTICK_SOURCES})
-
-target_include_directories(${PROJECT_NAME}
-        #自己用
-        PRIVATE thirdparty/MyJoystickCore/include
-        #别人用
-        PUBLIC src/MyJoystickBridge.h
-)
-# 链接哪个工具链版本的外部导入库，以及运行时复制哪个 DLL。
+# 先解析当前工具链对应的外部核心库导入库与 DLL；不支持或文件不存在时只警告并跳过本插件，
+# 绝不用 FATAL_ERROR 中断整个工程的配置（使用方通过 if(TARGET ...) 自行判断插件是否存在）。
+set(MY_CORE_IMPLIB "")
+set(MY_CORE_DLL "")
 if(MSVC)
     set(MY_CORE_IMPLIB
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-vs/MyJoystickCore.lib")
     set(MY_CORE_DLL
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-vs/MyJoystickCore.dll")
 elseif(MINGW)
-    # 这个路径只是给你预留的位置，目前目录里还没有这套 MinGW 文件。
+    # 预留位置：放入 MinGW 版 MyJoystickCore 文件后，本插件会自动恢复启用。
     set(MY_CORE_IMPLIB
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-mingw/libMyJoystickCore.dll.a")
     set(MY_CORE_DLL
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-mingw/MyJoystickCore.dll")
 endif()
 
-if(NOT EXISTS "${MY_CORE_IMPLIB}")
-    message(FATAL_ERROR
-            "找不到当前工具链对应的 MyJoystickCore 导入库: ${MY_CORE_IMPLIB}")
+if(NOT MY_CORE_IMPLIB OR NOT EXISTS "${MY_CORE_IMPLIB}")
+    message(WARNING
+            "MyJoystickBridgePlugin: 当前工具链(${CMAKE_CXX_COMPILER_ID})无支持或缺少 MyJoystickCore 导入库"
+            "（${MY_CORE_IMPLIB}），已跳过此插件，其余工程目标继续正常配置。")
+    return()
 endif()
 
-# .lib / .dll.a 是链接用的导入库。
+file(GLOB_RECURSE MYJOYSTICK_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+)
+# 明确构建共享库插件，保证 CMake 定义 MyJoystickBridgePlugin_EXPORTS 供头文件导出宏使用。
+add_library(${PROJECT_NAME} SHARED ${MYJOYSTICK_SOURCES})
+
+target_include_directories(${PROJECT_NAME}
+        #公开头文件 MyJoystickBridge.h 与 JoystickEvent（供 EventBus 订阅方 any_cast）都需要这两个目录
+        PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/include"
+)
+
+# 链接核心库导入库与引擎（EventBus、SDL3）；两者对使用方都只通过头文件/动态库符号暴露。
 target_link_libraries(${PROJECT_NAME} PRIVATE
         "${MY_CORE_IMPLIB}"
+        GameEngineQ
 )
+
+# 把外部核心库 DLL 路径传给上层根 CMake 的部署函数，确保它也被复制到游戏 exe 旁边。
+set(MY_JOYSTICK_CORE_RUNTIME_DLL "${MY_CORE_DLL}" PARENT_SCOPE)
 
 # 自己的插件 DLL 输出目录，避免带 lib 前缀。
 set_target_properties(${PROJECT_NAME} PROPERTIES

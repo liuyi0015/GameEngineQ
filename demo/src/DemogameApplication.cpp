@@ -291,9 +291,20 @@ void DemogameApplication::init() {
     auto* sdlgpuRenderSystem=new SdlGpuRenderSystem();
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
     auto* cameraControlSystem=new CameraControlSystem();
-    ecs::Scene* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
-    ecs::Scene* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
-    scene=scene2;
+    auto* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
+    auto* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
+    // RAII 统一持有系统与场景；Scene 不拥有 System，两个场景共享的 sdlgpuRenderSystem 只会由本 Application 释放一次。
+    ownedSystems.emplace_back(print_system1);
+    ownedSystems.emplace_back(print_system2);
+    ownedSystems.emplace_back(changeTransformSystem);
+    ownedSystems.emplace_back(animationSystem);
+    ownedSystems.emplace_back(softRenderSystem);
+    ownedSystems.emplace_back(sdlgpuRenderSystem);
+    ownedSystems.emplace_back(changeTransform3dSystem);
+    ownedSystems.emplace_back(cameraControlSystem);
+    ownedScenes.emplace_back(scene1);
+    ownedScenes.emplace_back(scene2);
+    scene=scene1;
 	AudioPlayer::loadAndPlay("assets/sound/2.mp3");
     scene->init();
 }

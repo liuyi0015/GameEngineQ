@@ -116,3 +116,126 @@ TEST_CASE("ecs/systems execute in ascending priority order") {
     };
     CHECK_TRUE(log == expected);
 }
+
+
+namespace {
+    struct DestroyTargetTag {};
+
+    class PriorityDestroySystem final : public ecs::System {
+    public:
+        explicit PriorityDestroySystem(Entity target) : target(target) {}
+        void fixed_update(double) override { ecs::destroyEntity(scene, target); }
+    private:
+        Entity target;
+    };
+
+    class ObserveBoardSystem final : public ecs::System {
+    public:
+        explicit ObserveBoardSystem(Entity observed, bool& sawAliveAfterEarlierSystem)
+            : observed(observed), sawAliveAfterEarlierSystem(sawAliveAfterEarlierSystem) {}
+        void fixed_update(double) override {
+            sawAliveAfterEarlierSystem = ecs::isEntityAlive(scene, observed) ||
+                                         ecs::getComponentPtr<Health>(scene, observed) != nullptr;
+        }
+    private:
+        Entity observed;
+        bool& sawAliveAfterEarlierSystem;
+    };
+
+    class SelfDestructNeighbourSystem final : public ecs::System {
+    public:
+        explicit SelfDestructNeighbourSystem(Entity victim) : victim(victim) {}
+        int updateCount = 0;
+        void update(double) override {
+            auto entities = ecs::getEntities<DestroyTargetTag>(scene);
+            std::sort(entities.begin(), entities.end()); // 固定遍历顺序，消除 map 顺序影响
+            for (Entity e : entities) {
+                if (ecs::getComponentPtr<ecs::Enabled>(scene, e) == nullptr) {
+                    continue; // 立即销毁后，同循环内尚未处理的实体直接查不到组件
+                }
+                ++updateCount;
+                ecs::destroyEntity(scene, victim);
+            }
+        }
+    private:
+        Entity victim;
+    };
+}
+
+TEST_CASE("ecs/destroyEntity removes entity immediately and is idempotent") {
+    ecs::Scene scene;
+    const Entity a = ecs::createEntity(&scene);
+    const Entity b = ecs::createEntity(&scene);
+    ecs::setComponent(&scene, a, ecs::Enabled{true});
+    ecs::setComponent(&scene, a, Health{50});
+    ecs::setComponent(&scene, b, ecs::Enabled{true});
+    ecs::setComponent(&scene, b, Health{80});
+
+    CHECK_TRUE(ecs::isEntityAlive(&scene, a));
+    CHECK_TRUE(ecs::destroyEntity(&scene, a));
+    CHECK_FALSE(ecs::isEntityAlive(&scene, a));
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, a), nullptr);
+    CHECK_EQ(ecs::getComponentPtr<ecs::Enabled>(&scene, a), nullptr);
+    CHECK_TRUE(ecs::getEntities<Health>(&scene).size() == 1u);
+    CHECK_TRUE(ecs::getEntities(&scene).size() == 1u);
+
+    // 重复销毁和不存在 id 均安全返回 false
+    CHECK_FALSE(ecs::destroyEntity(&scene, a));
+    CHECK_FALSE(ecs::destroyEntity(&scene, 999999));
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, b)->value, 80);
+}
+
+TEST_CASE("ecs/removeComponent removes only target component") {
+    ecs::Scene scene;
+    const Entity e = ecs::createEntity(&scene);
+    ecs::setComponent(&scene, e, Health{10});
+    ecs::setComponent(&scene, e, std::string("label"));
+
+    CHECK_TRUE(ecs::removeComponent<Health>(&scene, e));
+    CHECK_FALSE(ecs::removeComponent<Health>(&scene, e));
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, e), nullptr);
+    CHECK_TRUE(ecs::getComponentPtr<std::string>(&scene, e) != nullptr);
+    CHECK_TRUE(ecs::isEntityAlive(&scene, e));
+    CHECK_TRUE(ecs::getEntities(&scene).size() == 1u);
+    // 实体没有任何组件时仍视为存活，直到 destroyEntity
+    CHECK_TRUE(ecs::removeComponent<std::string>(&scene, e));
+    CHECK_TRUE(ecs::isEntityAlive(&scene, e));
+}
+
+TEST_CASE("ecs/system priority decides immediate destroy versus game over order") {
+    // 销毁系统 order=-10 先于观察/判负系统 order=+10：观察方必须立刻看到已销毁状态
+    ecs::Scene scene;
+    const Entity rowBlock = ecs::createEntity(&scene);
+    ecs::setComponent(&scene, rowBlock, Health{1});
+    bool sawAlive = true;
+    PriorityDestroySystem destroyer(rowBlock);
+    ObserveBoardSystem observer(rowBlock, sawAlive);
+    ecs::ExecutionOrders early; early.fixed_update_order = -10;
+    ecs::ExecutionOrders late; late.fixed_update_order = 10;
+    ecs::addSystem(&scene, &observer, late);
+    ecs::addSystem(&scene, &destroyer, early);
+    scene.init();
+    scene.fixed_update(0.016);
+    CHECK_FALSE(sawAlive);
+    scene.end();
+    ecs::destroyEntity(&scene, rowBlock);
+}
+
+TEST_CASE("ecs/immediate destroy inside MonoBehaviour loop skips destroyed pending entity") {
+    ecs::Scene scene;
+    const Entity first = ecs::createEntity(&scene);
+    const Entity second = ecs::createEntity(&scene);
+    for (Entity e : {first, second}) {
+        ecs::setComponent(&scene, e, ecs::Enabled{true});
+        ecs::setComponent(&scene, e, DestroyTargetTag{});
+    }
+    // 快照按 id 排序后 first(0) 先执行并立即销毁 second(1)，second 在循环内被跳过
+    SelfDestructNeighbourSystem sys(second);
+    ecs::addSystem(&scene, &sys, {});
+    scene.init();
+    scene.update(0.016);
+    // first 执行时立即销毁了 second；second 轮到快照循环时因 Enabled 已不存在被跳过
+    CHECK_EQ(sys.updateCount, 1);
+    CHECK_FALSE(ecs::isEntityAlive(&scene, second));
+    CHECK_TRUE(ecs::isEntityAlive(&scene, first));
+}

@@ -16,9 +16,7 @@ AudioPlayer& AudioPlayer::getInstance() {
 }
 
 void AudioPlayer::init() {
-    /* this doesn't have to run very much, so give up tons of CPU time between iterations. */
-    SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, "5");
-
+    // 不要设置 SDL_HINT_MAIN_CALLBACK_RATE：它会限制 SDL_AppIterate 的调用频率（如设为 "5" 会让整个游戏主循环只有 5 FPS）。
     if (!MIX_Init()) {
         SDL_Log("Couldn't initialize SDL_mixer: %s", SDL_GetError());
     }

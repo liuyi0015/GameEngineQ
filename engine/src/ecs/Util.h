@@ -4,6 +4,7 @@
 
 #ifndef GAMEENGINE_UTIL_H
 #define GAMEENGINE_UTIL_H
+#include <algorithm>
 #include <optional>
 
 #include "BaseComponents.h"
@@ -13,7 +14,21 @@ namespace ecs{
 
     static Entity createEntity(Scene* scene) {
         Entity entity = scene->nextEntityId++;
+        scene->aliveEntities.insert(entity);
         return entity;
+    }
+    // 立即销毁：调用瞬间从所有组件表和存活集合中抹除（无延迟队列）。
+    // 先后关系完全由调用它的系统在 Scene 中的 *_order 优先级决定；
+    // 重复销毁或不存在的 id 安全幂等。销毁后请勿再使用该实体此前取出的组件指针。
+    static bool destroyEntity(Scene* scene, Entity entity) {
+        const bool wasAlive = scene->aliveEntities.erase(entity) > 0;
+        for (auto& [typeIndex, ceMap] : scene->ce_storage) {
+            ceMap.erase(entity);
+        }
+        return wasAlive;
+    }
+    static bool isEntityAlive(const Scene* scene, Entity entity) {
+        return scene->aliveEntities.contains(entity);
     }
     //取引用，可直接修改
     template <typename T>
@@ -40,18 +55,23 @@ namespace ecs{
     //复制comp
     template <typename T>
     static bool setComponent(Scene* scene, const Entity entity, T component) {
+        scene->aliveEntities.insert(entity);
         scene->ce_storage[typeid(T)][entity] = component;
         return true;
     }
-    static std::vector<Entity> getEntities(Scene* scene) {
-        std::unordered_set<Entity> entitySet;
-        for (auto& [typeId, ceMap] : scene->ce_storage) {
-            //所有带该组件的实体
-            for (auto& [entity, component] : ceMap) {
-                entitySet.insert(entity);
-            }
+    // 立即移除指定组件（实体本身仍存活）；实体不存在或无此组件时返回 false。
+    template <typename T>
+    static bool removeComponent(Scene* scene, const Entity entity) {
+        const auto typeIt = scene->ce_storage.find(typeid(T));
+        if (typeIt == scene->ce_storage.end()) {
+            return false;
         }
-        return std::vector(entitySet.begin(), entitySet.end());
+        return typeIt->second.erase(entity) > 0;
+    }
+    static std::vector<Entity> getEntities(Scene* scene) {
+        std::vector<Entity> result(scene->aliveEntities.begin(), scene->aliveEntities.end());
+        std::sort(result.begin(), result.end()); // 按 id 升序返回，保证遍历顺序稳定
+        return result;
     }
     template<typename ComponentType>
     static std::vector<Entity> getEntities(Scene* scene) {

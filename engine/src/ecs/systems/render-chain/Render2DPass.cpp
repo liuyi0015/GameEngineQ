@@ -1,22 +1,37 @@
 #include "Render2DPass.h"
 
 #include <algorithm>
+#include <any>
+#include <cmath>
 #include <cstring>
 #include <iostream>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
+#include <glm/mat3x3.hpp>
+#include <glm/mat4x4.hpp>
+
+#include "glm/vec2.hpp"
 #include "../soft-render-blueprint/RenderComponents.h"
 #include "../../Util.h"
+#include "../../BaseComponents.h"
 #include "../../comps/RenderComponents.h"
+#include "../../util/TransformSceneUtil.h"
+#include "../../../transform/transform2d/Transform2DUtil.h"
 
 namespace {
+    struct GpuVertex2D {
+        float x, y;
+        float u, v;
+    };
+
     SDL_GPUShader* loadShader(SDL_GPUDevice* device, const char* path, SDL_GPUShaderStage stage,
-                              Uint32 numSamplers) {
+                              Uint32 numUniformBuffers, Uint32 numSamplers) {
         size_t codeSize = 0;
         void* code = SDL_LoadFile(path, &codeSize);
         if (code == nullptr) {
-            std::cerr << "着色器加载失败 " << path << "：" << SDL_GetError() << std::endl;
+            std::cerr << "2D 着色器加载失败 " << path << "：" << SDL_GetError() << std::endl;
             return nullptr;
         }
         SDL_GPUShaderCreateInfo createInfo = {
@@ -25,21 +40,22 @@ namespace {
             .entrypoint = "main",
             .format = SDL_GetGPUShaderFormats(device),
             .stage = stage,
-            .num_samplers = numSamplers
+            .num_samplers = numSamplers,
+            .num_uniform_buffers = numUniformBuffers
         };
         SDL_GPUShader* shader = SDL_CreateGPUShader(device, &createInfo);
         SDL_free(code);
         if (shader == nullptr) {
-            std::cerr << "着色器创建失败 " << path << "：" << SDL_GetError() << std::endl;
+            std::cerr << "2D 着色器创建失败 " << path << "：" << SDL_GetError() << std::endl;
         }
         return shader;
     }
 
     SDL_GPUGraphicsPipeline* createPipeline(SDL_GPUDevice* device, SDL_Window* window) {
         SDL_GPUShader* vertexShader = loadShader(
-            device, "shaders/texture.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, 0);
+            device, "assets/shader/texture.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, 1, 0);
         SDL_GPUShader* fragmentShader = loadShader(
-            device, "shaders/texture.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 1);
+            device, "assets/shader/texture.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
         if (vertexShader == nullptr || fragmentShader == nullptr) {
             if (vertexShader != nullptr) SDL_ReleaseGPUShader(device, vertexShader);
             if (fragmentShader != nullptr) SDL_ReleaseGPUShader(device, fragmentShader);
@@ -47,18 +63,8 @@ namespace {
         }
 
         SDL_GPUVertexAttribute attributes[] = {
-            {
-                .location = 0,
-                .buffer_slot = 0,
-                .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-                .offset = 0
-            },
-            {
-                .location = 1,
-                .buffer_slot = 0,
-                .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,
-                .offset = sizeof(float) * 2
-            }
+            {.location = 0, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, .offset = 0},
+            {.location = 1, .buffer_slot = 0, .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, .offset = sizeof(float) * 2}
         };
         SDL_GPUVertexBufferDescription bufferDescription = {
             .slot = 0,
@@ -71,21 +77,38 @@ namespace {
             .vertex_attributes = attributes,
             .num_vertex_attributes = 2
         };
+
+        SDL_GPUColorTargetBlendState blendState = {
+            .src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+            .dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+            .color_blend_op = SDL_GPU_BLENDOP_ADD,
+            .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE,
+            .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+            .alpha_blend_op = SDL_GPU_BLENDOP_ADD,
+            .enable_blend = true
+        };
         SDL_GPUColorTargetDescription colorTarget = {
-            .format = SDL_GetGPUSwapchainTextureFormat(device, window)
+            .format = SDL_GetGPUSwapchainTextureFormat(device, window),
+            .blend_state = blendState
         };
         SDL_GPUGraphicsPipelineTargetInfo targetInfo = {
             .color_target_descriptions = &colorTarget,
             .num_color_targets = 1,
             .has_depth_stencil_target = false
         };
-        SDL_GPUGraphicsPipelineCreateInfo createInfo = {
-            .vertex_shader = vertexShader,
-            .fragment_shader = fragmentShader,
-            .vertex_input_state = inputState,
-            .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
-            .target_info = targetInfo
+        SDL_GPURasterizerState rasterizerState = {
+            .fill_mode = SDL_GPU_FILLMODE_FILL,
+            .cull_mode = SDL_GPU_CULLMODE_NONE
         };
+
+        SDL_GPUGraphicsPipelineCreateInfo createInfo{};
+        createInfo.vertex_shader = vertexShader;
+        createInfo.fragment_shader = fragmentShader;
+        createInfo.vertex_input_state = inputState;
+        createInfo.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        createInfo.rasterizer_state = rasterizerState;
+        createInfo.target_info = targetInfo;
+
         SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(device, &createInfo);
         SDL_ReleaseGPUShader(device, vertexShader);
         SDL_ReleaseGPUShader(device, fragmentShader);
@@ -93,6 +116,128 @@ namespace {
             std::cerr << "2D 渲染管线创建失败：" << SDL_GetError() << std::endl;
         }
         return pipeline;
+    }
+
+    bool uploadToBuffer(SDL_GPUDevice* device, SDL_GPUBuffer* buffer, const void* data, size_t dataBytes) {
+        if (buffer == nullptr || data == nullptr || dataBytes == 0) {
+            return false;
+        }
+        SDL_GPUTransferBufferCreateInfo transferInfo = {
+            .usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD,
+            .size = static_cast<Uint32>(dataBytes)
+        };
+        SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
+        if (transferBuffer == nullptr) {
+            return false;
+        }
+        void* transferData = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
+        if (transferData == nullptr) {
+            SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+            return false;
+        }
+        std::memcpy(transferData, data, dataBytes);
+        SDL_UnmapGPUTransferBuffer(device, transferBuffer);
+
+        SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
+        if (commandBuffer == nullptr) {
+            SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+            return false;
+        }
+        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
+        SDL_GPUTransferBufferLocation source = {.transfer_buffer = transferBuffer, .offset = 0};
+        SDL_GPUBufferRegion destination = {
+            .buffer = buffer, .offset = 0, .size = static_cast<Uint32>(dataBytes)
+        };
+        SDL_UploadToGPUBuffer(copyPass, &source, &destination, false);
+        SDL_EndGPUCopyPass(copyPass);
+        const bool submitted = SDL_SubmitGPUCommandBuffer(commandBuffer);
+        SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
+        return submitted;
+    }
+
+    SDL_GPUBuffer* createAndUploadBuffer(SDL_GPUDevice* device, SDL_GPUBufferUsageFlags usage,
+                                         const void* data, size_t dataBytes) {
+        SDL_GPUBufferCreateInfo createInfo = {
+            .usage = usage, .size = static_cast<Uint32>(dataBytes)
+        };
+        SDL_GPUBuffer* buffer = SDL_CreateGPUBuffer(device, &createInfo);
+        if (buffer != nullptr && !uploadToBuffer(device, buffer, data, dataBytes)) {
+            SDL_ReleaseGPUBuffer(device, buffer);
+            return nullptr;
+        }
+        return buffer;
+    }
+
+    // 对源 surface 原始像素做一次轻量哈希：用于检测文字等原地修改的 surface 内容是否变化（每唯一 surface 每帧只算一次）。
+    uint64_t hashSurface(const SDL_Surface* surface) {
+        if (surface == nullptr || surface->pixels == nullptr) {
+            return 0;
+        }
+        uint64_t hash = 1469598103934665603ULL;
+        auto mixByte = [&hash](uint8_t b) {
+            hash ^= static_cast<uint64_t>(b);
+            hash *= 1099511628211ULL;
+        };
+        const int meta[4] = {surface->w, surface->h, surface->pitch, static_cast<int>(surface->format)};
+        const auto* metaBytes = reinterpret_cast<const uint8_t*>(meta);
+        for (size_t i = 0; i < sizeof(meta); ++i) mixByte(metaBytes[i]);
+        const auto* pixels = static_cast<const uint8_t*>(surface->pixels);
+        const size_t byteCount = static_cast<size_t>(surface->pitch) * static_cast<size_t>(surface->h);
+        for (size_t i = 0; i < byteCount; ++i) mixByte(pixels[i]);
+        return hash;
+    }
+
+    const SoftRecipe* findSoftRecipe(const Drawable2DFlag* drawable) {
+        if (drawable == nullptr) return nullptr;
+        const auto it = drawable->material.passRecipeMap.find("2dprocess");
+        if (it != drawable->material.passRecipeMap.end()) {
+            if (const auto* recipe = std::any_cast<SoftRecipe>(&it->second)) return recipe;
+        }
+        for (const auto& [key, value] : drawable->material.passRecipeMap) {
+            (void)key;
+            if (const auto* recipe = std::any_cast<SoftRecipe>(&value)) return recipe;
+        }
+        return nullptr;
+    }
+
+    bool isDrawableEnabled(ecs::Scene* scene, Entity entity) {
+        const auto* enabled = ecs::getComponentPtr<ecs::Enabled>(scene, entity);
+        // 未挂 Enabled 组件的精灵默认可见；显式 Enabled{false} 时隐藏（如方块闪烁跳帧）。
+        return enabled == nullptr || enabled->value;
+    }
+
+    // 计算局部四边形矩形：优先取 Drawable2DFlag.mesh 中 VertexAttrib2D 的位置包围盒（兼容原 demo 自定义矩形），
+    // 没有网格顶点时退化为以 surface 宽高（或 32x32）为尺寸、左上角为 (0,0) 的矩形。
+    void computeLocalRect(const Drawable2DFlag* drawable, const SDL_Surface* surface,
+                          float& minX, float& minY, float& w, float& h) {
+        bool hasBounds = false;
+        float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        if (drawable != nullptr) {
+            for (const auto& value : drawable->mesh.vertices) {
+                const auto* vertex = std::any_cast<VertexAttrib2D>(&value);
+                if (vertex == nullptr) continue;
+                if (!hasBounds) {
+                    x0 = x1 = vertex->pos.x;
+                    y0 = y1 = vertex->pos.y;
+                    hasBounds = true;
+                } else {
+                    x0 = std::min(x0, vertex->pos.x);
+                    x1 = std::max(x1, vertex->pos.x);
+                    y0 = std::min(y0, vertex->pos.y);
+                    y1 = std::max(y1, vertex->pos.y);
+                }
+            }
+        }
+        if (hasBounds && std::abs(x1 - x0) > 0.001f && std::abs(y1 - y0) > 0.001f) {
+            minX = x0; minY = y0; w = x1 - x0; h = y1 - y0;
+        } else if (surface != nullptr) {
+            // 无自定义网格时以 Transform2DComp 位置为精灵中心：局部矩形 [-w/2..w/2] × [-h/2..h/2]
+            w = static_cast<float>(surface->w);
+            h = static_cast<float>(surface->h);
+            minX = -w * 0.5f; minY = -h * 0.5f;
+        } else {
+            minX = -16.0f; minY = -16.0f; w = 32.0f; h = 32.0f;
+        }
     }
 }
 
@@ -108,42 +253,77 @@ Render2DPass::Render2DPass(SDL_GPUDevice* device, SDL_Window* window)
         .address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE
     };
     sampler = SDL_CreateGPUSampler(device, &samplerInfo);
+    createUnitQuad();
+
+    whiteSurface = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32);
+    if (whiteSurface != nullptr) {
+        SDL_FillSurfaceRect(whiteSurface, nullptr, SDL_MapSurfaceRGBA(whiteSurface, 255, 255, 255, 255));
+    }
 }
 
 Render2DPass::~Render2DPass() {
-    for (auto& [entity, entry] : textures) {
+    for (auto& [key, entry] : textures) {
+        (void)key;
         if (entry.texture != nullptr) {
             SDL_ReleaseGPUTexture(device, entry.texture);
         }
     }
+    textures.clear();
+    if (whiteSurface != nullptr) {
+        SDL_DestroySurface(whiteSurface);
+        whiteSurface = nullptr;
+    }
+    if (unitVertexBuffer != nullptr) {
+        SDL_ReleaseGPUBuffer(device, unitVertexBuffer);
+        unitVertexBuffer = nullptr;
+    }
+    if (unitIndexBuffer != nullptr) {
+        SDL_ReleaseGPUBuffer(device, unitIndexBuffer);
+        unitIndexBuffer = nullptr;
+    }
     if (sampler != nullptr) {
         SDL_ReleaseGPUSampler(device, sampler);
+        sampler = nullptr;
     }
     if (pipeline != nullptr) {
         SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+        pipeline = nullptr;
     }
 }
 
-SDL_GPUTexture* Render2DPass::ensureTexture(Entity entity, SDL_Surface* surface) {
-    if (surface == nullptr || surface->w <= 0 || surface->h <= 0) {
+bool Render2DPass::createUnitQuad() {
+    const GpuVertex2D vertices[4] = {
+        {0.0f, 0.0f, 0.0f, 0.0f},
+        {1.0f, 0.0f, 1.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f, 1.0f},
+        {0.0f, 1.0f, 0.0f, 1.0f}
+    };
+    const Uint32 indices[6] = {0, 1, 2, 0, 2, 3};
+    unitVertexBuffer = createAndUploadBuffer(device, SDL_GPU_BUFFERUSAGE_VERTEX, vertices, sizeof(vertices));
+    unitIndexBuffer = createAndUploadBuffer(device, SDL_GPU_BUFFERUSAGE_INDEX, indices, sizeof(indices));
+    return unitVertexBuffer != nullptr && unitIndexBuffer != nullptr;
+}
+
+SDL_GPUTexture* Render2DPass::ensureTexture(SDL_Surface* surface) {
+    if (surface == nullptr || surface->w <= 0 || surface->h <= 0 || surface->pixels == nullptr) {
         return nullptr;
     }
-    TextureEntry& entry = textures[entity];
-    if (entry.texture != nullptr && entry.source == surface &&
-        entry.width == surface->w && entry.height == surface->h) {
+    TextureEntry& entry = textures[surface];
+    const uint64_t hash = hashSurface(surface);
+    if (entry.texture != nullptr && entry.width == surface->w && entry.height == surface->h &&
+        entry.pixelHash == hash) {
         return entry.texture;
     }
 
     SDL_Surface* rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
     if (rgba == nullptr) {
         std::cerr << "2D 贴图格式转换失败：" << SDL_GetError() << std::endl;
-        return nullptr;
+        return entry.texture;
     }
 
-    if (entry.texture == nullptr || entry.width != surface->w || entry.height != surface->h) {
-        if (entry.texture != nullptr) {
-            SDL_ReleaseGPUTexture(device, entry.texture);
-        }
+    const bool needNewTexture = (entry.texture == nullptr || entry.width != surface->w || entry.height != surface->h);
+    SDL_GPUTexture* targetTexture = entry.texture;
+    if (needNewTexture) {
         SDL_GPUTextureCreateInfo textureInfo = {
             .type = SDL_GPU_TEXTURETYPE_2D,
             .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM,
@@ -153,13 +333,11 @@ SDL_GPUTexture* Render2DPass::ensureTexture(Entity entity, SDL_Surface* surface)
             .layer_count_or_depth = 1,
             .num_levels = 1
         };
-        entry.texture = SDL_CreateGPUTexture(device, &textureInfo);
-        entry.width = surface->w;
-        entry.height = surface->h;
-    }
-    if (entry.texture == nullptr) {
-        SDL_DestroySurface(rgba);
-        return nullptr;
+        targetTexture = SDL_CreateGPUTexture(device, &textureInfo);
+        if (targetTexture == nullptr) {
+            SDL_DestroySurface(rgba);
+            return entry.texture;
+        }
     }
 
     const size_t dataBytes = static_cast<size_t>(rgba->pitch) * rgba->h;
@@ -168,18 +346,18 @@ SDL_GPUTexture* Render2DPass::ensureTexture(Entity entity, SDL_Surface* surface)
         .size = static_cast<Uint32>(dataBytes)
     };
     SDL_GPUTransferBuffer* transferBuffer = SDL_CreateGPUTransferBuffer(device, &transferInfo);
-    SDL_GPUCommandBuffer* commandBuffer = nullptr;
+    SDL_GPUCommandBuffer* uploadCommandBuffer = nullptr;
+    bool copied = false;
     if (transferBuffer != nullptr) {
         void* mapped = SDL_MapGPUTransferBuffer(device, transferBuffer, false);
         if (mapped != nullptr) {
             std::memcpy(mapped, rgba->pixels, dataBytes);
             SDL_UnmapGPUTransferBuffer(device, transferBuffer);
-            commandBuffer = SDL_AcquireGPUCommandBuffer(device);
+            uploadCommandBuffer = SDL_AcquireGPUCommandBuffer(device);
         }
     }
-
-    if (commandBuffer != nullptr) {
-        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(commandBuffer);
+    if (uploadCommandBuffer != nullptr) {
+        SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(uploadCommandBuffer);
         SDL_GPUTextureTransferInfo source = {
             .transfer_buffer = transferBuffer,
             .offset = 0,
@@ -187,31 +365,108 @@ SDL_GPUTexture* Render2DPass::ensureTexture(Entity entity, SDL_Surface* surface)
             .rows_per_layer = static_cast<Uint32>(rgba->h)
         };
         SDL_GPUTextureRegion destination = {
-            .texture = entry.texture,
+            .texture = targetTexture,
             .w = static_cast<Uint32>(rgba->w),
             .h = static_cast<Uint32>(rgba->h),
             .d = 1
         };
         SDL_UploadToGPUTexture(copyPass, &source, &destination, false);
         SDL_EndGPUCopyPass(copyPass);
-        if (SDL_SubmitGPUCommandBuffer(commandBuffer)) {
-            entry.source = surface;
-        }
+        copied = SDL_SubmitGPUCommandBuffer(uploadCommandBuffer);
     }
-
     if (transferBuffer != nullptr) {
         SDL_ReleaseGPUTransferBuffer(device, transferBuffer);
     }
     SDL_DestroySurface(rgba);
-    return entry.source == surface ? entry.texture : nullptr;
+
+    if (copied) {
+        if (needNewTexture && entry.texture != nullptr) {
+            SDL_ReleaseGPUTexture(device, entry.texture); // SDL 内部延迟到 GPU 空闲后安全释放
+        }
+        entry.texture = targetTexture;
+        entry.width = surface->w;
+        entry.height = surface->h;
+        entry.pixelHash = hash;
+    } else if (needNewTexture && targetTexture != nullptr) {
+        SDL_ReleaseGPUTexture(device, targetTexture);
+    }
+    return entry.texture;
 }
 
-void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture,
-                        SDL_GPUCommandBuffer* commandBuffer,
-                        const std::unordered_map<Entity, DrawableGPUMesh>& drawableMeshes) {
-    if (pipeline == nullptr || sampler == nullptr || targetTexture == nullptr) {
+void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer) {
+    if (scene == nullptr || pipeline == nullptr || sampler == nullptr || targetTexture == nullptr ||
+        unitVertexBuffer == nullptr || unitIndexBuffer == nullptr) {
         return;
     }
+
+    // 1) 收集当前所有活体实体引用的源贴图（包括本帧 Enabled=false 闪烁隐藏的，避免贴图在闪烁期间反复销毁重建）。
+    //    立即 destroyEntity 删除的实体不会出现在查询里，其独占纹理（如 Label）在本步清理 GPU 缓存。
+    std::unordered_set<SDL_Surface*> usedSurfaces; // 全部为源 SDL_Surface* 非 const 指针
+    const auto all2d = ecs::getEntities<Drawable2DFlag>(scene);
+    usedSurfaces.reserve(all2d.size() + 1);
+    for (Entity entity : all2d) {
+        const auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(scene, entity);
+        if (const auto* recipe = findSoftRecipe(drawable)) {
+            usedSurfaces.insert(recipe->surface != nullptr ? recipe->surface : whiteSurface);
+        }
+    }
+    usedSurfaces.insert(whiteSurface);
+
+    for (auto it = textures.begin(); it != textures.end();) {
+        if (!usedSurfaces.contains(it->first)) {
+            if (it->second.texture != nullptr) {
+                SDL_ReleaseGPUTexture(device, it->second.texture);
+            }
+            it = textures.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    // 2) 在 BeginGPURenderPass 之前准备好所有需要的 GPU 纹理（上传像素不能在 render pass 内做）。
+    for (SDL_Surface* surface : usedSurfaces) {
+        ensureTexture(surface);
+    }
+
+    // 3) 计算相机投影与视图（沿用原 Upload2DPass 的 2D 约定：相机世界位置对应画面中心，2/W、2/H 缩放）。
+    float captureW = 0.0f, captureH = 0.0f;
+    glm::mat3 view(1.0f);
+    const auto cameras2d = ecs::searchEntity<Camera2DComp>(scene);
+    for (Entity cam : cameras2d) {
+        const auto* cameraComp = ecs::getComponentPtr<Camera2DComp>(scene, cam);
+        if (cameraComp != nullptr && cameraComp->captureWidth > 0 && cameraComp->captureHeight > 0) {
+            captureW = cameraComp->captureWidth;
+            captureH = cameraComp->captureHeight;
+            if (const auto* cameraTransform = ecs::getComponentPtr<Transform2DComp>(scene, cam)) {
+                const auto cameraWorld = TransformSceneUtil::computeLocalToWorldTransform(*cameraTransform, scene);
+                view = Transform2DUtil::getReverseTransformToMatrix(cameraWorld);
+            }
+            break;
+        }
+    }
+    if (captureW <= 0.0f || captureH <= 0.0f) {
+        int pixelW = 0, pixelH = 0;
+        if (!SDL_GetWindowSizeInPixels(window, &pixelW, &pixelH) || pixelW <= 0 || pixelH <= 0) {
+            return;
+        }
+        captureW = static_cast<float>(pixelW);
+        captureH = static_cast<float>(pixelH);
+    }
+    const glm::mat3 projection(
+        2.0f / captureW, 0.0f, 0.0f,
+        0.0f, 2.0f / captureH, 0.0f,
+        0.0f, 0.0f, 1.0f);
+
+    // 4) 收集可绘制实体并按 z_order 稳定排序。
+    std::vector<std::pair<int, Entity>> entities;
+    for (Entity entity : all2d) {
+        auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(scene, entity);
+        if (drawable != nullptr && isDrawableEnabled(scene, entity) && findSoftRecipe(drawable) != nullptr) {
+            entities.emplace_back(drawable->z_order, entity);
+        }
+    }
+    std::stable_sort(entities.begin(), entities.end(),
+                     [](const auto& a, const auto& b) { return a.first < b.first; });
 
     SDL_GPUColorTargetInfo colorTarget = {
         .texture = targetTexture,
@@ -224,49 +479,49 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture,
         return;
     }
     SDL_BindGPUGraphicsPipeline(renderPass, pipeline);
-
-    std::vector<std::pair<int, Entity>> entities;
-    for (const Entity entity : ecs::getEntities<Drawable2DFlag>(scene)) {
-        auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(scene, entity);
-        if (drawable != nullptr && drawableMeshes.contains(entity)) {
-            entities.emplace_back(drawable->z_order, entity);
-        }
-    }
-    std::stable_sort(entities.begin(), entities.end(),
-                     [](const auto& a, const auto& b) { return a.first < b.first; });
+    const SDL_GPUBufferBinding vertexBinding = {.buffer = unitVertexBuffer, .offset = 0};
+    SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
+    const SDL_GPUBufferBinding indexBinding = {.buffer = unitIndexBuffer, .offset = 0};
+    SDL_BindGPUIndexBuffer(renderPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
     for (const auto& [zOrder, entity] : entities) {
+        (void)zOrder;
         auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(scene, entity);
-        const auto recipeIt = drawable->material.passRecipeMap.find("2dprocess");
-        if (recipeIt == drawable->material.passRecipeMap.end()) {
-            continue;
-        }
-        const auto* recipe = std::any_cast<SoftRecipe>(&recipeIt->second);
-        if (recipe == nullptr) {
-            continue;
-        }
-        SDL_GPUTexture* texture = ensureTexture(entity, recipe->surface);
-        if (texture == nullptr) {
-            continue;
-        }
+        if (drawable == nullptr || !isDrawableEnabled(scene, entity)) continue; // 同帧若被前置逻辑立即销毁也已过滤
+        const SoftRecipe* recipe = findSoftRecipe(drawable);
+        if (recipe == nullptr) continue;
+        SDL_Surface* surface = recipe->surface != nullptr ? recipe->surface : whiteSurface;
+        const auto texIt = textures.find(surface);
+        if (texIt == textures.end() || texIt->second.texture == nullptr) continue;
 
-        const DrawableGPUMesh& gpuMesh = drawableMeshes.at(entity);
-        SDL_GPUBufferBinding vertexBinding = {
-            .buffer = gpuMesh.vertexBuffer,
-            .offset = gpuMesh.vertexOffset
-        };
-        SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
-        SDL_GPUBufferBinding indexBinding = {
-            .buffer = gpuMesh.indexBuffer,
-            .offset = gpuMesh.indexOffset
-        };
-        SDL_BindGPUIndexBuffer(renderPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
+        float minX = 0, minY = 0, w = 32.0f, h = 32.0f;
+        computeLocalRect(drawable, surface, minX, minY, w, h);
+        // localQuad：单位四边形 (u,v) -> (minX+u*w, maxY-v*h)。+Y 向上、UV v=0 在图片上方（对应原 leftUp 顶点 uv={0,0}）。
+        const glm::mat3 localQuad(
+            w, 0.0f, 0.0f,
+            0.0f, -h, 0.0f,
+            minX, minY + h, 1.0f);
+
+        glm::mat3 modelMat(1.0f);
+        if (const auto* transformComp = ecs::getComponentPtr<Transform2DComp>(scene, entity)) {
+            const auto worldTransform = TransformSceneUtil::computeLocalToWorldTransform(*transformComp, scene);
+            modelMat = Transform2DUtil::transformToMatrix(worldTransform);
+        }
+        const glm::mat3 mvp3 = projection * view * modelMat * localQuad;
+        // 注意：2D 3x3 齐次矩阵的平移在列索引 2（mvp3[2][0..1]），转成 4x4 时必须放到第 3 列（mvp4[3][0..1]），
+        // 否则平移会落进 Z 列，被 2D 顶点的 z=0 乘掉（表现为所有精灵叠在原点、丢失平移）。
+        glm::mat4 mvp4(1.0f);
+        mvp4[0][0] = mvp3[0][0]; mvp4[0][1] = mvp3[0][1];
+        mvp4[1][0] = mvp3[1][0]; mvp4[1][1] = mvp3[1][1];
+        mvp4[3][0] = mvp3[2][0]; mvp4[3][1] = mvp3[2][1];
+        SDL_PushGPUVertexUniformData(commandBuffer, 0, &mvp4, sizeof(mvp4));
+
         SDL_GPUTextureSamplerBinding textureBinding = {
-            .texture = texture,
+            .texture = texIt->second.texture,
             .sampler = sampler
         };
         SDL_BindGPUFragmentSamplers(renderPass, 0, &textureBinding, 1);
-        SDL_DrawGPUIndexedPrimitives(renderPass, gpuMesh.indexCount, 1, 0, 0, 0);
+        SDL_DrawGPUIndexedPrimitives(renderPass, 6, 1, 0, 0, 0);
     }
     SDL_EndGPURenderPass(renderPass);
 }

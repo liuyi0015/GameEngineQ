@@ -34,10 +34,16 @@ namespace ecs {
 
         void draw();
 
+        // 卸载场景：按 end_order 调用一次 System::end（仅对已 start 的场景生效，幂等）。
+        // Scene 不拥有 System 指针（调用方可能是栈对象或跨场景共享），只调用 end 不 delete。
+        void end();
+
         Entity nextEntityId = 0;
         SystemId nextSystemId = 0;
         WorldId nextWorldId = 0;
         std::unordered_map<std::type_index,std::unordered_map<Entity,std::any>> ce_storage;
+        // 当前存活的实体集合：保证刚 createEntity 还没挂组件的实体也能被识别，destroyEntity 立即从这里移除。
+        std::unordered_set<Entity> aliveEntities;
         // std::unordered_map<Entity,std::any>ec_storage;//反向索引加速查询实体有哪些组件
 
         std::unordered_map<SystemId,ecs::System*> systemIds;
@@ -47,6 +53,9 @@ namespace ecs {
         std::vector<SystemOrder> system_update_orders;
         std::vector<SystemOrder> system_fixed_update_orders;
         std::vector<SystemOrder> system_draw_orders;
+
+    private:
+        bool m_started = false;
     };
 
 }
