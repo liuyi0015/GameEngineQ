@@ -38,8 +38,13 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
     ApplicationContext::getInstance().set<int>("vsync", config.VSYNC);
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
-        std::cerr << "SDL_Init 失败: " << SDL_GetError() << std::endl;
-        return SDL_APP_FAILURE;
+        std::cerr << "SDL_Init 失败: " << SDL_GetError() << "，尝试回退 dummy 无头视频驱动..." << std::endl;
+        SDL_Quit();
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+        if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
+            std::cerr << "无头模式 SDL_Init 仍失败: " << SDL_GetError() << std::endl;
+            return SDL_APP_FAILURE;
+        }
     }
     if (!TTF_Init()) {
         std::cerr << "TTF_Init 失败: " << SDL_GetError() << std::endl;
@@ -49,8 +54,18 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
     SDL_Window* window = SDL_CreateWindow(config.WINDOW_TITLE.c_str(), config.WINDOW_WIDTH,
                                           config.WINDOW_HEIGHT, 0);
     if (!window) {
-        std::cerr << "创建窗口失败: " << SDL_GetError() << std::endl;
-        return SDL_APP_FAILURE;
+        // 窗口创建失败（如无显示服务器或 GPU 窗口后端异常）：切到 dummy 驱动再试一次。
+        std::cerr << "创建窗口失败: " << SDL_GetError() << "，尝试 dummy 驱动..." << std::endl;
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+        if (SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+            window = SDL_CreateWindow(config.WINDOW_TITLE.c_str(), config.WINDOW_WIDTH,
+                                      config.WINDOW_HEIGHT, 0);
+        }
+        if (!window) {
+            std::cerr << "无头窗口仍创建失败: " << SDL_GetError() << std::endl;
+            return SDL_APP_FAILURE;
+        }
     }
     SDL_SetWindowResizable(window, config.RESIZEABLE);
     ApplicationContext::getInstance().set("window", window);

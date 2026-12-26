@@ -7,25 +7,37 @@
 #include "glm/glm.hpp"
 #include "SDL3/SDL_render.h"
 #include "SDL3/SDL_surface.h"
+#include "SDL3_image/SDL_image.h"
 #include "../../graphics/Shape2DBuilder.h"
 #include "../../transform/transform3d/Transform3DUtil.h"
 
-//深度缓存
-static float depth[10000][10000];
+bool ColorBuffer::savePng(const std::string& path) const {
+    if (width <= 0 || height <= 0 || data.size() < static_cast<std::size_t>(width) * height) {
+        return false;
+    }
+    // toSurface 内部已按目标像素格式做 SDL_MapSurfaceRGBA 并处理 pitch，跨平台字节序安全。
+    SDL_Surface* surface = toSurface(SDL_PIXELFORMAT_RGBA32);
+    if (surface == nullptr) {
+        return false;
+    }
+    const bool ok = IMG_SavePNG(surface, path.c_str());
+    SDL_DestroySurface(surface);
+    if (!ok) {
+        std::cerr << "ColorBuffer::savePng 写文件失败 (" << path << "): " << SDL_GetError() << std::endl;
+    }
+    return ok;
+}
 
 void SoftGPU::BeginRenderPass(RenderPass render_pass) {
     cur_render_pass=render_pass;
     ColorBuffer* target=render_pass.cur_target;
     target->clear({0,0,0,1});
-    //重置深度
-    for (int i=0;i<target->width;i++) {
-        for (int j=0;j<target->height;j++) {
-            depth[i][j]=1;//初始化为最大深度
-        }
-    }
+    //重置深度（按当前目标尺寸分配，避免越界和固定 400MB 常驻内存）
+    depthBuffer.assign(static_cast<std::size_t>(target->width) * target->height, 1.0f);
 }
 static void runPipeline(const std::vector<std::any>& verts, const std::vector<glm::ivec3> &indices,
-                        const Uniform *uniform,ColorBuffer* const target,IShader* shader,bool edgeMode) {
+                        const Uniform *uniform,ColorBuffer* const target,IShader* shader,bool edgeMode,
+                        std::vector<float>& depthBuffer) {
     //顶点着色
     std::vector<VertexShaderOutput*> vert_outs(verts.size());
     for (int i = 0; i < verts.size(); ++i) {
@@ -60,8 +72,9 @@ static void runPipeline(const std::vector<std::any>& verts, const std::vector<gl
                     float w2=triangle2.area()/triangle.area();
                     //深度测试
                     float deep=w0*vert_out0.pos.z+w1*vert_out1.pos.z+w2*vert_out2.pos.z;
-                    if (deep<depth[i][j]) {
-                        depth[i][j]=deep;
+                    const std::size_t depthIndex = static_cast<std::size_t>(j) * target->width + i;
+                    if (deep<depthBuffer[depthIndex]) {
+                        depthBuffer[depthIndex]=deep;
                     }else {
                         continue;
                     }
@@ -106,7 +119,11 @@ void SoftGPU::drawcall(unsigned long long triangle_offset, unsigned long long tr
     IShader* shader=cur_render_pass.cur_shader;
     Uniform* uniform=uniform_buffers[cur_render_pass.uniform_buffer_offset]->uniforms[uniform_offset];
     ColorBuffer* target=cur_render_pass.cur_target;
-    runPipeline(vert_buffers[cur_render_pass.vert_buffer_offset]->vertices,triangles,uniform,target,shader,cur_render_pass.edgeMode);
+    const std::size_t targetPixels = static_cast<std::size_t>(target->width) * target->height;
+    if (depthBuffer.size() != targetPixels) {
+        depthBuffer.assign(targetPixels, 1.0f);
+    }
+    runPipeline(vert_buffers[cur_render_pass.vert_buffer_offset]->vertices,triangles,uniform,target,shader,cur_render_pass.edgeMode,depthBuffer);
     // triangle_offset+=triangle_count;
 }
 

@@ -291,8 +291,8 @@ void DemogameApplication::init() {
     auto* sdlgpuRenderSystem=new SdlGpuRenderSystem();
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
     auto* cameraControlSystem=new CameraControlSystem();
-    auto* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,sdlgpuRenderSystem);
-    auto* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
+    auto* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,softRenderSystem);
+    auto* scene2=new Scene2(changeTransform3dSystem,softRenderSystem,cameraControlSystem);
     // RAII 统一持有系统与场景；Scene 不拥有 System，两个场景共享的 sdlgpuRenderSystem 只会由本 Application 释放一次。
     ownedSystems.emplace_back(print_system1);
     ownedSystems.emplace_back(print_system2);

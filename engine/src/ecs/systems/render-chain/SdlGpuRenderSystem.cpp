@@ -14,11 +14,26 @@
 
 #include "../../../core/Context.hpp"
 SdlGpuRenderSystem::SdlGpuRenderSystem() {
-
-    device=SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV,true,"vulkan");
-    assert(device!=nullptr);
-    window=ApplicationContext::getInstance().get<SDL_Window*>("window");
-    SDL_ClaimWindowForGPUDevice(device,window);
+    try {
+        window = ApplicationContext::getInstance().get<SDL_Window*>("window");
+    } catch (const std::exception&) {
+        window = nullptr;
+    }
+    if (window != nullptr) {
+        device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, true, "vulkan");
+    }
+    // 无 Vulkan 驱动、无窗口（无头/dummy 视频驱动）或窗口无法绑定交换链时，不崩溃：
+    // 保持 device=nullptr，不创建渲染 Pass，start/draw 直接跳过，逻辑循环照常运行。
+    if (device == nullptr || !SDL_ClaimWindowForGPUDevice(device, window)) {
+        std::cerr << "[SdlGpuRenderSystem] GPU 渲染不可用（" << SDL_GetError()
+                  << "），降级为无渲染模式，逻辑与更新循环继续运行。" << std::endl;
+        if (device != nullptr) {
+            SDL_DestroyGPUDevice(device);
+            device = nullptr;
+        }
+        window = nullptr; // 标记当前无可绑定窗口，draw 直接返回
+        return;
+    }
 
     // GPU 渲染的垂直同步由交换链 present mode 决定（默认 VSYNC）；读取 Config.VSYNC（由 main 写入上下文，键名 vsync）。
     // VSYNC=0：优先 IMMEDIATE（延迟最低，可能撕裂），不支持则退回 MAILBOX；非 0：VSYNC。
@@ -46,11 +61,24 @@ SdlGpuRenderSystem::SdlGpuRenderSystem() {
     upload3dPass=new Upload3DPass(device);
 }
 
+SdlGpuRenderSystem::~SdlGpuRenderSystem() {
+    // 先释放依赖 GPU device 的 Pass 与纹理缓存，最后释放 device。
+    delete render2dPass; render2dPass = nullptr;
+    delete render3dPass; render3dPass = nullptr;
+    delete upload3dPass; upload3dPass = nullptr;
+    if (device != nullptr) {
+        SDL_DestroyGPUDevice(device);
+        device = nullptr;
+    }
+}
+
 void SdlGpuRenderSystem::start() {
     assert(scene!=nullptr);
+    if (!device || !upload3dPass) return;
     upload3dPass->uploadData(scene, drawableMeshes);
 }
 void SdlGpuRenderSystem::draw() {
+    if (!device || !window || !render2dPass || !render3dPass) return;
     assert(scene!=nullptr);
     SDL_GPUCommandBuffer* commandBuffer = SDL_AcquireGPUCommandBuffer(device);
     if (commandBuffer == nullptr) {

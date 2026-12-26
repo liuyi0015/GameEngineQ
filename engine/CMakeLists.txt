@@ -150,14 +150,23 @@ if(MSVC)
     target_compile_options(GameEngineQ PUBLIC /utf-8)
 endif()
 
-# 开发期同步：引擎 DLL 或引擎 shader 变化时立即同步到构建根目录。
-# exe 的 POST_BUILD 在 exe 未重链时不会执行，单靠它同步会出现根目录残留旧引擎 DLL 的问题。
-add_custom_command(TARGET GameEngineQ POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "$<TARGET_FILE:GameEngineQ>"
-        "${CMAKE_BINARY_DIR}/$<TARGET_FILE_NAME:GameEngineQ>"
-        VERBATIM
-)
+# 开发期同步：让可执行文件（在构建根目录）能直接找到引擎动态库与 shader。
+if(WIN32)
+    # Windows：引擎 DLL 或 shader 变化时立即同步到构建根目录。
+    # exe 的 POST_BUILD 在 exe 未重链时不会执行，单靠它同步会出现根目录残留旧引擎 DLL 的问题。
+    add_custom_command(TARGET GameEngineQ POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:GameEngineQ>"
+            "${CMAKE_BINARY_DIR}/$<TARGET_FILE_NAME:GameEngineQ>"
+            VERBATIM
+    )
+else()
+    # Linux/macOS：直接把 libGameEngineQ.so 生成到构建根目录（与 exe 同目录，配合 $ORIGIN RPATH），
+    # 不做 POST_BUILD 复制，避免 ELF 间接依赖（libSDL3.so 等）丢失引擎自身的 RUNPATH 解析路径。
+    set_target_properties(GameEngineQ PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    )
+endif()
 add_custom_command(TARGET GameEngineQ POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/engine/assets/shader"
@@ -165,10 +174,15 @@ add_custom_command(TARGET GameEngineQ POST_BUILD
         VERBATIM
 )
 
-# 2D 贴图 GLSL 源码自动编译（使用仓库根目录 shader-compile/glslangValidator.exe，.spv 不再是无源码黑盒）。
-# 输出回 engine/assets/shader/*.spv 后同步复制到构建根目录 assets/shader，保证引擎未重链时也即时生效。
-set(GAMEENGINE_GLSLANG "${CMAKE_SOURCE_DIR}/shader-compile/glslangValidator.exe")
-if(EXISTS "${GAMEENGINE_GLSLANG}")
+# 2D 贴图 GLSL 源码自动编译：Windows 用仓库自带 glslangValidator.exe；Linux 优先用系统 PATH 里的 glslangValidator。
+# 找不到编译器时回退使用仓库已有的预编译 .spv，不阻断配置与构建。
+if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/shader-compile/glslangValidator.exe")
+    set(GAMEENGINE_GLSLANG "${CMAKE_SOURCE_DIR}/shader-compile/glslangValidator.exe")
+elseif(NOT WIN32)
+    find_program(GAMEENGINE_GLSLANG NAMES glslangValidator)
+endif()
+
+if(GAMEENGINE_GLSLANG)
     set(_shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/shader")
     add_custom_command(
             OUTPUT "${_shader_dir}/texture.vert.spv" "${_shader_dir}/texture.frag.spv"
@@ -177,11 +191,11 @@ if(EXISTS "${GAMEENGINE_GLSLANG}")
             COMMAND ${CMAKE_COMMAND} -E copy_directory "${_shader_dir}" "${CMAKE_BINARY_DIR}/assets/shader"
             WORKING_DIRECTORY "${_shader_dir}"
             DEPENDS "${_shader_dir}/texture.vert.glsl" "${_shader_dir}/texture.frag.glsl"
-            COMMENT "Compiling 2D GLSL shaders with project glslangValidator"
+            COMMENT "Compiling 2D GLSL shaders with glslangValidator"
             VERBATIM
     )
     add_custom_target(GameEngineQShaders DEPENDS "${_shader_dir}/texture.vert.spv" "${_shader_dir}/texture.frag.spv")
     add_dependencies(GameEngineQ GameEngineQShaders)
 else()
-    message(WARNING "未找到 ${GAMEENGINE_GLSLANG}，2D 着色器将使用已有的预编译 .spv。")
+    message(STATUS "未找到 glslangValidator，2D 着色器将使用仓库已有的预编译 .spv（如需改 shader 可安装 glslang-tools）。")
 endif()

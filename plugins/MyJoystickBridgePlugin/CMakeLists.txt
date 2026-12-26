@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.2)
+cmake_minimum_required(VERSION 4.0)
 project("MyJoystickBridgePlugin")
 # 先解析当前工具链对应的外部核心库导入库与 DLL；不支持或文件不存在时只警告并跳过本插件，
 # 绝不用 FATAL_ERROR 中断整个工程的配置（使用方通过 if(TARGET ...) 自行判断插件是否存在）。

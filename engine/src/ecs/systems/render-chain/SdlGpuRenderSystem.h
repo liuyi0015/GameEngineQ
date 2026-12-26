@@ -17,8 +17,8 @@ class Render2DPass;
 class Render3DPass;
 class SdlGpuRenderSystem: public ecs::System {
 private:
-    SDL_GPUDevice* device;
-    SDL_Window *window;
+    SDL_GPUDevice* device=nullptr;
+    SDL_Window *window=nullptr;
     Render2DPass* render2dPass=nullptr;
     Render3DPass* render3dPass=nullptr;
     Upload3DPass* upload3dPass=nullptr;
@@ -28,6 +28,7 @@ private:
     std::unordered_map<std::string, SDL_GPUTexture*> targets;
 public:
     explicit SdlGpuRenderSystem();
+    ~SdlGpuRenderSystem() override;
     void start() override;
     void update(double deltaTime) override{};
     void fixed_update(double deltaTime) override{};

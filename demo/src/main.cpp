@@ -60,8 +60,14 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
 	ApplicationContext::getInstance().set<int>("vsync", config.VSYNC); // 供引擎渲染系统读取（引擎不依赖 demo 的 Config 类型）
 	//初始化SDL，没有的额外参数，用到会自动初始化
 	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO)) {
-		std::cerr << "SDL_Init 失败: " << SDL_GetError() << std::endl;
-		return SDL_APP_FAILURE;
+		// 无显示服务器或无音频设备时：切 dummy 视频驱动、去掉强制音频子系统重试，保证无头环境也能跑逻辑。
+		std::cerr << "SDL_Init 失败: " << SDL_GetError() << "，尝试 dummy 无头回退..." << std::endl;
+		SDL_Quit();
+		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+		if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
+			std::cerr << "无头模式 SDL_Init 仍失败: " << SDL_GetError() << std::endl;
+			return SDL_APP_FAILURE;
+		}
 	}
 	AudioPlayer::init();
 	TTF_Init();
@@ -70,11 +76,19 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
 		std::cerr << "手柄桥接插件初始化失败" << std::endl;
 	}
 #endif
-	// 创建窗口
+	// 创建窗口（失败时再尝试 dummy 无头驱动重建）
 	SDL_Window* window = SDL_CreateWindow(config.WINDOW_TITLE.c_str(), config.WINDOW_WIDTH, config.WINDOW_HEIGHT, 0);
 	if (!window) {
-		std::cerr << "创建窗口失败: " << SDL_GetError() << std::endl;
-		return SDL_APP_FAILURE;
+		std::cerr << "创建窗口失败: " << SDL_GetError() << "，尝试 dummy 驱动..." << std::endl;
+		SDL_QuitSubSystem(SDL_INIT_VIDEO);
+		SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+		if (SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+			window = SDL_CreateWindow(config.WINDOW_TITLE.c_str(), config.WINDOW_WIDTH, config.WINDOW_HEIGHT, 0);
+		}
+		if (!window) {
+			std::cerr << "无头窗口仍创建失败: " << SDL_GetError() << std::endl;
+			return SDL_APP_FAILURE;
+		}
 	}
 	SDL_SetWindowResizable(window, config.RESIZEABLE);
 	SDL_SetWindowFullscreen(window, config.FULL_SCREEN);

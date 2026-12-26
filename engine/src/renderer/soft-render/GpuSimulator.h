@@ -72,6 +72,8 @@ public:
         }
         return surface;
     }
+    // 离屏渲染落盘：把像素缓冲编码为 PNG 文件（纯 CPU 操作，无需窗口或 GPU 设备）。成功返回 true。
+    bool savePng(const std::string& path) const;
     void testColorBuffer() {
         SDL_Window* window=SDL_CreateWindow("ColorBuffer Test", 800, 600,0);
         SDL_Renderer* renderer=SDL_CreateRenderer(window,"opengl");
@@ -133,6 +135,8 @@ public:
 class SoftGPU {
 private:
     SDL_Window* window;
+    // 深度缓冲按当前渲染目标尺寸动态分配（替代原先固定 10000x10000、常驻 400MB 的全局数组）。
+    std::vector<float> depthBuffer;
 public:
     SoftGPU(SDL_Window* window):window(window){
         SDL_SetWindowSurfaceVSync(window,1);

@@ -4,9 +4,23 @@ project("GameEngineQParent")
 option(GAMEENGINE_BUILD_TESTING "Build GameEngineQ tests" ON)
 option(GAMEENGINE_BUILD_DEMO "Build GameEngineQ demo application" ON)
 option(GAMEENGINE_BUILD_PLUGINS "Build GameEngineQ plugins" ON)
+# 默认动态库（与 Windows 现有配置一致；Linux 下静态库链入共享插件还需 PIC，统一走共享库最稳）
+option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+# 平台构建与部署模块：各平台的运行时库同步、打包差异集中在 cmake/platforms/<平台>/Runtime.cmake。
+if(WIN32)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platforms/windows/Runtime.cmake")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/platforms/linux/Runtime.cmake")
+else()
+    message(FATAL_ERROR
+            "当前平台 ${CMAKE_SYSTEM_NAME} 尚未提供运行时部署模块："
+            "请在 cmake/platforms/ 下新增平台目录与 Runtime.cmake 并在此挂载。")
+endif()
 
 if(GAMEENGINE_BUILD_TESTING)
     enable_testing()
@@ -35,24 +49,23 @@ if(GAMEENGINE_BUILD_PLUGINS)
     endforeach()
 endif()
 
-# 打包输出根目录（构建目录之外，可用 -DGAMEENGINE_PACKAGE_ROOT=... 或在 CLion CMake options 自定义）。
-set(GAMEENGINE_PACKAGE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/package" CACHE PATH "游戏打包输出根目录")
-
-# 汇总各插件贡献的外部运行时 DLL（未构建某插件时对应变量为空，自动跳过）。
+# 汇总插件贡献的外部运行时库路径（必须在插件目录 add_subdirectory 之后：插件配置时才设置对应变量；Windows Runtime 模块消费）。
 set(GAMEENGINE_EXTRA_RUNTIME_DLLS "")
 if(MY_JOYSTICK_CORE_RUNTIME_DLL)
     list(APPEND GAMEENGINE_EXTRA_RUNTIME_DLLS "${MY_JOYSTICK_CORE_RUNTIME_DLL}")
 endif()
 
+# 打包输出根目录（构建目录之外，可用 -DGAMEENGINE_PACKAGE_ROOT=... 或在 CLion CMake options 自定义）。
+set(GAMEENGINE_PACKAGE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/package" CACHE PATH "游戏打包输出根目录")
+
 # 单独的游戏打包功能：生成独立目标 <game>_Package（非 ALL，不影响日常编译）。
-# 构建并收集 exe、全部运行库 DLL、引擎 shader 与游戏自身 assets，输出到干净的分发包目录。
-# 目录内容只有 exe / *.dll / assets/，可直接整目录拷贝或压缩分发运行。
+# 公共流程（exe / shader / assets）在这里；各平台运行库收集由平台 Runtime.cmake 的钩子补充。
 function(gameengine_package game_target)
     set(pkg_asset_dir "${CMAKE_SOURCE_DIR}/${game_target}/assets")
     if(ARGC GREATER 1 AND NOT "${ARGV1}" STREQUAL "")
         set(pkg_asset_dir "${ARGV1}")
     endif()
-    # 默认按 编译器ID/游戏目标名 分目录，避免 MSVC 与 MinGW 的 DLL 混在同一包里互相污染；可用第二个参数自定义输出目录。
+    # 默认按 编译器ID/游戏目标名 分目录，避免 MSVC 与 MinGW 的库混在同一包里互相污染；可用第三个参数自定义输出目录。
     set(pkg_out_dir "${GAMEENGINE_PACKAGE_ROOT}/${CMAKE_CXX_COMPILER_ID}/${game_target}")
     if(ARGC GREATER 2 AND NOT "${ARGV2}" STREQUAL "")
         set(pkg_out_dir "${ARGV2}")
@@ -63,14 +76,12 @@ function(gameengine_package game_target)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_FILE:${game_target}>
             "${pkg_out_dir}/$<TARGET_FILE_NAME:${game_target}>"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_RUNTIME_DLLS:${game_target}>
-            "${pkg_out_dir}"
             COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_SOURCE_DIR}/engine/assets/shader"
             "${pkg_out_dir}/assets/shader"
-            COMMAND_EXPAND_LISTS
     )
+    # 平台运行库收集命令（Windows 追加 DLL，Linux 调脚本收集 .so）
+    gameengine_platform_package_commands(_pkg_cmds ${game_target} ${pkg_out_dir})
     if(EXISTS "${pkg_asset_dir}")
         list(APPEND _pkg_cmds
                 COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -81,44 +92,22 @@ function(gameengine_package game_target)
 
     add_custom_target(${game_target}_Package
             ${_pkg_cmds}
+            COMMAND_EXPAND_LISTS
             VERBATIM
             COMMENT "Packaging ${game_target} -> ${pkg_out_dir}"
     )
     # 打包依赖游戏 exe 先链接完成；自定义目标命令引用 TARGET_FILE 等生成表达式，CMake 也会建立正确的目标级依赖。
     add_dependencies(${game_target}_Package ${game_target})
 
-    # 外部核心库 DLL（如 MyJoystickCore.dll）存在才单独复制
-    foreach(extra_dll IN LISTS GAMEENGINE_EXTRA_RUNTIME_DLLS)
-        if(EXISTS "${extra_dll}")
-            add_custom_command(TARGET ${game_target}_Package POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${extra_dll}"
-                    "${pkg_out_dir}"
-                    VERBATIM
-            )
-        endif()
-    endforeach()
-
-    # MinGW 编译器自带的 C++ 运行库（不在 TARGET_RUNTIME_DLLS 里），同样只在 MinGW 打包时复制
-    if(MINGW)
-        get_filename_component(pkg_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-        foreach(runtime_library IN ITEMS libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll)
-            if(EXISTS "${pkg_mingw_bin}/${runtime_library}")
-                add_custom_command(TARGET ${game_target}_Package POST_BUILD
-                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                        "${pkg_mingw_bin}/${runtime_library}"
-                        "${pkg_out_dir}"
-                        VERBATIM
-                )
-            endif()
-        endforeach()
-    endif()
+    # 平台附加打包步骤（如 MinGW 编译器运行库、外部插件 DLL）
+    gameengine_platform_package_post(${game_target}_Package ${pkg_out_dir})
     message(STATUS "Package target: ${game_target}_Package -> ${pkg_out_dir}")
 endfunction()
 
-# 开发期运行支持：把游戏 exe 直接输出到构建根目录（与历史布局一致），并在每次链接后把运行时 DLL 和 assets 同步到 exe 旁边。
-# 逻辑集中在根目录函数；由游戏 CMakeLists 以一行调用（CMake 要求 POST_BUILD 必须在目标创建目录挂载）。
-function(gameengine_dev_runtime game_target)
+# 开发期运行支持：把游戏 exe 直接输出到构建根目录，公共部分同步 shader 和 assets；
+# 运行库同步交给当前平台 Runtime.cmake（Windows 复制 DLL，Linux 靠 BUILD_RPATH 直接运行）。
+# 注意平台钩子用 macro 实现，保证 POST_BUILD 挂在调用游戏目标的同一目录作用域。
+macro(gameengine_dev_runtime game_target)
     set_target_properties(${game_target} PROPERTIES
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     )
@@ -141,37 +130,9 @@ function(gameengine_dev_runtime game_target)
                 VERBATIM
         )
     endif()
-    add_custom_command(TARGET ${game_target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_RUNTIME_DLLS:${game_target}>
-            "$<TARGET_FILE_DIR:${game_target}>"
-            COMMAND_EXPAND_LISTS
-            VERBATIM
-    )
-    foreach(extra_dll IN LISTS GAMEENGINE_EXTRA_RUNTIME_DLLS)
-        if(EXISTS "${extra_dll}")
-            add_custom_command(TARGET ${game_target} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${extra_dll}"
-                    "$<TARGET_FILE_DIR:${game_target}>"
-                    VERBATIM
-            )
-        endif()
-    endforeach()
-    if(MINGW)
-        get_filename_component(dev_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-        foreach(runtime_library IN ITEMS libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll)
-            if(EXISTS "${dev_mingw_bin}/${runtime_library}")
-                add_custom_command(TARGET ${game_target} POST_BUILD
-                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                        "${dev_mingw_bin}/${runtime_library}"
-                        "$<TARGET_FILE_DIR:${game_target}>"
-                        VERBATIM
-                )
-            endif()
-        endforeach()
-    endif()
-endfunction()
+
+    gameengine_platform_dev_runtime(${game_target})
+endmacro()
 
 
 
