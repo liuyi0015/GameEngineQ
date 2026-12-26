@@ -96,6 +96,9 @@ SDL_AppResult SDLCALL SDL_AppEvent(void* appstate, SDL_Event* event) {
     }
     InputMapping::handleInput(*event);
     InputState::handleEvent(*event);
+    if (auto* baseApp = ApplicationContext::getInstance().get<Application*>("app")) {
+        static_cast<TetrisApplication*>(baseApp)->handleEvent(*event);
+    }
     return SDL_APP_CONTINUE;
 }
 
@@ -131,6 +134,9 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     }
 
     app->update(deltaTime);
+    if (static_cast<TetrisApplication*>(app)->quitRequested()) {
+        return SDL_APP_SUCCESS; // 主菜单 Esc 退出：交给 SDL_AppQuit 释放资源
+    }
     app->draw();
 
     frameCount++;

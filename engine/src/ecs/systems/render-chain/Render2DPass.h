@@ -2,6 +2,7 @@
 #define GAMEENGINEQ_RENDER2DPASS_H
 
 #include <cstdint>
+#include <string>
 #include <unordered_map>
 
 #include "SDL3/SDL_gpu.h"
@@ -24,7 +25,8 @@ private:
 
     SDL_GPUDevice* device;
     SDL_Window* window;
-    SDL_GPUGraphicsPipeline* pipeline = nullptr;
+    // 按 shader_pipeline 名字懒加载并缓存多条 2D 管线（默认 "texture"）
+    std::unordered_map<std::string, SDL_GPUGraphicsPipeline*> pipelines;
     SDL_GPUSampler* sampler = nullptr;
     SDL_GPUBuffer* unitVertexBuffer = nullptr;
     SDL_GPUBuffer* unitIndexBuffer = nullptr;
@@ -38,6 +40,7 @@ private:
 
     bool createUnitQuad();
     SDL_GPUTexture* ensureTexture(SDL_Surface* surface);
+    SDL_GPUGraphicsPipeline* getOrCreatePipeline(const std::string& name);
 
 public:
     Render2DPass(SDL_GPUDevice* device, SDL_Window* window);

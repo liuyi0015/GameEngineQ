@@ -33,6 +33,7 @@ if(BUILD_TESTING)
     add_executable(AnimationPluginTests
             tests/AnimationClipTests.cpp
             tests/FrameTimelineTests.cpp
+            tests/EasingTimelineTests.cpp
             "${CMAKE_SOURCE_DIR}/engine/tests/TestFramework.cpp"
             "${CMAKE_SOURCE_DIR}/engine/tests/TestMain.cpp"
     )

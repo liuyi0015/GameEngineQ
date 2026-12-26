@@ -4,18 +4,23 @@
 
 #include "Render3DPass.h"
 
+#include <array>
 #include <iostream>
+#include <stdexcept>
+#include <string>
 #include <vector>
-#include<any>
+#include <any>
 
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
 #include "SDL3/SDL_gpu.h"
 
+#include "MaterialShaderUtil.h"
 
-static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Window *window) {
-    // 渲染管线创建（启动时）
-    // （1）输出目标格式定义，这里就是接受颜色
+static SDL_GPUGraphicsPipeline *create3DPipeline(SDL_GPUDevice *device, SDL_Window *window,
+                                                 const char *vertPath, const char *fragPath,
+                                                 Uint32 numFragUniforms) {
+    // 渲染管线创建（1）输出目标格式定义，这里就是接受颜色
     SDL_GPUColorTargetDescription colorTargetDesc = {
         .format = SDL_GetGPUSwapchainTextureFormat(device, window),
         .blend_state = SDL_GPU_BLENDFACTOR_INVALID// 后续可以在这里启用混合
@@ -29,10 +34,10 @@ static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Wind
     };
     // 渲染管线创建（2）着色器
     // ----顶点着色器
-    size_t vsCodeSize;
-    void* vsCode = SDL_LoadFile("assets/shader/3d_color.vert.spv", &vsCodeSize);
+    size_t vsCodeSize = 0;
+    void* vsCode = SDL_LoadFile(vertPath, &vsCodeSize);
     if (vsCode == nullptr) {
-        std::cerr << "顶点着色器文件加载失败!" << std::endl;
+        std::cerr << "顶点着色器文件加载失败: " << vertPath << " " << SDL_GetError() << std::endl;
         return nullptr;
     }
     SDL_GPUShaderCreateInfo vsCreateInfo = {
@@ -44,16 +49,17 @@ static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Wind
         .num_uniform_buffers = 1
     };
     SDL_GPUShader* vertexShader = SDL_CreateGPUShader(device, &vsCreateInfo);
+    SDL_free(vsCode);
     if (vertexShader == nullptr) {
-        std::cerr << "顶点着色器创建失败!" << std::endl;
+        std::cerr << "顶点着色器创建失败: " << vertPath << " " << SDL_GetError() << std::endl;
         return nullptr;
     }
-    SDL_free(vsCode);
     // ----片元着色器
-    size_t fsCodeSize;
-    void* fsCode = SDL_LoadFile("assets/shader/color.frag.spv", &fsCodeSize);
+    size_t fsCodeSize = 0;
+    void* fsCode = SDL_LoadFile(fragPath, &fsCodeSize);
     if (fsCode == nullptr) {
-        std::cerr << "片元着色器文件加载失败!" << std::endl;
+        std::cerr << "片元着色器文件加载失败: " << fragPath << " " << SDL_GetError() << std::endl;
+        SDL_ReleaseGPUShader(device, vertexShader);
         return nullptr;
     }
     SDL_GPUShaderCreateInfo fsCreateInfo = {
@@ -62,13 +68,15 @@ static SDL_GPUGraphicsPipeline *define3DPipeline(SDL_GPUDevice *device, SDL_Wind
         .entrypoint = "main",
         .format = SDL_GetGPUShaderFormats(device),
         .stage = SDL_GPU_SHADERSTAGE_FRAGMENT,
+        .num_uniform_buffers = numFragUniforms
     };
     SDL_GPUShader* fragmentShader = SDL_CreateGPUShader(device, &fsCreateInfo);
+    SDL_free(fsCode);
     if (fragmentShader == nullptr) {
-        std::cerr << "片元着色器创建失败！" << std::endl;
+        std::cerr << "片元着色器创建失败: " << fragPath << " " << SDL_GetError() << std::endl;
+        SDL_ReleaseGPUShader(device, vertexShader);
         return nullptr;
     }
-    SDL_free(fsCode);
 
     // （3）输入信息格式定义
     // ----顶点属性信息
@@ -152,14 +160,76 @@ static MVP collectMVP(ecs::Scene* scene,Entity entity,Entity camera) {
     // std::cout<<debugndc.x<<","<<debugndc.y<<","<<debugndc.z<<","<<debugndc.w<<std::endl;
     return mvpMatrix;
 }
+namespace {
+    struct Pipeline3DSpec {
+        const char* name;
+        const char* vertPath;
+        const char* fragPath;
+        Uint32 numFragUniforms;
+        std::array<float, 16> defaultParams; // 3D 光照参数块 4 个 vec4（64B）
+    };
+
+    // 顶点均为现有 7-float 布局（pos3 + color4）+ MVP(set=1,binding=0)，参数含义见对应 .frag.glsl 头部注释。
+    const Pipeline3DSpec kPipeline3DSpecs[] = {
+        {"3d_color",       "assets/shader/3d_color.vert.spv", "assets/shader/color.frag.spv",           0,
+         {1, 1, 1, 1, 0.2f, 0.2f, 0.2f, 32.0f, 0, 5, 10, 0, 0, 0, 0, 0}},
+        {"3d_lambert",     "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_lambert.frag.spv",      1,
+         {0.4f, 0.8f, 0.45f, 1.0f, 0.22f, 0.22f, 0.25f, 0, 0, 5, 10, 0, 0, 0, 0, 0}},
+        {"3d_blinn_phong", "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_blinn_phong.frag.spv",  1,
+         {0.4f, 0.8f, 0.45f, 1.0f, 0.2f, 0.2f, 0.2f, 32.0f, 0, 5, 10, 0.5f, 0, 0, 0, 0}},
+        {"3d_rim",         "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_rim.frag.spv",          1,
+         {0.4f, 0.8f, 0.45f, 0, 0.2f, 0.2f, 0.2f, 0, 0, 5, 10, 0, 0.3f, 0.8f, 1.0f, 3.0f}},
+        {"3d_toon",        "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_toon.frag.spv",         1,
+         {0.4f, 0.8f, 0.45f, 0, 0.25f, 0.25f, 0.25f, 0, 0, 5, 10, 0, 0, 0, 0, 3.0f}},
+        {"3d_fog",         "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_fog.frag.spv",          1,
+         {0.4f, 0.8f, 0.45f, 0, 0.22f, 0.22f, 0.22f, 0, 0.55f, 0.65f, 0.75f, 0, 20.0f, 80.0f, 0, 0}},
+        {"3d_normal",      "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_normal.frag.spv",       0,
+         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+        {"3d_depth",       "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_depth.frag.spv",        1,
+         {50.0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+    };
+
+    const Pipeline3DSpec* findPipeline3DSpec(const std::string& name) {
+        for (const auto& spec : kPipeline3DSpecs) {
+            if (name == spec.name) return &spec;
+        }
+        return nullptr;
+    }
+}
+
 Render3DPass::Render3DPass(SDL_GPUDevice *device, SDL_Window *window):device(device),window(window) {
-    pipeline3d=define3DPipeline(device, window);
+    pipelines["3d_color"] = getOrCreatePipeline("3d_color");
 }
 
 Render3DPass::~Render3DPass() {
+    for (auto& [name, pipe] : pipelines) {
+        (void)name;
+        if (pipe != nullptr) {
+            SDL_ReleaseGPUGraphicsPipeline(device, pipe);
+        }
+    }
+    pipelines.clear();
     if (depthTexture!=nullptr) {
         SDL_ReleaseGPUTexture(device,depthTexture);
+        depthTexture = nullptr;
     }
+}
+
+SDL_GPUGraphicsPipeline* Render3DPass::getOrCreatePipeline(const std::string& name) {
+    if (const auto it = pipelines.find(name); it != pipelines.end()) {
+        return it->second;
+    }
+    const Pipeline3DSpec* spec = findPipeline3DSpec(name);
+    if (spec == nullptr) {
+        throw std::runtime_error("未知的 3D shader_pipeline 名称: " + name);
+    }
+    SDL_GPUGraphicsPipeline* pipe = create3DPipeline(
+        device, window, spec->vertPath, spec->fragPath, spec->numFragUniforms);
+    if (pipe == nullptr) {
+        throw std::runtime_error("3D 渲染管线创建失败: " + name);
+    }
+    pipelines.emplace(name, pipe);
+    return pipe;
 }
 
 bool Render3DPass::ensureDepthTexture(Uint32 width,Uint32 height) {
@@ -215,9 +285,17 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
     };
     // 启动渲染过程，同时绑定深度目标，防止背面覆盖正面。
     SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &colorTargetInfo, 1, &depthTargetInfo);
+    SDL_GPUGraphicsPipeline* boundPipeline = nullptr;
     for (auto entity:ecs::getEntities<Drawable3DFlag>(scene)) {
-        // 绑定渲染管线
-        SDL_BindGPUGraphicsPipeline(renderPass, pipeline3d);
+        auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
+        if (drawable == nullptr) continue;
+        const std::string pipelineName = resolveShaderPipelineName(drawable->material, "3d_color");
+        // 绑定渲染管线（同一管线连续绘制时不重复 Bind）
+        SDL_GPUGraphicsPipeline* pipe = getOrCreatePipeline(pipelineName);
+        if (pipe != boundPipeline) {
+            SDL_BindGPUGraphicsPipeline(renderPass, pipe);
+            boundPipeline = pipe;
+        }
 
         // 绑定顶点缓冲区
         SDL_GPUBufferBinding vboBinding = {
@@ -240,6 +318,11 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
 
         MVP mvp=collectMVP(scene,entity,camera);//todo 临时变量会不会提交前被销毁？
         SDL_PushGPUVertexUniformData(commandBuffer, 0, &mvp, sizeof(MVP));
+        if (const Pipeline3DSpec* spec = findPipeline3DSpec(pipelineName);
+            spec != nullptr && spec->numFragUniforms > 0) {
+            const std::array<float, 16> params = resolveFragParams(drawable->material, spec->defaultParams);
+            SDL_PushGPUFragmentUniformData(commandBuffer, 0, params.data(), sizeof(params));
+        }
         // 三角形绘制: 绘制图元，一个索引结构体对应3个数字
         SDL_DrawGPUIndexedPrimitives(renderPass,drawableMeshes.at(entity).indexCount, 1, 0, 0, 0);
     }

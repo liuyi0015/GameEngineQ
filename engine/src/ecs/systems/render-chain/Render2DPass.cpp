@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <any>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iostream>
+#include <stdexcept>
+#include <string>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -17,6 +20,7 @@
 #include "../../Util.h"
 #include "../../BaseComponents.h"
 #include "../../comps/RenderComponents.h"
+#include "MaterialShaderUtil.h"
 #include "../../util/TransformSceneUtil.h"
 #include "../../../transform/transform2d/Transform2DUtil.h"
 
@@ -51,11 +55,12 @@ namespace {
         return shader;
     }
 
-    SDL_GPUGraphicsPipeline* createPipeline(SDL_GPUDevice* device, SDL_Window* window) {
+    SDL_GPUGraphicsPipeline* createPipeline(SDL_GPUDevice* device, SDL_Window* window,
+                                            const char* vertFile, const char* fragFile, Uint32 numFragUniforms) {
         SDL_GPUShader* vertexShader = loadShader(
-            device, "assets/shader/texture.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, 1, 0);
+            device, vertFile, SDL_GPU_SHADERSTAGE_VERTEX, 1, 0);
         SDL_GPUShader* fragmentShader = loadShader(
-            device, "assets/shader/texture.frag.spv", SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 1);
+            device, fragFile, SDL_GPU_SHADERSTAGE_FRAGMENT, numFragUniforms, 1);
         if (vertexShader == nullptr || fragmentShader == nullptr) {
             if (vertexShader != nullptr) SDL_ReleaseGPUShader(device, vertexShader);
             if (fragmentShader != nullptr) SDL_ReleaseGPUShader(device, fragmentShader);
@@ -241,9 +246,34 @@ namespace {
     }
 }
 
+namespace {
+    struct Pipeline2DSpec {
+        const char* name;
+        const char* vertPath;
+        const char* fragPath;
+        Uint32 numFragUniforms;
+        std::array<float, 8> defaultParams; // 2D 参数块 2 个 vec4（32B）
+    };
+
+    // 与 engine/assets/shader 下编译出的 .spv 一一对应；片元采样器固定 set=2,binding=0
+    const Pipeline2DSpec kPipeline2DSpecs[] = {
+        {"texture",      "assets/shader/texture.vert.spv", "assets/shader/texture.frag.spv",      0, {1, 1, 1, 1, 1, 0, 0, 0}},
+        {"2d_tint",      "assets/shader/texture.vert.spv", "assets/shader/2d_tint.frag.spv",      1, {1, 1, 1, 1, 1, 0, 0, 0}},
+        {"2d_grayscale", "assets/shader/texture.vert.spv", "assets/shader/2d_grayscale.frag.spv", 1, {1, 1, 1, 1, 1, 0, 0, 0}},
+        {"2d_flash",     "assets/shader/texture.vert.spv", "assets/shader/2d_flash.frag.spv",     1, {1, 1, 1, 1, 0.8f, 0, 0, 0}},
+    };
+
+    const Pipeline2DSpec* findPipeline2DSpec(const std::string& name) {
+        for (const auto& spec : kPipeline2DSpecs) {
+            if (name == spec.name) return &spec;
+        }
+        return nullptr;
+    }
+}
+
 Render2DPass::Render2DPass(SDL_GPUDevice* device, SDL_Window* window)
     : device(device), window(window) {
-    pipeline = createPipeline(device, window);
+    pipelines["texture"] = getOrCreatePipeline("texture");
     SDL_GPUSamplerCreateInfo samplerInfo = {
         .min_filter = SDL_GPU_FILTER_LINEAR,
         .mag_filter = SDL_GPU_FILTER_LINEAR,
@@ -285,10 +315,30 @@ Render2DPass::~Render2DPass() {
         SDL_ReleaseGPUSampler(device, sampler);
         sampler = nullptr;
     }
-    if (pipeline != nullptr) {
-        SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
-        pipeline = nullptr;
+    for (auto& [name, pipe] : pipelines) {
+        (void)name;
+        if (pipe != nullptr) {
+            SDL_ReleaseGPUGraphicsPipeline(device, pipe);
+        }
     }
+    pipelines.clear();
+}
+
+SDL_GPUGraphicsPipeline* Render2DPass::getOrCreatePipeline(const std::string& name) {
+    if (const auto it = pipelines.find(name); it != pipelines.end()) {
+        return it->second;
+    }
+    const Pipeline2DSpec* spec = findPipeline2DSpec(name);
+    if (spec == nullptr) {
+        throw std::runtime_error("未知的 2D shader_pipeline 名称: " + name);
+    }
+    SDL_GPUGraphicsPipeline* pipe = createPipeline(
+        device, window, spec->vertPath, spec->fragPath, spec->numFragUniforms);
+    if (pipe == nullptr) {
+        throw std::runtime_error("2D 渲染管线创建失败: " + name);
+    }
+    pipelines.emplace(name, pipe);
+    return pipe;
 }
 
 bool Render2DPass::createUnitQuad() {
@@ -394,7 +444,7 @@ SDL_GPUTexture* Render2DPass::ensureTexture(SDL_Surface* surface) {
 }
 
 void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer) {
-    if (scene == nullptr || pipeline == nullptr || sampler == nullptr || targetTexture == nullptr ||
+    if (scene == nullptr || sampler == nullptr || targetTexture == nullptr ||
         unitVertexBuffer == nullptr || unitIndexBuffer == nullptr) {
         return;
     }
@@ -478,12 +528,12 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
     if (renderPass == nullptr) {
         return;
     }
-    SDL_BindGPUGraphicsPipeline(renderPass, pipeline);
     const SDL_GPUBufferBinding vertexBinding = {.buffer = unitVertexBuffer, .offset = 0};
     SDL_BindGPUVertexBuffers(renderPass, 0, &vertexBinding, 1);
     const SDL_GPUBufferBinding indexBinding = {.buffer = unitIndexBuffer, .offset = 0};
     SDL_BindGPUIndexBuffer(renderPass, &indexBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
+    SDL_GPUGraphicsPipeline* boundPipeline = nullptr;
     for (const auto& [zOrder, entity] : entities) {
         (void)zOrder;
         auto* drawable = ecs::getComponentPtr<Drawable2DFlag>(scene, entity);
@@ -493,6 +543,13 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
         SDL_Surface* surface = recipe->surface != nullptr ? recipe->surface : whiteSurface;
         const auto texIt = textures.find(surface);
         if (texIt == textures.end() || texIt->second.texture == nullptr) continue;
+
+        const std::string pipelineName = resolveShaderPipelineName(drawable->material, "texture");
+        SDL_GPUGraphicsPipeline* pipe = getOrCreatePipeline(pipelineName);
+        if (pipe != boundPipeline) {
+            SDL_BindGPUGraphicsPipeline(renderPass, pipe);
+            boundPipeline = pipe;
+        }
 
         float minX = 0, minY = 0, w = 32.0f, h = 32.0f;
         computeLocalRect(drawable, surface, minX, minY, w, h);
@@ -515,6 +572,14 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
         mvp4[1][0] = mvp3[1][0]; mvp4[1][1] = mvp3[1][1];
         mvp4[3][0] = mvp3[2][0]; mvp4[3][1] = mvp3[2][1];
         SDL_PushGPUVertexUniformData(commandBuffer, 0, &mvp4, sizeof(mvp4));
+
+        if (const Pipeline2DSpec* spec = findPipeline2DSpec(pipelineName);
+            spec != nullptr && spec->numFragUniforms > 0) {
+            std::array<float, 16> defaults{};
+            std::copy(std::begin(spec->defaultParams), std::end(spec->defaultParams), defaults.begin());
+            const std::array<float, 16> params = resolveFragParams(drawable->material, defaults);
+            SDL_PushGPUFragmentUniformData(commandBuffer, 0, params.data(), sizeof(float) * 8);
+        }
 
         SDL_GPUTextureSamplerBinding textureBinding = {
             .texture = texIt->second.texture,

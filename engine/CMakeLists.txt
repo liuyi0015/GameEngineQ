@@ -94,28 +94,52 @@ add_custom_command(TARGET GameEngineQ POST_BUILD
         VERBATIM
 )
 
-# 2D 贴图 GLSL 源码自动编译：Windows 用仓库自带 glslangValidator.exe；Linux 优先用系统 PATH 里的 glslangValidator。
-# 找不到编译器时回退使用仓库已有的预编译 .spv，不阻断配置与构建。
+# 全部 GLSL（*.vert.glsl / *.frag.glsl）自动编译为 SPIR-V：
+# - 源码只放 engine/assets/shader/*.glsl；二进制输出到构建目录 shader_spv/，不往源码树写 .spv。
+# - 每个产物同步一份到开发运行目录 <build>/assets/shader/；打包时直接从 shader_spv/ 拷贝纯 .spv。
+# - Windows 优先用仓库自带 shader-compile/glslangValidator.exe，否则与 Linux 一样在 PATH 查找；
+#   找不到编译器直接 FATAL_ERROR（不静默使用过期预编译二进制掩盖漏编）。
+set(_shader_src_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/shader")
+set(_shader_spv_dir "${CMAKE_BINARY_DIR}/shader_spv")
+set(_shader_run_dir "${CMAKE_BINARY_DIR}/assets/shader")
+
+set(GAMEENGINE_GLSLANG "")
 if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/shader-compile/glslangValidator.exe")
     set(GAMEENGINE_GLSLANG "${CMAKE_SOURCE_DIR}/shader-compile/glslangValidator.exe")
-elseif(NOT WIN32)
+else()
     find_program(GAMEENGINE_GLSLANG NAMES glslangValidator)
 endif()
+if(NOT GAMEENGINE_GLSLANG)
+    message(FATAL_ERROR
+            "未找到 glslangValidator。Windows 请确认 shader-compile/glslangValidator.exe 存在；"
+            "Linux 请安装 glslang-tools（如 sudo apt install glslang-tools）。")
+endif()
 
-if(GAMEENGINE_GLSLANG)
-    set(_shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/shader")
+file(GLOB _shader_sources CONFIGURE_DEPENDS
+        "${_shader_src_dir}/*.vert.glsl"
+        "${_shader_src_dir}/*.frag.glsl"
+)
+if(NOT _shader_sources)
+    message(FATAL_ERROR "未在 ${_shader_src_dir} 找到任何 .vert.glsl / .frag.glsl 着色器源码")
+endif()
+
+set(_shader_spv_outputs "")
+foreach(_shader_src IN LISTS _shader_sources)
+    get_filename_component(_shader_filename "${_shader_src}" NAME)
+    string(REGEX REPLACE "\\.glsl$" ".spv" _shader_spv_name "${_shader_filename}")
+    set(_shader_spv_out "${_shader_spv_dir}/${_shader_spv_name}")
     add_custom_command(
-            OUTPUT "${_shader_dir}/texture.vert.spv" "${_shader_dir}/texture.frag.spv"
-            COMMAND "${GAMEENGINE_GLSLANG}" texture.vert.glsl -V -o texture.vert.spv
-            COMMAND "${GAMEENGINE_GLSLANG}" texture.frag.glsl -V -o texture.frag.spv
-            COMMAND ${CMAKE_COMMAND} -E copy_directory "${_shader_dir}" "${CMAKE_BINARY_DIR}/assets/shader"
-            WORKING_DIRECTORY "${_shader_dir}"
-            DEPENDS "${_shader_dir}/texture.vert.glsl" "${_shader_dir}/texture.frag.glsl"
-            COMMENT "Compiling 2D GLSL shaders with glslangValidator"
+            OUTPUT "${_shader_spv_out}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${_shader_spv_dir}" "${_shader_run_dir}"
+            COMMAND "${GAMEENGINE_GLSLANG}" -V "${_shader_src}" -o "${_shader_spv_out}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${_shader_spv_out}" "${_shader_run_dir}/${_shader_spv_name}"
+            DEPENDS "${_shader_src}"
+            COMMENT "Compiling GLSL shader ${_shader_spv_name}"
             VERBATIM
     )
-    add_custom_target(GameEngineQShaders DEPENDS "${_shader_dir}/texture.vert.spv" "${_shader_dir}/texture.frag.spv")
-    add_dependencies(GameEngineQ GameEngineQShaders)
-else()
-    message(STATUS "未找到 glslangValidator，2D 着色器将使用仓库已有的预编译 .spv（如需改 shader 可安装 glslang-tools）。")
-endif()
+    list(APPEND _shader_spv_outputs "${_shader_spv_out}")
+endforeach()
+
+add_custom_target(GameEngineQShaders DEPENDS ${_shader_spv_outputs})
+add_dependencies(GameEngineQ GameEngineQShaders)

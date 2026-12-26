@@ -59,8 +59,10 @@ function(gameengine_package game_target)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_FILE:${game_target}>
             "${pkg_out_dir}/$<TARGET_FILE_NAME:${game_target}>"
+            # 先清旧 shader 输出目录再拷纯 .spv，避免已删除/改名的旧 .spv 在打包目录残留（游戏自带 assets 在下方追加拷贝）
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${pkg_out_dir}/assets/shader"
             COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_SOURCE_DIR}/engine/assets/shader"
+            "${CMAKE_BINARY_DIR}/shader_spv"
             "${pkg_out_dir}/assets/shader"
     )
     # 平台运行库收集命令（Windows 追加 DLL，Linux 调脚本收集 .so）。
@@ -122,10 +124,10 @@ endmacro()
 add_subdirectory(engine)
 
 add_subdirectory(plugins/AnimationPlugin)
-#add_subdirectory(plugins/ModelPlugin)
-#add_subdirectory(plugins/Physics2DPlugin)
-#add_subdirectory(plugins/Physics3DPlugin)
-#add_subdirectory(plugins/MyJoystickBridgePlugin)
-#
-#add_subdirectory(demo)
-add_subdirectory(games/tetris)
+add_subdirectory(plugins/ModelPlugin)
+add_subdirectory(plugins/Physics2DPlugin)
+add_subdirectory(plugins/Physics3DPlugin)
+add_subdirectory(plugins/MyJoystickBridgePlugin)
+
+add_subdirectory(demo)
+#add_subdirectory(games/tetris)
