@@ -17,7 +17,7 @@ Mesh buildBuildingInteriorMesh(const city::BuildingInstance& b) {
                   {bx.maxX - bx.minX, bx.maxY - bx.minY, bx.maxZ - bx.minZ},
                   col4(cb.r, cb.g, cb.b, cb.a), 2.6f, 2.6f, 63);
     }
-    return mb.toMesh();
+    return mb.toPackedMesh();
 }
 
 void buildPlayerCarMeshes(Mesh& bodyOut, Mesh& lightsOut) {

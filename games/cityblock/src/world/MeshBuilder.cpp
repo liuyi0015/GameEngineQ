@@ -148,6 +148,13 @@ Mesh MeshBuilder::toMesh() const {
     return m;
 }
 
+Mesh MeshBuilder::toPackedMesh() const {
+    Mesh m;
+    m.setPackedVertices(vertices);
+    m.indices = indices;
+    return m;
+}
+
 void ColorMeshBuilder::addBox(const glm::vec3& center, const glm::vec3& size, const glm::vec4& color) {
     const glm::vec3 h = size * 0.5f;
     const float minX = center.x - h.x, maxX = center.x + h.x;

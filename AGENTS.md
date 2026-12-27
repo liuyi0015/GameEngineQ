@@ -84,7 +84,7 @@ GameEngineQ/
 
 ### 6.1 程序入口与主循环（SDL3 回调模式）
 
-本项目游戏入口不用传统 `int main`，统一用 `#define SDL_MAIN_USE_CALLBACKS 1` 四个回调（现成模板：`demo/src/main.cpp`、`games/tetris/src/main.cpp`）：
+本项目游戏入口不用传统 `int main`，统一用 `#define SDL_MAIN_USE_CALLBACKS 1` 四个回调（现成模板：`games/demo`、`games/tetris/src/main.cpp`）：
 
 ```cpp
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -183,9 +183,19 @@ ecs::addSystem(scene, mySystem, ord);
 共同数据结构（`ecs/comps/RenderComponents.h`）：
 
 ```cpp
-struct Mesh { std::vector<std::any> vertices; std::vector<glm::ivec3> indices; }; // indices 存三角形 {i0, i1, i2}
+struct Mesh {
+    std::vector<std::any> vertices;          // 常规逐顶点通道（小网格/动态改顶点方便）
+    std::vector<glm::ivec3> indices;         // 三角形 {i0, i1, i2}
+    std::vector<uint8_t> packedVertices;     // 可选紧凑通道：非空时优先于 vertices，整块 memcpy 上传
+    uint32_t packedStride = 0;               // 只允许 28（ColorVertex3D）或 48（Vertex3D）
+    template <typename T> void setPackedVertices(const std::vector<T>& src); // T 须 trivially_copyable
+    bool hasPackedVertices() const;
+    size_t vertexCount() const;              // packed 非空时返回 packed 顶点数，否则 vertices.size()
+};
 struct Material { std::unordered_map<std::string, std::any> passRecipeMap; };
 ```
+
+- **大静态网格优先用 packed 顶点通道**：十万~百万级顶点若用 `vector<std::any>`，Debug CRT 下逐顶点堆分配要好几秒（直接导致窗口假死）。`Mesh::setPackedVertices` 或先 `MeshBuilder::toPackedMesh()`（cityblock 自写辅助）填 packed 通道后，GPU `Upload3DPass` 一次 `memcpy` 上传，`plugins/SoftRenderPlugin` 的 `Render3DProcess` 也已支持解包（48B 转内部属性、28B 直接用）。注意：**用 packed 通道后 `mesh.vertices` 为空**，需要遍历顶点或改单顶点时别读 `vertices`。
 
 **材质键约定（GPU Pass 实测行为，源码见 `MaterialShaderUtil.h`）**：
 
@@ -222,7 +232,7 @@ struct Material { std::unordered_map<std::string, std::any> passRecipeMap; };
   - **`*_lambert_fog` 雾参数**：材质 `frag_params`（`std::array<float,16>`）`p0` = RGBA 叠色、`p2.rgb` = 雾色、`p3.x` = 雾起始距离、`p3.y` = 雾完全遮蔽距离。固定大场景技巧（参考 `games/cityblock`）：天空墙地平线贴图颜色精确等于雾色可消除远景交界线；若做流式区块世界，还需保证区块卸载距离大于雾完全遮蔽距离。
   - 灯光组件（`ecs/comps/LightComponents.h`）：`DirectionalLightComp{direction, color, intensity}`（**direction 是光线传播方向**，如向下照取 `(0,-1,0)`，不能为零向量）、`PointLightComp{color, intensity, range}`（位置取 `Transform3DComp` 世界坐标）、`SpotLightComp{direction, color, intensity, range, innerConeDegrees, outerConeDegrees}`。挂 `ecs::Enabled{false}` 即关灯。GPU 管线最多收集 16 盏：`Render3DPass` 调用 `collectSceneLightsForCamera(scene, cameraPos)`——平行光优先（按实体 id 排，超过 16 盏平行光抛异常），点光/聚光按离 `cameraPos` 距离升序取剩余槽位（超 16 盏局部光只裁剪最近优先、不抛异常，适合大量房间灯池化）；旧 `collectSceneLightsUniform(scene)` 保留原行为（总数超 16 抛异常、纯按实体 id 排序）。参数校验两套接口完全一致（负数强度、range≤0、锥角非法、同挂多种光源组件都会抛异常）。
   - `SdlGpuRenderSystem` 跨场景共享是安全的（`start()` 会释放旧场景网格缓存）；`draw()` 按场景里有 `Camera2DComp` / `Camera3DComp` 决定跑哪个 Pass：**只有 2D 相机**时照旧 `Render2DPass` 清屏画 2D；**只有 3D 相机**时只跑 3D；**同场景同时有 3D 和 2D 相机**时，先跑 `Render3DPass`（`LOADOP_CLEAR` 清 3D 清屏色），再跑 `Render2DPass`（`clearTarget=false` 用 `LOADOP_LOAD` 叠加）——因此 **2D HUD 面板/文字（`TextLabelSystem`）可以直接和 3D 场景放同一 Scene**，2D HUD 用 `Camera2DComp{1280, 720, "swapchain"}` 逻辑像素坐标叠在 3D 上。无 Vulkan / 无窗口时自动降级为“无渲染”，逻辑循环照常跑（无头友好）。完整 3D+物理+2D HUD 参考 `games/cityblock`。
-  - 相机旋转/移动控制参考 `demo/src/3d-systems/CameraControlSystem`（**注意：它是 demo 自带类，不在引擎库里**，需要时复制或链接进自己的工程）。它的 `start()` 只自动绑定场景里第一个 `Camera3DComp` 实体，找不到就沿用构造函数/外部指定的 `camera` 字段。
+  - 相机旋转/移动控制参考 `games/demo`（**注意：它是 demo 自带类，不在引擎库里**，需要时复制或链接进自己的工程）。它的 `start()` 只自动绑定场景里第一个 `Camera3DComp` 实体，找不到就沿用构造函数/外部指定的 `camera` 字段。
 
 ### 6.5 输入与事件总线
 
@@ -360,6 +370,64 @@ ecs::setComponent<RigidBody3DComp>(scene, box, rb); // 当帧 next fixed_update 
 - `render_util.lua`（按 layer/order/id 排序绘制）、`gui.lua`（按钮命中/悬停）、`animation.lua`（fade/slide/rotate/shake/float）、`store_util.lua`（快照存档）
 - `screens/{dialogue_screen,gameui_screen,mainmenu_screen,history_screen,screen_callbacks}.lua`
 - `vn/script_manager.lua`（脚本表+索引推进+pause/wait/jump）、`vn/scripts/*.lua`（剧本内容）
+
+## 7.5 室内与楼梯搭建规范（cityblock 防“挡路 + 穿模”机制）
+
+主人明确要求：搭建时就要防住“楼梯看着挡路却能穿模”，不能靠物理近似糊弄。当前机制分三层，改户型/加家具/加摆件时必须遵守：
+
+1. **单一几何源（所见即碰撞）**：
+   - 楼梯两跑铺满楼梯间两侧内墙之间的净宽（`innerX0=CORR_W+PART_T/2` 到 `innerX1=lw-PART_T/2`）并在中线相接，**不许在两梯段中间或梯段与墙之间留窄沟**（旧设计留沟会导致斜走掉进沟缝、卡进半空台阶）。
+   - 踏步做成 **0.30m 厚阶梯盒**（相邻级上下重叠 0.15m 不漏缝，`minY = max(fy, top - 0.30)` 随坡抬升），**不要从本层地面 `fy` 一路填到台阶顶**（旧实心裙边会把上层台阶悬垂到 3.76m 底沿，压到下层 B 跑头部净高只剩 1.65m）。
+   - 墙、门楣、家具、踏步、楼梯平台盒**同时**放进 `interiorBoxes`（显示）、`supportBoxes`（支撑）和 `blockers`（水平碰撞）；低于跨步高 `WALK_STEP_UP=0.38`（`resolveWalkerCircle` 用 0.37 阈值）的踏步自然放行，高于跨步高的侧壁自动挡人。楼板 `g0/salRects` 只进 `supportBoxes`。天花吸顶灯盘等不参与碰撞的装饰必须显式登记进 `nonSolidDecorBoxes`。
+   - 不再给新楼梯单独填 `ramps`（`stepWalker` 保留 ramps 参数兼容，但当前楼梯靠真实踏步盒直接支撑）。
+2. **生成期静态校验（`src/core/InteriorAudit.h/.cpp`，`generateBuilding` 两个返回分支都会调 `assertBuildingStructureValid`，不通过直接抛中文 `std::runtime_error`，不用宏吞错）**：
+   - `visual_without_collider`：可见室内实心盒未登记碰撞/支撑。
+   - `clearance_blocked`：走廊净区、楼梯门通行区、各内门门口缓冲盒在 `[fy+0.40, fy+2.20]` 高度带被 `blockers` 侵入。加新家具时除了避让门点，还要保证不侵入这些净空盒。
+   - `stair_headroom`：沿 A 跑、北平台、B 跑中心线逐点采样，站立面以上 `0.12~1.90m` 内有悬空盒下沿压头（防爬楼撞头/被上层板封死）。
+   - `room_path_blocked`（新增）：遍历 `b.roomDoorPtsLocal` 各门口内侧落点到房间中心线段，盒 XZ 收缩 `0.10m` 后做线段相交检测，保证“从门口一定走得进房间中心”。
+   - 门洞净空遍历 `b.interiorDoorsLocal`（含楼梯门、走廊门、左右分隔门、R0-R1 门，支持沿 X/沿 Z 两种朝向），不再写死 3 段固定门。
+3. **仿真验收（`CityBlockCoreTests`）**：
+   - 用真 `stepWalker` 测 1F→顶楼→1F 双向爬楼、1F 与顶层每个房间进出，全程逐帧断言身体在完整半径 `WALKER_RADIUS` 下 **0 视觉穿模**；另有故意斜撞台阶侧壁测试与 `InteriorAudit` 反例自检（故意塞坏盒验证三种问题都能被抓住）。
+   - `stepWalker` 内 `resolveWalkerCircle` 迭代 6 次，且在抬脚贴台阶/落地后按最终脚底高度再推挤一次，消除“抬脚后嵌进高一阶侧壁”的单帧穿模。
+
+## 7.6 预制体系统、JSON 场景与交互（cityblock 薄荷楼）
+
+设计原则：**JSON 只放纯数据（外观零件、碰撞开关、灯光、交互参数与文案），所有交互逻辑写在 C++**。JSON 解析器已上移到引擎 core：`engine/src/core/Json.h/.cpp`（命名空间 `gamejson`，`Value` 支持 `isNull/isObject/isArray/contains/get/set/push/asString/asNumber/asInt/asBool/dump/parse`，**没有 `isString()`，判类型用 `v.type == gamejson::Value::Type::String`**）。`games/visualnovel/src/core/Json.h` 只是薄包装（`namespace vnjson = gamejson;`），包装头里 `#include` 必须用相对路径 `../../../../engine/src/core/Json.h`（写 `"core/Json.h"` 会匹配到包装头自己被头保护宏吞掉）。
+
+1. **纯数据层 `games/cityblock/src/core/Prefab.h/.cpp`（不依赖 glm/SDL/ECS，可独立测）**：
+   - `PrefabLibrary::loadFromDirectory(dir)`：按文件名排序读 `assets/prefabs/*.json`（`{"prefabs": {"名字": {...}}}` 或顶层映射），同名预制体重复直接抛中文异常。
+   - 零件 `parts[]`：`pos`（中心）、`size`（分量 ≥0.0008m）、`color`（`[r,g,b]` 或 `"#RRGGBB"`）、`shape="cylinder"` + `segments`、`yaw`、`pivot`、`id`、`solid`（默认 true，false 不占碰撞）、`unlit`（自发光/灯泡材质）、`faceMask`。**相同非空 `id` 的零件合并成一个可动子实体**（门板+把手、抽斗+拉手），旋转中心取第一个零件 `pivot`（缺省 `pos`）；同一 `id` 内混用 `unlit` 与 lit 直接报错。
+   - 灯光 `lights[]`：`{id, offset, color, intensity, range}`，创建带 `PointLightComp` 的子实体（引擎 `collectSceneLightsForCamera` 自动按相机距离挑最近 15 盏局部光，不超 16 上限）。
+   - 交互 `interact`：`prompt`、`promptOff`（`state==1` 时提示）、`state`（默认 0）、`radius`（0.5~8m）、`noteTitle`、`note`、`onUse` 效果数组。`onUse` 效果 `type`：
+     - `rotate`：`target` 零件 id，`angleOn`（默认 85）/`angleOff`（默认 0），0.36s smoothstep 补间 `rotation.y`；`collides: true` 时每帧用子实体当前世界位置/角度重算精确 AABB 加入步行碰撞（门叶所见即碰撞）。
+     - `move`：`toOn`/`toOff` 相对基准位置偏移，0.30s 补间（抽屉、推拉门）。
+     - `light`：`target` 灯光 id，`intensityOn`（-1 用默认强度）/`intensityOff`，`PointLightComp` 强度 + `ecs::Enabled` 同步开关。
+     - `color`：`colorOn`/`colorOff` 改该命名零件子实体 `Drawable3DFlag` 材质 `frag_params` 前 4 个 float（材质按实体拷贝，不污染共享材质；用于屏幕切色、灯泡变暗）。
+     - `spin`：开关连续旋转（吊扇叶片 `rotation.y` 持续累加）。
+     - `note`：弹故事纸条卡（标题+正文+释放鼠标，`E`/`Esc` 合上），文案可被实例覆盖。
+     - `sound`：播 `assets/sound/prefab/<sound>`，`soundOff` 在关态播放；`text` 非空时弹旁白 toast。一次性动作（弹琴、合成器、摸猫）用 `sound` + `text` 且不写 `promptOff` 即可不翻转 state。
+     - `music`：开 `AudioPlayer::playBgm(..., 0.55f, -1)` 循环播放 `assets/sound/prefab/<music>`、关 `stopBgm()`；离开所在实例 26m 或实例卸载自动停音乐。
+     - `togglesState()`：含 `rotate/move/light/color/music/spin` 或非空 `promptOff` 时为真（翻转 state），否则 state 不变执行 onUse（如 `note` 配 `sound`）。所有 `onUse.target` 在加载时校验必须存在本预制体命名零件/灯光 id。
+   - 场景 `assets/scenes/*.json`：`name`、`buildingCenter:[cx,cz]`、`roomTitles`（键 `"m:roomIdx"`，`m` **0 起始楼层**，`roomIdx` 为 `roomsLocal` 下标）、`instances` 数组：`prefab`、`floor`（1 起始）、`room`（`roomsLocal` 下标，走廊不传或 -1）、`posMode`（`"room"` 相对房间中心偏移 / `"local"` 建筑规范局部 `lx,lz`）、`pos:[dx,dy,dz]`（dy 为本层地坪以上偏移）、`yaw`（规范局部角度）、`state`、`angleOn`（覆盖 rotate angleOn，用来决定门往哪侧开）、`tint`（实例乘色）、`interact:{prompt,promptOff,noteTitle,note}` 文案覆盖。注意 JSON 字段名是 **`instances`** 不是 `placements`。
+   - `applyPrefabSceneToBuilding(b, lib, sc)` 要求 `b.prefabInterior==true` 且 `buildingCenter` 匹配（±0.05m）：把每个 `solid` 零件的世界 AABB 加进 `b.blockers`、`b.supportBoxes`、`b.furnitureBoxes`（不进 `interiorBoxes`，视觉由 ECS 画不重复），检查房间归属越界（>0.06m 容差）、跨实例 solid 碰撞盒互穿（三轴均 >0.06m，收集全部错误一次抛）、最后调 `assertBuildingStructureValid(b)`（门洞净空 + `room_path_blocked` + 净高 + 可见/碰撞一致）。**其它 157 栋非预制体楼仍走原程序化家具**，不受影响。
+
+2. **ECS 运行时 `src/world/PrefabRuntime.h/.cpp`（严格遵守立即创建/销毁、不攒延迟队列）**：
+   - `spawnBuilding(uid, placements)` 只登记轻量运行时状态（`state` 常驻）；`update(dt, listenerX, listenerY, listenerZ)` 里按 **XZ 距离 < 20m 且 `|listenerY - floorBaseY| < 1.95m`** 判断：需要时立即 `ecs::createEntity` 组装层级（root + 静态合批网格 + 各命名零件子实体 + 灯光实体），超距立即 `ecs::destroyEntity` 销毁全部 `ownedEntities` 但**保留 `inst.state`**，再次生成时按 `state` 对齐姿态/灯光（`snap=true` 不重复播音效）。全部动态创建/销毁，每帧 draw call 少、无全楼常驻网格。
+   - 找交互目标 `findBestTarget`：用 `PlacedPrefab.worldFocusX/Z`（**零件包围盒中心的地面投影**，门是门扇中心而不是铰链）算距离与朝向点积；排除侧后方非贴身目标（`dot<0.05 且 dist>0.85` 跳过），`score = dist - dot*0.65` 取最小。这防住了“身后吸顶灯抢走正对房门的 E”。动态碰撞由 `CityApplication::stepWalk` 把门叶 `colliderParts` 实时 AABB 合并进 `walkMergedBlockers_` 传给 `stepWalker`。
+
+3. **薄荷楼（`games/cityblock`）**：
+   - 位置：钟楼喷泉广场街区 `(-56,-56)` East 排第二个槽位，中心 `(-24, -45.5)`，`iw=16.5, id=20, lw=8.4, rot=3, 4 层`，20 间房。`BuildingSpec/BuildingInstance` 加 `prefabInterior=true` 时跳过 `placeFurnitureForRoom` 和随机环门，房间 `lampPoints` 不进公共点光池（避免和预制体灯重复叠加），保留走廊灯；内门门洞汇总进 `interiorDoorsLocal`，门口落点进 `roomDoorPtsLocal`。
+   - 房间矩形（`k=2`）：`room 0` = L0 `(2.8, 8.8, 8.4, 14.4)`，`room 1` = L1 `(2.8, 14.4, 8.4, 20.0)`，`room 2` = R0 `(8.4, 0, 16.5, 8.8)`，`room 3` = R1 `(8.4, 8.8, 16.5, 14.4)`，`room 4` = R2 `(8.4, 14.4, 16.5, 20)`。每层 6 扇门（楼梯门 `x=2.8,z=7.7` 常开、走廊门 `(2.8,11.6)/(2.8,17.2)`、分隔门 `(8.4,11.6)/(8.4,17.2)`、R1↔R0 门 `(12.45,8.8)`），全部 `door_interior` 预制体实现（含铰链 pivot、angleOn、碰撞盒）。
+   - 资产重生成：`python games/cityblock/tools/gen_showcase_assets.py`（生成 116 个预制体 JSON、1 个场景 JSON 共 269 个实例，并会写出音效外的所有室内 JSON）。**改了 JSON 只重跑生成器不会触发 `POST_BUILD copy_directory`**，若 C++ 没重链要手动 `cmake -E copy_directory games/cityblock/assets <构建目录>/assets` 同步后再运行。音效 wav 在 `assets/sound/prefab/`（7 个静态文件，由 `AudioPlayer` 自管缓存；`CityApplication` 程序化贴图仍在 `ownedSurfaces_` 手动释放，`PrefabRuntime` 不拥有贴图 surface）。
+   - 键位与找楼：`E` 交互（读纸条时合上纸条）、`B` 传送到薄荷楼正门外 6m 街面正对门脸、`Esc` 关纸条 → 释放鼠标 → 退出。薄荷楼正门上方的「薄荷楼」发光牌匾为不透明底板文字贴图（`TTF_RenderText_Blended` 画到不透明底板，规避 3D 无 alpha 混合），文字/底板/转换后 RGBA surface 中仅最终 surface `trackSurface` 交 `ownedSurfaces_` 手动释放，其余立即销毁；`B` 落点朝向走廊，楼外 16m 内标题显示「薄荷楼 · 正门」，小地图画绿金专属标记（图外贴边指示方向）并在地图下方放图例；`generateCuratedTown` 清掉正门前方 `wx∈[-15.5,-0.5], |wz+38.65|<4.8` 的 `trees`/`props` 形成门前小广场防行道树挡门牌。HUD 在楼内把左上角标题换成 `薄荷楼 · <房间故事名>`（`updateInteractAndRoomStoryHud` 写入 `curRoomStoryTitle_`，由 `updateHud` 统一应用，避免被覆盖），走廊显示 `薄荷楼 · 公共走廊`；toast 用底部居中自适应宽度条（y=556，不与左上任务面板/小地图/交互提示重叠）。
+
+- **音频退出顺序（防退出时 0xC0000005 与 SDL_LockMutex_srw 断言）**：`AudioPlayer` 是静态单例，析构默认拖到进程退出阶段（在 `SDL_Quit()` 之后），此时直接 `MIX_DestroyMixer` 会访问已销毁的 SDL 音频互斥锁。已提供幂等 `AudioPlayer::shutdown()`（销毁轨道→销毁缓存 MIX_Audio→销毁 mixer→按计数 `MIX_Quit()`），`~AudioPlayer()` 也委托它；宿主必须在 `SDL_Quit()` 之前显式调用（`CityApplication::~CityApplication`、`VnApplication::~VnApplication` 均已调用）。角色等大 OBJ 网格在 `loadShowcaseCharacters` 用 `mesh.setPackedVertices` 代替 `vector<std::any>`，避免逐顶点堆分配。
+
+4. **Debug 启动卡死教训（引擎与游戏通用）**：
+   - 症状：MSVC Debug 调试模式启动后窗口一直卡住/白屏（`IsHungAppWindow=1`），运行模式正常。原因：SDL3 回调模式下 `init()`（即 `SDL_AppInit`）里同步跑重活 **6.49s 不泵 Win32 消息**，系统判无响应；挂调试器进一步放大。
+   - 根因分项：程序化天空/墙贴图内层循环 12M 次 `exp` + `glm::vec3` 非内联运算（2.84s）；158 栋室内网格全量预建且 `vector<std::any>` 深拷贝（1.76s）；`scene->start` 等。
+   - 修法：① 阶段之间 `SDL_PumpEvents()` 并打 `[CityBlock][Init]` 计时日志、窗口标题提示加载中；② 高斯天空改 1D 可分离因子 + 颜色 LUT 直写像素，其它贴图同样 LUT 直写；③ 室内网格按距离懒创建/超距 `destroyEntity`；④ `LoadedBuilding.data` 存指针而非深拷贝整栋数据；⑤ 大网格用 packed 顶点通道一次上传。修后 Debug `init()` 累计 **约 2.1~3.0s**，`IsHungAppWindow` 采样 0 次，进楼稳定 60 FPS（按需生成约 480 实体，同屏预制体实例约 15~40 个）。
+   - 室内灯光不溢出经验：引擎无阴影贴图，两盏平行光（暖阳 1.05 + 蓝补光 0.46）会穿过屋顶照进室内，再叠点光很容易让墙面蓝通道先饱和发黄绿、或 `64×64` 高对比噪声贴图平铺出方格。当前做法：墙面 `plasterTex` 用极低对比颗粒（247~255）且 `p0≈0.33`，预制体家具用 `nullptr` 贴图（纯白）+ `p0≈0.48` 让零件顶点色干净呈现，灯具主光 `intensity` 0.65~0.85、range 4.4~8.5。
 
 ## 8. AI 操作规程（这台机器上）
 

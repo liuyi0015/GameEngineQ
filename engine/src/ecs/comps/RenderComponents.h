@@ -12,9 +12,29 @@
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
 #include <any>
+#include <cstdint>
+#include <cstring>
+#include <type_traits>
 struct Mesh {
     std::vector<std::any> vertices;
     std::vector<glm::ivec3> indices;
+    // 可选紧凑顶点流：非空时 GPU Upload3DPass 直接整块 memcpy 上传，免逐顶点 std::any 堆分配。
+    // 适合十万~百万级程序化静态网格（Debug CRT 下逐顶点 any 堆分配会慢到秒级甚至触发窗口假死）。
+    // 仅支持平凡可复制顶点类型（Vertex3D 48B / ColorVertex3D 28B）；使用 packed 通道后不要再依赖 vertices 非空。
+    std::vector<uint8_t> packedVertices;
+    uint32_t packedStride = 0;
+
+    template <typename T>
+    void setPackedVertices(const std::vector<T>& src) {
+        static_assert(std::is_trivially_copyable_v<T>, "packed vertices must be trivially copyable");
+        packedStride = static_cast<uint32_t>(sizeof(T));
+        packedVertices.resize(src.size() * sizeof(T));
+        if (!packedVertices.empty()) std::memcpy(packedVertices.data(), src.data(), packedVertices.size());
+    }
+    [[nodiscard]] bool hasPackedVertices() const { return !packedVertices.empty() && packedStride != 0; }
+    [[nodiscard]] size_t vertexCount() const {
+        return hasPackedVertices() ? (packedVertices.size() / packedStride) : vertices.size();
+    }
 };
 struct Material {
     //每个物体在不同pass用到的着色器等参数不同

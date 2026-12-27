@@ -1,12 +1,19 @@
 #include "TestFramework.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>
+#include <map>
+#include <fstream>
+#include <stdexcept>
 #include <vector>
 
 #include "CityRules.h"
+#include "Prefab.h"
+#include "core/Json.h"
 #include "CityWorldGen.h"
+#include "InteriorAudit.h"
 #include "TownPlan.h"
 #include "WalkPhysics.h"
 
@@ -103,6 +110,39 @@ TEST_CASE("city/mission pickup -> delivery rewards money and spawns next pair; t
 }
 
 namespace {
+    int g_visualPenFrames = 0;
+
+    int countVisualPenetration(const BuildingInstance& b, const WalkerState& w) {
+        const float yLo = w.y + WALK_STEP_UP, yHi = w.y + WALKER_HEIGHT;
+        const float r = WALKER_RADIUS;
+        int hits = 0;
+        for (int pass = 0; pass < 2; ++pass) {
+        const auto& boxList = (pass == 0) ? b.interiorBoxes : b.furnitureBoxes;
+        for (const auto& cb : boxList) {
+            const auto& box = cb.box;
+            if (box.maxY <= yLo || box.minY >= yHi) continue;
+            const float cx = std::clamp(w.x, box.minX, box.maxX);
+            const float cz = std::clamp(w.z, box.minZ, box.maxZ);
+            const float dx = w.x - cx, dz = w.z - cz;
+            if (dx * dx + dz * dz < r * r) ++hits;
+        }
+        }
+        return hits;
+    }
+
+    Box3 bBox(const BuildingInstance& b, float x0, float z0, float x1, float z1, float y0, float y1) {
+        return b.localBoxToWorld(x0, z0, x1, z1, y0, y1);
+    }
+
+    float laneACenterX(const BuildingInstance& b) {
+        const float innerX0 = CORR_W + PART_T * 0.5f, splitX = (CORR_W + b.lw) * 0.5f;
+        return (innerX0 + splitX) * 0.5f;
+    }
+    float laneBCenterX(const BuildingInstance& b) {
+        const float innerX1 = b.lw - PART_T * 0.5f, splitX = (CORR_W + b.lw) * 0.5f;
+        return (splitX + innerX1) * 0.5f;
+    }
+
     bool walkToLocal(const BuildingInstance& b, WalkerState& w, float lx, float lz,
                      float speed = 3.3f, float timeoutSec = 14.0f, float tol = 0.18f) {
         float tx, tz;
@@ -119,6 +159,7 @@ namespace {
             in.jump = false;
             stepWalker(w, in, 1.0 / 60.0, b.supportBoxes, b.ramps, b.blockers,
                        groundHeightAtCity(w.x, w.z));
+            g_visualPenFrames += countVisualPenetration(b, w);
         }
         return false;
     }
@@ -267,35 +308,49 @@ TEST_CASE("city/exterior doors and corridor connect on ground floor across sizes
     }
 }
 
-TEST_CASE("city/walker climbs double-return stairs from floor 0 to top floor and enters every room") {
+TEST_CASE("city/walker climbs and descends double-return stairs cleanly without visual penetration") {
+    g_visualPenFrames = 0;
     for (int rot = 0; rot < 4; ++rot) {
         const BuildingInstance b = generateBuilding(makeTestSpec(rot % 2 == 0 ? 23.0f : 16.0f,
                                                                  rot < 2 ? 25.0f : 20.0f,
                                                                  rot, 3 + (rot % 3), 5000u + static_cast<uint32_t>(rot)));
-        const float sw = b.lw - CORR_W;
-        const float laneAx = CORR_W + sw * 0.255f;
-        const float laneBx = CORR_W + sw * 0.745f;
+        const float laneAx = laneACenterX(b), laneBx = laneBCenterX(b);
         const float stairDoorZ = STAIR_SD - STAIR_LAND_S * 0.5f;
-        const float zTopMid = STAIR_LAND_N - 0.35f; // 北侧中间平台内部 (z = 1.45)
+        const float zTopMid = STAIR_LAND_N - 0.5f; // 平台深处 z=1.3，完全站在 ml 平台上
 
         WalkerState w = makeWalkerAtLocal(b, CORR_W * 0.5f, b.id - 1.5f, INTERIOR_FLOOR_Y0);
         for (int m = 0; m < b.floors - 1; ++m) {
             const float expectMidY = INTERIOR_FLOOR_Y0 + m * FLOOR_H + FLOOR_H * 0.5f;
             const float expectNextY = INTERIOR_FLOOR_Y0 + (m + 1) * FLOOR_H;
             CHECK_TRUE(walkToLocal(b, w, CORR_W * 0.5f, stairDoorZ));
-            CHECK_TRUE(walkToLocal(b, w, CORR_W + 0.85f, stairDoorZ)); // 穿楼梯门进南平台
-            CHECK_TRUE(walkToLocal(b, w, laneAx, stairDoorZ));          // 对准 A 跑中线
-            CHECK_TRUE(walkToLocal(b, w, laneAx, zTopMid));             // 上 A 跑到北平台
-            CHECK_NEAR(w.y, expectMidY, 0.12f);
-            CHECK_TRUE(walkToLocal(b, w, laneBx, zTopMid));             // 横穿北平台到 B 跑口
-            CHECK_TRUE(walkToLocal(b, w, laneBx, STAIR_SD - 1.0f));     // 上 B 跑到上层南平台
             CHECK_TRUE(walkToLocal(b, w, CORR_W + 0.85f, stairDoorZ));
-            CHECK_TRUE(walkToLocal(b, w, CORR_W * 0.5f, stairDoorZ));   // 出楼梯门进上层走廊
+            CHECK_TRUE(walkToLocal(b, w, laneAx, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, laneAx, zTopMid));
+            CHECK_NEAR(w.y, expectMidY, 0.12f);
+            CHECK_TRUE(walkToLocal(b, w, laneBx, zTopMid));
+            CHECK_TRUE(walkToLocal(b, w, laneBx, STAIR_SD - 1.0f));
+            CHECK_TRUE(walkToLocal(b, w, CORR_W + 0.85f, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, CORR_W * 0.5f, stairDoorZ));
             CHECK_NEAR(w.y, expectNextY, 0.08f);
             CHECK_TRUE(w.grounded);
         }
 
-        // 在一楼与顶层分别验证：从走廊出发，真实穿过门洞走进每一间房间
+        // 顶楼逐层走回 1 楼（下楼也走真实台阶）
+        for (int m = b.floors - 1; m >= 1; --m) {
+            const float expectDownY = INTERIOR_FLOOR_Y0 + (m - 1) * FLOOR_H;
+            CHECK_TRUE(walkToLocal(b, w, CORR_W + 0.85f, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, laneBx, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, laneBx, zTopMid));
+            CHECK_NEAR(w.y, INTERIOR_FLOOR_Y0 + (m - 1) * FLOOR_H + FLOOR_H * 0.5f, 0.15f);
+            CHECK_TRUE(walkToLocal(b, w, laneAx, zTopMid));
+            CHECK_TRUE(walkToLocal(b, w, laneAx, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, CORR_W + 0.85f, stairDoorZ));
+            CHECK_TRUE(walkToLocal(b, w, CORR_W * 0.5f, stairDoorZ));
+            CHECK_NEAR(w.y, expectDownY, 0.10f);
+            CHECK_TRUE(w.grounded);
+        }
+
+        // 一楼与顶层分别验证走进每一间房间
         const int k = leftRowCount(b);
         const int roomCount = static_cast<int>(b.roomsLocal.size());
         CHECK_EQ(roomCount, 2 * k + 1);
@@ -305,12 +360,28 @@ TEST_CASE("city/walker climbs double-return stairs from floor 0 to top floor and
                 WalkerState wr = makeWalkerAtLocal(b, CORR_W * 0.5f, STAIR_SD + 2.5f, storeyY);
                 const auto path = localPathToRoomFromCorridor(b, ri);
                 CHECK_TRUE(!path.empty());
-                CHECK_TRUE(walkToLocal(b, wr, path[0].x, path[0].z));
-                std::vector<Vec2> rest(path.begin() + 1, path.end());
-                CHECK_TRUE(walkLocalPath(b, wr, rest));
+                CHECK_TRUE(walkLocalPath(b, wr, path));
             }
         }
     }
+
+    // 故意从楼梯厅斜着硬撞 B 跑台阶侧壁，全程身体不得穿进可见台阶盒
+    for (int seed = 1; seed <= 6; ++seed) {
+        const BuildingInstance b = generateBuilding(makeTestSpec(16.0f + seed * 0.7f, 21.0f, seed % 4, 3, 7000u + seed));
+        WalkerState w = makeWalkerAtLocal(b, CORR_W + 0.6f, STAIR_SD - STAIR_LAND_S * 0.5f, INTERIOR_FLOOR_Y0);
+        const float laneBx = laneBCenterX(b);
+        for (int i = 0; i < 360; ++i) {
+            float tx, tz;
+            b.localToWorld(laneBx, 3.0f, tx, tz);
+            const float dx = tx - w.x, dz = tz - w.z;
+            WalkerInput in{dx * 2.0f, dz * 2.0f, false};
+            stepWalker(w, in, 1.0 / 60.0, b.supportBoxes, b.ramps, b.blockers, groundHeightAtCity(w.x, w.z));
+            g_visualPenFrames += countVisualPenetration(b, w);
+        }
+    }
+
+    std::printf("  [stairs] total visual-penetration frames across climb/descent/rooms/side-crash = %d\n", g_visualPenFrames);
+    CHECK_EQ(g_visualPenFrames, 0);
 }
 
 TEST_CASE("city/solid interior walls block walker and mission far target reassignment keeps money") {
@@ -424,9 +495,8 @@ TEST_CASE("city/curated high-rise 8F and mixed styles keep stairs and rooms walk
         if (b.floors >= 8) testedEight = true;
         testedStyles.insert(static_cast<int>(b.facadeStyle));
 
-        const float sw = b.lw - CORR_W;
-        const float laneAx = CORR_W + sw * 0.255f, laneBx = CORR_W + sw * 0.745f;
-        const float stairDoorZ = STAIR_SD - STAIR_LAND_S * 0.5f, zTopMid = STAIR_LAND_N - 0.35f;
+        const float laneAx = laneACenterX(b), laneBx = laneBCenterX(b);
+        const float stairDoorZ = STAIR_SD - STAIR_LAND_S * 0.5f, zTopMid = STAIR_LAND_N - 0.5f;
         WalkerState w = makeWalkerAtLocal(b, CORR_W * 0.5f, b.id - 1.5f, INTERIOR_FLOOR_Y0);
         for (int m = 0; m < b.floors - 1; ++m) {
             CHECK_TRUE(walkToLocal(b, w, CORR_W * 0.5f, stairDoorZ));
@@ -445,4 +515,292 @@ TEST_CASE("city/curated high-rise 8F and mixed styles keep stairs and rooms walk
     }
     CHECK_TRUE(testedEight);
     CHECK_TRUE(tested >= 7);
+}
+
+
+TEST_CASE("city/InteriorAudit catches furniture blockage, hanging beams and visual-only solids") {
+    int checked = 0;
+    for (int i = 0; i < 24; ++i) {
+        const BuildingInstance b = generateBuilding(makeTestSpec(15.5f + (i % 5) * 1.8f, 19.5f + (i % 4) * 1.5f,
+                                                                 i % 4, 2 + (i % 7), 3300u + static_cast<uint32_t>(i * 53)));
+        CHECK_TRUE(auditBuildingStructure(b).empty());
+        ++checked;
+    }
+    CHECK_TRUE(checked == 24);
+
+    const BuildingInstance base = generateBuilding(makeTestSpec(20.0f, 22.0f, 1, 3, 8899u));
+
+    // 反例 1：塞一件可见但没登记碰撞的盒子 -> 抓出 visual_without_collider
+    {
+        BuildingInstance bad = base;
+        Box3 ghost = bBox(bad, 2.0f, 10.0f, 2.6f, 10.6f, INTERIOR_FLOOR_Y0, INTERIOR_FLOOR_Y0 + 1.2f);
+        bad.interiorBoxes.push_back(ColoredBox{ghost, 0.5f, 0.5f, 0.5f, 1.0f});
+        const auto issues = auditBuildingStructure(bad);
+        bool hit = false;
+        for (const auto& is : issues) if (is.kind == "visual_without_collider") hit = true;
+        CHECK_TRUE(hit);
+    }
+    // 反例 2：往走廊净区塞挡路箱子 -> 抓出 clearance_blocked
+    {
+        BuildingInstance bad = base;
+        Box3 block = bBox(bad, CORR_W * 0.5f - 0.4f, 12.0f, CORR_W * 0.5f + 0.4f, 12.8f, INTERIOR_FLOOR_Y0, INTERIOR_FLOOR_Y0 + 1.4f);
+        bad.blockers.push_back(block);
+        bad.interiorBoxes.push_back(ColoredBox{block, 0.5f, 0.5f, 0.5f, 1.0f});
+        const auto issues = auditBuildingStructure(bad);
+        bool hit = false;
+        for (const auto& is : issues) if (is.kind == "clearance_blocked") hit = true;
+        CHECK_TRUE(hit);
+    }
+    // 反例 3：在楼梯上方 2.2m 处吊一根横梁 -> 抓出 stair_headroom
+    {
+        BuildingInstance bad = base;
+        Box3 beam = bBox(bad, CORR_W + 0.3f, 3.2f, bad.lw - 0.3f, 3.6f, INTERIOR_FLOOR_Y0 + 2.2f, INTERIOR_FLOOR_Y0 + 2.5f);
+        bad.blockers.push_back(beam);
+        bad.interiorBoxes.push_back(ColoredBox{beam, 0.5f, 0.5f, 0.5f, 1.0f});
+        const auto issues = auditBuildingStructure(bad);
+        bool hit = false;
+        for (const auto& is : issues) if (is.kind == "stair_headroom") hit = true;
+        CHECK_TRUE(hit);
+    }
+}
+
+
+namespace {
+    bool walkWithBoxes(const BuildingInstance& b, WalkerState& w, float lx, float lz,
+                       const std::vector<Box3>& blockers, float speed = 3.2f, float timeoutSec = 14.0f, float tol = 0.22f) {
+        float tx, tz;
+        b.localToWorld(lx, lz, tx, tz);
+        const int maxSteps = static_cast<int>(timeoutSec * 60.0f);
+        for (int i = 0; i < maxSteps; ++i) {
+            const float dx = tx - w.x, dz = tz - w.z;
+            const float d = std::sqrt(dx * dx + dz * dz);
+            if (d < tol) return true;
+            const float sp = std::min(speed, d * 4.5f);
+            WalkerInput in;
+            in.velX = dx / d * sp;
+            in.velZ = dz / d * sp;
+            stepWalker(w, in, 1.0 / 60.0, b.supportBoxes, b.ramps, blockers, groundHeightAtCity(w.x, w.z));
+            g_visualPenFrames += countVisualPenetration(b, w);
+        }
+        return false;
+    }
+
+    Box3 groupLocalBoxRelPivot(const city::PrefabDef& def, const std::string& groupId, Vec3f& pivOut) {
+        const city::PrefabPart* first = nullptr;
+        for (const auto& p : def.parts) if (p.id == groupId) { first = &p; break; }
+        Box3 b{1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+        if (first) {
+            pivOut = first->effectivePivot();
+            for (const auto& p : def.parts) {
+                if (p.id != groupId) continue;
+                const float ox = p.center.x - pivOut.x, oy = p.center.y - pivOut.y, oz = p.center.z - pivOut.z;
+                const float hx = p.size.x * 0.5f, hz = p.size.z * 0.5f;
+                const float cr = std::fabs(std::cos(p.yawDeg * 3.14159265f / 180.0f));
+                const float sr = std::fabs(std::sin(p.yawDeg * 3.14159265f / 180.0f));
+                const float ex = hx * cr + hz * sr, ez = hx * sr + hz * cr;
+                b.minX = std::min(b.minX, ox - ex); b.maxX = std::max(b.maxX, ox + ex);
+                b.minY = std::min(b.minY, oy - p.size.y * 0.5f); b.maxY = std::max(b.maxY, oy + p.size.y * 0.5f);
+                b.minZ = std::min(b.minZ, oz - ez); b.maxZ = std::max(b.maxZ, oz + ez);
+            }
+        }
+        return b;
+    }
+
+    Box3 doorLeafAABBAt(const city::PlacedPrefab& pp, float angleDeg) {
+        Vec3f piv{};
+        const Box3 local = groupLocalBoxRelPivot(*pp.def, "leaf", piv);
+        float ox, oz;
+        city::rotateXZ(piv.x, piv.z, pp.worldYawDeg, ox, oz);
+        return city::computeChildLocalBoxWorldAABB(local, pp.worldOriginX + ox, pp.baseY + piv.y, pp.worldOriginZ + oz,
+                                                   pp.worldYawDeg + angleDeg);
+    }
+}
+
+TEST_CASE("city/prefab JSON parser roundtrip and strict prefab validation") {
+    gamejson::Value v;
+    std::string err;
+    CHECK_TRUE(gamejson::Value::parse(R"({"a":[1,true,"中文\u4e2d"],"b":{"k":-2.5}})", v, &err));
+    CHECK_NEAR(v.get("b").get("k").asNumber(), -2.5, 1e-6);
+    const std::string dumped = v.dump(2);
+    gamejson::Value v2;
+    CHECK_TRUE(gamejson::Value::parse(dumped, v2, &err));
+    CHECK_EQ(v2.get("a").arr.size(), static_cast<size_t>(3));
+    CHECK_FALSE(gamejson::Value::parse("{bad json", v, &err));
+
+    city::PrefabLibrary lib;
+    lib.loadFromJsonText(R"({"prefabs":{"box_a":{"parts":[{"pos":[0,0.5,0],"size":[1,1,1]}]}}})", "unit");
+    CHECK_THROWS_AS(lib.loadFromJsonText(R"({"prefabs":{"box_a":{"parts":[{"pos":[0,0.5,0],"size":[1,1,1]}]}}})", "dup"), std::runtime_error);
+    CHECK_THROWS_AS(lib.loadFromJsonText(
+        R"({"prefabs":{"bad_target":{"parts":[{"pos":[0,0.5,0],"size":[1,1,1]}],"interact":{"prompt":"x","onUse":[{"type":"rotate","target":"missing"}]}}}})", "bad"), std::runtime_error);
+    CHECK_THROWS_AS(city::PrefabScene::parseText(R"({"buildingCenter":[-24,-45.5],"instances":[{"prefab":"not_exists","pos":[0,0,0]}]})", lib), std::runtime_error);
+}
+
+TEST_CASE("city/prefab placement audit rejects out-of-room and doorway-blocking furniture") {
+    const std::string assetsRoot = std::string(CITYBLOCK_ASSETS_DIR);
+    city::PrefabLibrary lib;
+    lib.loadFromDirectory(assetsRoot + "/prefabs");
+
+    auto town = city::generateCuratedTown();
+    BuildingInstance base{};
+    bool found = false;
+    for (const auto& b : town.buildings) {
+        if (std::fabs(b.cx + 24.0f) < 0.05f && std::fabs(b.cz + 45.5f) < 0.05f) { base = b; found = true; break; }
+    }
+    CHECK_TRUE(found);
+    CHECK_TRUE(base.prefabInterior);
+
+    city::PrefabScene badScene;
+    badScene.matchCx = base.cx; badScene.matchCz = base.cz;
+    city::PrefabPlacement pl;
+    pl.prefab = "wardrobe_oak"; pl.floor = 1; pl.room = 0; pl.posMode = "local";
+    pl.pos = Vec3f{CORR_W + 0.3f, 0.0f, 11.6f};
+    badScene.placements.push_back(pl);
+    BuildingInstance copy1 = base;
+    CHECK_THROWS_AS(city::applyPrefabSceneToBuilding(copy1, lib, badScene), std::runtime_error);
+
+    pl.pos = Vec3f{2.85f, 0.0f, 9.4f};
+    badScene.placements[0] = pl;
+    BuildingInstance copy2 = base;
+    CHECK_THROWS_AS(city::applyPrefabSceneToBuilding(copy2, lib, badScene), std::runtime_error);
+}
+
+
+TEST_CASE("city/mint house prefab scene builds, doors swing with real colliders, all 20 rooms walkable") {
+    const std::string assetsRoot = std::string(CITYBLOCK_ASSETS_DIR);
+    city::PrefabLibrary lib;
+    lib.loadFromDirectory(assetsRoot + "/prefabs");
+    CHECK_TRUE(lib.defs.size() >= 100);
+    const city::PrefabScene sc = city::PrefabScene::loadFromFile(assetsRoot + "/scenes/mint_house.json", lib);
+    CHECK_EQ(sc.roomTitles.size(), static_cast<size_t>(20));
+
+    auto town = city::generateCuratedTown();
+    BuildingInstance b{};
+    bool found = false;
+    for (const auto& item : town.buildings) {
+        if (std::fabs(item.cx - sc.matchCx) < 0.05f && std::fabs(item.cz - sc.matchCz) < 0.05f) { b = item; found = true; break; }
+    }
+    CHECK_TRUE(found);
+    std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(b, lib, sc);
+    CHECK_TRUE(placed.size() >= 250);
+    CHECK_EQ(auditBuildingStructure(b).size(), static_cast<size_t>(0));
+
+    std::vector<Box3> openDoorBoxes;
+    int doorCount = 0;
+    auto distXZ = [](const Box3& bx, float x, float z) {
+        const float dx = std::max({bx.minX - x, 0.0f, x - bx.maxX});
+        const float dz = std::max({bx.minZ - z, 0.0f, z - bx.maxZ});
+        return std::sqrt(dx * dx + dz * dz);
+    };
+    for (size_t i = 0; i < sc.placements.size(); ++i) {
+        const auto& pp = placed[i];
+        if (pp.prefabName != "door_interior") continue;
+        ++doorCount;
+        const float angleOn = sc.placements[i].hasAngleOn ? sc.placements[i].angleOnOverride : pp.interact.effects.front().angleOn;
+        Box3 closedBox = doorLeafAABBAt(pp, 0.0f);
+        Box3 openBox = doorLeafAABBAt(pp, angleOn);
+        openDoorBoxes.push_back(openBox);
+        float fx, fz;
+        city::rotateXZ(0.625f, 0.0f, sc.placements[i].yawDeg, fx, fz);
+        float dwx, dwz;
+        b.localToWorld(sc.placements[i].pos.x + fx, sc.placements[i].pos.z + fz, dwx, dwz);
+        CHECK_TRUE(distXZ(closedBox, dwx, dwz) < 0.05f);                 // 关门挡门洞中心
+        CHECK_TRUE(distXZ(openBox, dwx, dwz) >= WALKER_RADIUS - 0.01f);   // 开门后中心让出角色半径
+    }
+    CHECK_EQ(doorCount, 24);
+
+    std::vector<Box3> allBlockers = b.blockers;
+    allBlockers.insert(allBlockers.end(), openDoorBoxes.begin(), openDoorBoxes.end());
+
+    g_visualPenFrames = 0;
+    WalkerState w = makeWalkerAtLocal(b, CORR_W * 0.5f, b.id - 1.5f, INTERIOR_FLOOR_Y0);
+    const float laneAx = laneACenterX(b), laneBx = laneBCenterX(b);
+    const float zTopMid = STAIR_LAND_N - 0.5f;
+    const float stairDoorZ = STAIR_SD - STAIR_LAND_S * 0.5f;
+
+    for (int m = 0; m < b.floors; ++m) {
+        const float fy = INTERIOR_FLOOR_Y0 + m * FLOOR_H;
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, 1.0f, allBlockers));
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, b.id - 1.0f, allBlockers));
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, 11.6f, allBlockers));
+
+        // L0 -> R1 -> R0
+        const float zcL0 = (b.roomsLocal[0].z0 + b.roomsLocal[0].z1) * 0.5f;
+        const float cxL0 = (b.roomsLocal[0].x0 + b.roomsLocal[0].x1) * 0.5f;
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, zcL0, allBlockers));
+        CHECK_TRUE(walkWithBoxes(b, w, cxL0, zcL0, allBlockers, 3.0f, 14.0f, 0.3f));
+        CHECK_NEAR(w.y, fy, 0.15f);
+
+        const float cxR1 = (b.roomsLocal[3].x0 + b.roomsLocal[3].x1) * 0.5f;
+        CHECK_TRUE(walkWithBoxes(b, w, cxR1, zcL0, allBlockers, 3.0f, 16.0f, 0.3f));
+        CHECK_NEAR(w.y, fy, 0.15f);
+
+        const float cxR0 = (b.roomsLocal[2].x0 + b.roomsLocal[2].x1) * 0.5f;
+        const float czR0 = (b.roomsLocal[2].z0 + b.roomsLocal[2].z1) * 0.5f;
+        CHECK_TRUE(walkWithBoxes(b, w, cxR0, b.roomsLocal[3].z0 + 0.95f, allBlockers));
+        CHECK_TRUE(walkWithBoxes(b, w, cxR0, czR0, allBlockers, 3.0f, 14.0f, 0.3f));
+        CHECK_NEAR(w.y, fy, 0.15f);
+
+        CHECK_TRUE(walkWithBoxes(b, w, cxR1, zcL0, allBlockers, 3.0f, 16.0f, 0.3f));
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, zcL0, allBlockers, 3.0f, 16.0f, 0.3f));
+
+        // L1 -> R2
+        const float zcL1 = (b.roomsLocal[1].z0 + b.roomsLocal[1].z1) * 0.5f;
+        const float cxL1 = (b.roomsLocal[1].x0 + b.roomsLocal[1].x1) * 0.5f;
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, zcL1, allBlockers));
+        CHECK_TRUE(walkWithBoxes(b, w, cxL1, zcL1, allBlockers, 3.0f, 14.0f, 0.3f));
+        CHECK_NEAR(w.y, fy, 0.15f);
+        const float cxR2 = (b.roomsLocal[4].x0 + b.roomsLocal[4].x1) * 0.5f;
+        CHECK_TRUE(walkWithBoxes(b, w, cxR2, zcL1, allBlockers, 3.0f, 14.0f, 0.3f));
+        CHECK_NEAR(w.y, fy, 0.15f);
+
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, zcL1, allBlockers, 3.0f, 16.0f, 0.3f));
+        CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, stairDoorZ, allBlockers));
+        CHECK_NEAR(w.y, fy, 0.2f);
+
+        if (m + 1 < b.floors) {
+            CHECK_TRUE(walkWithBoxes(b, w, CORR_W + 0.85f, stairDoorZ, allBlockers));
+            CHECK_TRUE(walkWithBoxes(b, w, laneAx, stairDoorZ, allBlockers));
+            CHECK_TRUE(walkWithBoxes(b, w, laneAx, zTopMid, allBlockers));
+            CHECK_TRUE(walkWithBoxes(b, w, laneBx, zTopMid, allBlockers));
+            CHECK_TRUE(walkWithBoxes(b, w, laneBx, STAIR_SD - 1.0f, allBlockers));
+            CHECK_NEAR(w.y, fy + FLOOR_H, 0.25f);
+            CHECK_TRUE(walkWithBoxes(b, w, CORR_W + 0.85f, stairDoorZ, allBlockers));
+            CHECK_TRUE(walkWithBoxes(b, w, CORR_W * 0.5f, stairDoorZ, allBlockers));
+            CHECK_NEAR(w.y, fy + FLOOR_H, 0.2f);
+        }
+    }
+    CHECK_EQ(g_visualPenFrames, 0);
+}
+
+
+TEST_CASE("city/prefab interact focus sits on part bbox center (door leaf center instead of hinge)") {
+    const std::string assetsRoot = std::string(CITYBLOCK_ASSETS_DIR);
+    city::PrefabLibrary lib;
+    lib.loadFromDirectory(assetsRoot + "/prefabs");
+    const city::PrefabScene sc = city::PrefabScene::loadFromFile(assetsRoot + "/scenes/mint_house.json", lib);
+    auto town = city::generateCuratedTown();
+    BuildingInstance b{};
+    for (const auto& item : town.buildings) {
+        if (std::fabs(item.cx - sc.matchCx) < 0.05f && std::fabs(item.cz - sc.matchCz) < 0.05f) { b = item; break; }
+    }
+    std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(b, lib, sc);
+    int checked = 0;
+    for (size_t i = 0; i < sc.placements.size(); ++i) {
+        if (placed[i].prefabName != "door_interior") continue;
+        ++checked;
+        const auto& pl = sc.placements[i];
+        const auto& pp = placed[i];
+        float ox = 0.0f, oz = 0.0f;
+        city::rotateXZ(0.59f, 0.0f, pl.yawDeg, ox, oz); // 门扇中心在规范局部 +X 0.59m 处
+        const float expLx = pp.localOriginX + ox;
+        const float expLz = pp.localOriginZ + oz;
+        float flx = 0.0f, flz = 0.0f;
+        b.worldToLocal(pp.worldFocusX, pp.worldFocusZ, flx, flz);
+        CHECK_NEAR(flx, expLx, 0.08f);
+        CHECK_NEAR(flz, expLz, 0.08f);
+        const float focusFromHinge = std::sqrt((pp.worldFocusX - pp.worldOriginX) * (pp.worldFocusX - pp.worldOriginX) +
+                                               (pp.worldFocusZ - pp.worldOriginZ) * (pp.worldFocusZ - pp.worldOriginZ));
+        CHECK_TRUE(focusFromHinge > 0.45f);
+    }
+    CHECK_EQ(checked, 24);
 }

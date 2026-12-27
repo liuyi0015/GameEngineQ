@@ -81,7 +81,7 @@ bool blockedByStepSurface(float x, float z, float feetY, float maxStep,
 bool resolveWalkerCircle(float& x, float& z, float feetY,
                          const std::vector<Box3>& blockers, float radius) {
     bool any = false;
-    for (int iter = 0; iter < 3; ++iter) {
+    for (int iter = 0; iter < 6; ++iter) {
         bool moved = false;
         for (const auto& b : blockers) {
             if (b.maxY <= feetY + WALK_STEP_UP - 0.01f) continue; // 低于跨步高度的坎不挡水平移动（走上去）
@@ -185,6 +185,9 @@ void stepWalker(WalkerState& w, const WalkerInput& input, double dt,
             w.grounded = true;
         }
     }
+
+    // 跨步抬升或落地后按最终脚底高度再推挤一次：防止“抬脚高度变化后身体嵌进高一级的侧壁”出现单帧穿模。
+    resolveWalkerCircle(w.x, w.z, w.y, blockers);
 }
 
 } // namespace city

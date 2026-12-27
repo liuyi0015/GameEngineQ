@@ -597,9 +597,9 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
 
     // 远山剪影已画进天空球贴图（createSkySurface 双层谐波山脊），这里不再堆 3D 圆柱远山以免雾中露出色块
 
-    out.road = road.toMesh();
-    out.walk = walk.toMesh();
-    out.solid = solid.toMesh();
-    out.emissive = emissive.toMesh();
+    out.road = road.toPackedMesh();
+    out.walk = walk.toPackedMesh();
+    out.solid = solid.toPackedMesh();
+    out.emissive = emissive.toPackedMesh();
     return out;
 }

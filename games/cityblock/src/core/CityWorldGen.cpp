@@ -1,4 +1,5 @@
 #include "CityWorldGen.h"
+#include "InteriorAudit.h"
 
 #include <algorithm>
 #include <cmath>
@@ -297,6 +298,7 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     b.rot = ((spec.rot % 4) + 4) % 4;
     b.floors = std::clamp(spec.floors, 2, 8);
     b.facadeStyle = spec.facadeStyle;
+    b.prefabInterior = spec.prefabInterior;
     b.groundKind = spec.groundKind;
     b.upperKind = spec.upperKind;
     b.wallR = spec.wallR; b.wallG = spec.wallG; b.wallB = spec.wallB;
@@ -363,14 +365,14 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
         const float zc = STAIR_SD + r * exactRowH;
         std::vector<Opening> ops;
         // 左列相邻房间环门（50% 概率）
-        if (rng.chance(0.5f)) {
+        if (!b.prefabInterior && rng.chance(0.5f)) {
             const float lxMid = (CORR_W + b.lw) * 0.5f;
             ops.push_back(Opening{lxMid - INT_DOOR_W * 0.5f, lxMid + INT_DOOR_W * 0.5f, INT_DOOR_H});
             doorPtsLocal[static_cast<size_t>(r - 1)].push_back(Vec2{lxMid, zc - 0.95f});
             doorPtsLocal[static_cast<size_t>(r)].push_back(Vec2{lxMid, zc + 0.95f});
         }
         // 右列相邻房间环门（40% 概率）
-        if (rng.chance(0.4f)) {
+        if (!b.prefabInterior && rng.chance(0.4f)) {
             const float rxMid = (b.lw + b.iw) * 0.5f;
             ops.push_back(Opening{rxMid - INT_DOOR_W * 0.5f, rxMid + INT_DOOR_W * 0.5f, INT_DOOR_H});
             doorPtsLocal[static_cast<size_t>(k + r)].push_back(Vec2{rxMid, zc - 0.95f});
@@ -379,28 +381,32 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
         hWalls.emplace_back(zc, ops);
     }
 
-    // 2) 楼梯几何：双跑 + 北平台 + 南楼层平台（层高 H = FLOOR_H）
-    const float sw = b.lw - CORR_W;
-    const float laneA_x0 = CORR_W + sw * 0.08f, laneA_x1 = CORR_W + sw * 0.43f;
-    const float laneB_x0 = CORR_W + sw * 0.57f, laneB_x1 = CORR_W + sw * 0.92f;
-    const float xMidA = (laneA_x0 + laneA_x1) * 0.5f, xMidB = (laneB_x0 + laneB_x1) * 0.5f;
-    const float zBot = STAIR_SD - STAIR_LAND_S; // 6.6m（坡道下端 z）
-    const float zTop = STAIR_LAND_N;           // 1.8m（坡道上端/北平台 z）
+    // 汇总全部内门门洞（含楼梯门）供 InteriorAudit 逐一检查门洞净空；roomDoorPtsLocal 供门口->房间中心通路检查
+    b.interiorDoorsLocal.push_back(DoorLocal{CORR_W, stairDoorZ, false});
+    for (int r = 0; r < k; ++r) {
+        const float zc = (rooms[static_cast<size_t>(r)].z0 + rooms[static_cast<size_t>(r)].z1) * 0.5f;
+        b.interiorDoorsLocal.push_back(DoorLocal{CORR_W, zc, false});
+        b.interiorDoorsLocal.push_back(DoorLocal{b.lw, zc, false});
+    }
+    b.interiorDoorsLocal.push_back(DoorLocal{(b.lw + b.iw) * 0.5f, STAIR_SD, true});
+    for (const auto& hw : hWalls) {
+        if (std::fabs(hw.first - STAIR_SD) < 1e-3f) continue;
+        for (const auto& op : hw.second) {
+            b.interiorDoorsLocal.push_back(DoorLocal{(op.a + op.b) * 0.5f, hw.first, true});
+        }
+    }
+    b.roomDoorPtsLocal = doorPtsLocal;
 
-    auto addRamp = [&](float lx0, float lx1, float lzP0, float lzP1, float h0, float h1) {
-        Box3 bb = b.localBoxToWorld(lx0, std::min(lzP0, lzP1), lx1, std::max(lzP0, lzP1), h0, h1);
-        const float xMid = (lx0 + lx1) * 0.5f;
-        float wx0, wz0, wx1, wz1;
-        b.localToWorld(xMid, lzP0, wx0, wz0);
-        b.localToWorld(xMid, lzP1, wx1, wz1);
-        RampSurface r{};
-        r.minX = bb.minX; r.maxX = bb.maxX; r.minZ = bb.minZ; r.maxZ = bb.maxZ;
-        r.alongX = (b.rot % 2 != 0);
-        r.c0 = r.alongX ? wx0 : wz0;
-        r.c1 = r.alongX ? wx1 : wz1;
-        r.h0 = h0; r.h1 = h1;
-        b.ramps.push_back(r);
-    };
+    // 2) 楼梯几何：双跑 + 北平台 + 南楼层平台（层高 H = FLOOR_H）
+    // 两跑铺满楼梯间两侧内墙之间的净宽并在中线相接：不留“梯段贴墙窄沟”或“两梯段之间深沟”，杜绝从缝里掉下半空卡进台阶。
+    // 踏步/平台盒同一份 Box3 同时进 interiorBoxes（显示）、supportBoxes（站立）、blockers（推挤），杜绝显示与碰撞两张皮。
+    const float innerX0 = CORR_W + PART_T * 0.5f;
+    const float innerX1 = b.lw - PART_T * 0.5f;
+    const float splitX = (innerX0 + innerX1) * 0.5f;
+    const float laneA_x0 = innerX0, laneA_x1 = splitX;
+    const float laneB_x0 = splitX, laneB_x1 = innerX1;
+    const float zBot = STAIR_SD - STAIR_LAND_S; // 6.6m（坡道下端 z）
+    const float zTop = STAIR_LAND_N;           // 1.8m（北平台与 A 跑顶端交界 z）
 
     // 3) 楼板（一楼全板；2..floors 层南侧平台实心 + 走廊/东块实心，楼梯坡道上方留洞；屋顶全板在外墙组）
     const float slabT = 0.24f;
@@ -438,50 +444,55 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
             }
         }
 
-        // 通往下一层的两段楼梯（仅 k = m < floors-1 时存在）
+        // 通往下一层的两段楼梯（仅 m < floors-1 时存在）
         if (m < b.floors - 1) {
             const float midY = fy + FLOOR_H * 0.5f;
-            const float nextY = fy + FLOOR_H;
-            Box3 ml = b.localBoxToWorld(CORR_W, 0.0f, b.lw, STAIR_LAND_N, midY - 0.20f, midY);
+            Box3 ml = b.localBoxToWorld(innerX0, 0.0f, innerX1, STAIR_LAND_N, midY - slabT, midY);
             b.interiorBoxes.push_back(ColoredBox{ml, fCol.r, fCol.g, fCol.b, 1.0f});
             b.supportBoxes.push_back(ml);
+            b.blockers.push_back(ml); // 低平台下沿同时挡人（1.56m 净高钻不进去），平台上的人因高于跨步阈值自动忽略
 
-            addRamp(laneA_x0, laneA_x1, zBot, zTop, fy, midY);   // Flight A：南端低、北端高
-            addRamp(laneB_x0, laneB_x1, zTop, zBot, midY, nextY); // Flight B：北端中平台、南端高
-
-            // 画成 12 级真实台阶（行走用平滑斜坡高度，显示用台阶盒）
+            // 12 级真实踏步：每级为 0.30m 厚的阶梯盒（相邻级重叠 0.15m 不漏缝，底面沿坡抬升不垂到地面），
+            // 同一盒既显示又作支撑与侧壁碰撞。低于跨步高 0.37m 的踏步不挡水平移动，上方踏步不压下层净高。
             constexpr int N_STEPS = 12;
+            const float stepThick = 0.30f;
             for (int s = 0; s < N_STEPS; ++s) {
                 const float t0 = static_cast<float>(s) / N_STEPS;
                 const float t1 = static_cast<float>(s + 1) / N_STEPS;
-                // Flight A：从 zBot 走到 zTop
                 const float za0 = zBot + (zTop - zBot) * t0, za1 = zBot + (zTop - zBot) * t1;
                 const float ah = fy + (FLOOR_H * 0.5f) * t1;
-                Box3 sa = b.localBoxToWorld(laneA_x0, std::min(za0, za1), laneA_x1, std::max(za0, za1), fy, ah);
+                Box3 sa = b.localBoxToWorld(laneA_x0, std::min(za0, za1), laneA_x1, std::max(za0, za1),
+                                            std::max(fy, ah - stepThick), ah);
                 b.interiorBoxes.push_back(ColoredBox{sa, stepCol.r, stepCol.g, stepCol.b, 1.0f});
-                // Flight B：从 zTop 走回 zBot
+                b.supportBoxes.push_back(sa);
+                b.blockers.push_back(sa);
+
                 const float zb0 = zTop + (zBot - zTop) * t0, zb1 = zTop + (zBot - zTop) * t1;
                 const float bh = midY + (FLOOR_H * 0.5f) * t1;
-                Box3 sb = b.localBoxToWorld(laneB_x0, std::min(zb0, zb1), laneB_x1, std::max(zb0, zb1), midY - 0.0f, bh);
-                // 让 Flight B 台阶从半高往下做实体侧裙（从 fy 起画厚度更扎实，不与 A 跑相交因为 lane 不同）
-                sb.minY = fy;
+                Box3 sb = b.localBoxToWorld(laneB_x0, std::min(zb0, zb1), laneB_x1, std::max(zb0, zb1),
+                                            std::max(fy, bh - stepThick), bh);
                 b.interiorBoxes.push_back(ColoredBox{sb, stepCol.r, stepCol.g, stepCol.b, 1.0f});
+                b.supportBoxes.push_back(sb);
+                b.blockers.push_back(sb);
             }
         }
 
         // 家具（按房间独立种子）
         for (size_t ri = 0; ri < rooms.size(); ++ri) {
-            const uint32_t roomSeed = mixHash(spec.seed, static_cast<uint32_t>(m * 977 + ri * 131 + 7));
-            placeFurnitureForRoom(b, rooms[ri], doorPtsLocal[ri], kind, roomSeed, fy);
-            // 每个房间一盏吸顶灯位置 + 灯具盒
+            if (!b.prefabInterior) {
+                const uint32_t roomSeed = mixHash(spec.seed, static_cast<uint32_t>(m * 977 + ri * 131 + 7));
+                placeFurnitureForRoom(b, rooms[ri], doorPtsLocal[ri], kind, roomSeed, fy);
+            }
+            // 每个房间一盏吸顶灯具盒；预制体楼的房间灯光由 JSON 预制体灯具提供（公共点光池只管走廊灯）
             const float cxL = (rooms[ri].x0 + rooms[ri].x1) * 0.5f;
             const float czL = (rooms[ri].z0 + rooms[ri].z1) * 0.5f;
             float lxW, lzW;
             b.localToWorld(cxL, czL, lxW, lzW);
-            b.lampPoints.push_back(Vec3f{lxW, fy + FLOOR_H - 0.30f, lzW});
+            if (!b.prefabInterior) b.lampPoints.push_back(Vec3f{lxW, fy + FLOOR_H - 0.30f, lzW});
             Box3 lampBox = b.localBoxToWorld(cxL - 0.45f, czL - 0.45f, cxL + 0.45f, czL + 0.45f,
                                              fy + FLOOR_H - 0.28f, fy + FLOOR_H - 0.22f);
             b.interiorBoxes.push_back(ColoredBox{lampBox, 1.0f, 0.96f, 0.84f, 1.0f});
+            b.nonSolidDecorBoxes.push_back(lampBox); // 高处吸顶灯盘不参与碰撞，显式登记避免误判“画出来不挡人”
         }
         // 走廊吸顶灯（3~4 盏）
         for (float zL = 3.2f; zL < b.id - 1.0f; zL += 4.8f) {
@@ -491,6 +502,7 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
             Box3 lampBox = b.localBoxToWorld(CORR_W * 0.5f - 0.35f, zL - 0.35f, CORR_W * 0.5f + 0.35f, zL + 0.35f,
                                              fy + FLOOR_H - 0.28f, fy + FLOOR_H - 0.22f);
             b.interiorBoxes.push_back(ColoredBox{lampBox, 1.0f, 0.96f, 0.84f, 1.0f});
+            b.nonSolidDecorBoxes.push_back(lampBox);
         }
     }
 
@@ -613,6 +625,7 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     if (b.facadeStyle != FacadeStyle::Standard) {
         Box3 outer = b.localBoxToWorld(-halfT, -halfT, b.iw + halfT, b.id + halfT, 0.0f, roofY);
         b.footprint = AABB{outer.minX, outer.minZ, outer.maxX, outer.maxZ};
+        assertBuildingStructureValid(b);
         return b;
     }
     const float ptH = 0.72f;
@@ -631,6 +644,7 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     // 6) 外轮廓 AABB（外墙外沿）
     Box3 outer = b.localBoxToWorld(-halfT, -halfT, b.iw + halfT, b.id + halfT, 0.0f, roofY);
     b.footprint = AABB{outer.minX, outer.minZ, outer.maxX, outer.maxZ};
+    assertBuildingStructureValid(b);
     return b;
 }
 

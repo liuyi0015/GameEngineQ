@@ -71,7 +71,8 @@ struct WalkerInput {
     bool jump = false;
 };
 
-// 推进一步步行角色（子步防穿薄墙、台阶高度阻挡、贴坡跟随、跳跃与重力）。
+// 推进一步步行角色（0.10m 子步防穿薄墙、低于跨步高自动上台阶、抬脚/落地后二次推挤防嵌侧壁、跳跃与重力）。
+// supportBoxes 与 blockers 对新楼梯直接共用同一组真实踏步/平台 Box3；ramps 仅作可选附加坡道（当前楼梯不再单独填 ramps）。
 void stepWalker(WalkerState& w, const WalkerInput& input, double dt,
                 const std::vector<Box3>& supportBoxes,
                 const std::vector<RampSurface>& ramps,

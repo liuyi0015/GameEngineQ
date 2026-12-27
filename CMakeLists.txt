@@ -132,7 +132,7 @@ add_subdirectory(plugins/RayTracePlugin)
 add_subdirectory(plugins/LuaPlugin)
 add_subdirectory(plugins/UiPlugin)
 
-add_subdirectory(demo)
+add_subdirectory(games/demo)
 add_subdirectory(games/visualnovel)
 add_subdirectory(games/tetris)
 add_subdirectory(games/cityblock)

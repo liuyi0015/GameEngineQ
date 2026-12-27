@@ -28,6 +28,7 @@ struct MeshBuilder {
                      int segments, const glm::vec4& color, bool capTop = true);
 
     Mesh toMesh() const;
+    Mesh toPackedMesh() const; // 紧凑二进制顶点输出，走 Upload3DPass 零逐顶点分配上传
 };
 
 // 28 字节 ColorVertex3D 累积器（用于 3d_fog / 3d_lambert 等无 UV 管线，如远景雾中天际线）
@@ -37,6 +38,7 @@ struct ColorMeshBuilder {
 
     void addBox(const glm::vec3& center, const glm::vec3& size, const glm::vec4& color);
     Mesh toMesh() const;
+    Mesh toPackedMesh() const; // 紧凑二进制顶点输出，走 Upload3DPass 零逐顶点分配上传
 };
 
 // 工具：把多个静态子部件拼进单个网格

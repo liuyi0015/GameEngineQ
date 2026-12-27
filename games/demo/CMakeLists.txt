@@ -13,10 +13,10 @@ add_executable(${PROJECT_NAME} ${GAMEENGINE_DEMO_SOURCES})
 if(WIN32)
     # 把图标作为 RT_GROUP_ICON 编进 exe：任务栏、Alt+Tab、资源管理器和 SDL 窗口类默认图标都会读取它。
     enable_language(RC)
-    target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app_icon.rc")
+    target_sources(${PROJECT_NAME} PRIVATE "app_icon.rc")
 endif()
 target_include_directories(${PROJECT_NAME} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "src"
 )
 
 # Demo 硬性依赖引擎与动画插件；插件目标未生成时配置阶段直接报错，不做宏降级编译。
@@ -55,4 +55,4 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # 开发期运行与打包都由本游戏自己的 CMakeLists 声明。
 gameengine_dev_runtime(${PROJECT_NAME})
-gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+gameengine_package(${PROJECT_NAME} "assets")

@@ -2,6 +2,7 @@
 // Created by XL0002 on 2026/9/16.
 //
 
+#include <cstring>
 #include "ecs/systems/soft-render-blueprint/Render3DProcess.h"
 
 #include <stdexcept>
@@ -16,6 +17,7 @@
 #include "ecs/util/TransformSceneUtil.h"
 #include "ecs/comps/RenderComponents.h"
 #include "ecs/systems/render-chain/MaterialShaderUtil.h"
+#include "ecs/systems/render-chain/Upload3DPass.h"
 
 namespace {
     const SoftRecipe* find3DRecipe(const Drawable3DFlag* drawable) {
@@ -111,9 +113,33 @@ void Render3DProcess::uploadData(ecs::Scene* scene) {
 
         // 上传顶点（与 GPU 侧一致；软渲染 Mesh3D/顶点容器可自带 normal）
         renderContext->vertOffsets[entity] = gpu->vert_buffers[this->vert_buffer_index]->vertices.size();
-        renderContext->vertCounts[entity] = drawableFlag->mesh.vertices.size();
-        for (const auto& vertice : drawableFlag->mesh.vertices) {
-            gpu->vert_buffers[this->vert_buffer_index]->vertices.push_back(vertice);
+        if (drawableFlag->mesh.hasPackedVertices()) {
+            const auto& pb = drawableFlag->mesh.packedVertices;
+            renderContext->vertCounts[entity] = drawableFlag->mesh.vertexCount();
+            auto* dst = &gpu->vert_buffers[this->vert_buffer_index]->vertices;
+            dst->reserve(dst->size() + renderContext->vertCounts[entity]);
+            if (drawableFlag->mesh.packedStride == 48) {
+                for (size_t i = 0; i < pb.size(); i += 48) {
+                    Vertex3D v{};
+                    std::memcpy(&v, pb.data() + i, sizeof(Vertex3D));
+                    VertexAttrib3D sv{};
+                    sv.pos = v.pos; sv.uv = v.uv; sv.color = v.color; sv.normal = v.normal;
+                    dst->emplace_back(sv);
+                }
+            } else if (drawableFlag->mesh.packedStride == 28) {
+                for (size_t i = 0; i < pb.size(); i += 28) {
+                    ColorVertex3D v{};
+                    std::memcpy(&v, pb.data() + i, sizeof(ColorVertex3D));
+                    dst->emplace_back(v);
+                }
+            } else {
+                throw std::runtime_error("Render3DProcess: packedVertices 步长仅支持 28 或 48 字节");
+            }
+        } else {
+            renderContext->vertCounts[entity] = drawableFlag->mesh.vertices.size();
+            for (const auto& vertice : drawableFlag->mesh.vertices) {
+                gpu->vert_buffers[this->vert_buffer_index]->vertices.push_back(vertice);
+            }
         }
 
         renderContext->indexOffsets[entity] = gpu->index_buffers[this->index_buffer_index]->indices.size();

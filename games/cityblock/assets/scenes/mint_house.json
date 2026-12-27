@@ -1,0 +1,3393 @@
+{
+ "name": "薄荷楼 · 夕坂广场东街 4 号（20 个故事房间）",
+ "buildingCenter": [
+  -24.0,
+  -45.5
+ ],
+ "roomTitles": {
+  "0:0": "晚风杂货铺 · 便利店卖场",
+  "0:1": "房东的收发小站",
+  "0:3": "白昼咖啡馆 · 客座与吧台",
+  "0:2": "后巷老茶馆 · 松风茶室",
+  "0:4": "青葵街角花房",
+  "1:0": "雨夜赶稿 · 漫画家工作室",
+  "1:1": "霓虹与代码 · 独立游戏开发屋",
+  "1:3": "红色安全灯 · 胶片暗房与客厅",
+  "1:2": "地下室声波 · 乐队排练大套间",
+  "1:4": "猫与调色盘 · 插画师阳光客厅",
+  "2:0": "夜班之后 · 护士小周的单人房",
+  "2:1": "还有 42 天 · 考研自习室",
+  "2:2": "刨花与木香 · 老夫妇木工坊",
+  "2:3": "行囊与远方 · 旅行摄影师客厅",
+  "2:4": "香草与微风 · 空中花园厨房",
+  "3:0": "银河基地 · 小朋友的星空房",
+  "3:1": "像素时光 · 复古游戏收藏室",
+  "3:3": "针线与暖色 · 手作拼布坊",
+  "3:4": "小行星 2026-X · 阁楼观星室",
+  "3:2": "薄荷色慢四步 · 顶楼舞厅与琴房"
+ },
+ "instances": [
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_sage_green",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "shelf_convenience",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.1,
+    0.0,
+    -2.44
+   ]
+  },
+  {
+   "prefab": "shelf_convenience",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    1.05,
+    0.0,
+    -2.44
+   ]
+  },
+  {
+   "prefab": "fridge_drinks",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.35,
+    0.0,
+    -1.65
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "counter_cashier",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -0.9,
+    0.0,
+    2.35
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.1,
+    0.95,
+    2.59
+   ],
+   "yaw": 180.0,
+   "interact": {
+    "prompt": "读收银员留下的交接便签",
+    "note": "阿澄姐：晚上十点后来取橘子汽水的那个穿校服的孩子说找零多给了五块，钱压在收银机下面了。对了，四楼星仔的作文本落在这儿，记得提醒他妈妈来拿。—— 晚班小林",
+    "noteTitle": "便利店交接班便签"
+   }
+  },
+  {
+   "prefab": "plant_pink_pot",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    1.9,
+    0.0,
+    2.3
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "poster_cat",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.665,
+    1.25,
+    1.9
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "shoe_rack_entry",
+   "floor": 1,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -2.52,
+    0.0,
+    -1.9
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.1,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "shelf_metal_storage",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.0,
+    -2.465
+   ]
+  },
+  {
+   "prefab": "shoe_rack_entry",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    -2.52
+   ]
+  },
+  {
+   "prefab": "sofa_sage_2",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.25,
+    0.0,
+    -1.45
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "cardboard_boxes_stack",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.45,
+    0.0,
+    1.55
+   ]
+  },
+  {
+   "prefab": "table_desk_oak",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -2.36,
+    0.0,
+    -1.75
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "note_book_open",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -2.05,
+    0.76,
+    -1.65
+   ],
+   "yaw": 90,
+   "interact": {
+    "prompt": "翻开房东的包裹登记簿",
+    "note": "薄荷楼老房东手记：1F 杂货铺的小林总是帮三楼护士小周收快递；2F 画漫画的姑娘上月电费又忘了交；4F 跳交谊舞的老师傅每天傍晚准时弹琴。这栋楼旧是旧了点，可灯一亮，谁都有个家。—— 薄荷奶奶",
+    "noteTitle": "薄荷楼收发登记簿"
+   }
+  },
+  {
+   "prefab": "clock_wall",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    1.7,
+    2.61
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "lamp_pendant",
+   "floor": 1,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    2.35,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    0.35
+   ]
+  },
+  {
+   "prefab": "counter_cafe_bar",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    2.33
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "table_cafe_round",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.1,
+    0.0,
+    -0.55
+   ]
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.1,
+    0.0,
+    0.05
+   ]
+  },
+  {
+   "prefab": "table_cafe_round",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.2,
+    0.0,
+    1.35
+   ]
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.2,
+    0.0,
+    0.85
+   ]
+  },
+  {
+   "prefab": "table_cafe_round",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -1.9,
+    0.0,
+    -1.35
+   ]
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -1.9,
+    0.0,
+    -0.78
+   ]
+  },
+  {
+   "prefab": "bookshelf_oak_b",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.71,
+    0.0,
+    0.8
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.855,
+    1.35,
+    -1.65
+   ],
+   "yaw": 270.0,
+   "interact": {
+    "prompt": "读咖啡馆门后的黑板菜单",
+    "note": "今日手冲：哥伦比亚栀子花（莓果尾韵）。隐藏菜单是后屋茶室爷爷教的陈皮老白茶。楼上的漫画家常点「加浓美式 + 不切蛋糕」，她说切开会吃掉构图灵感。",
+    "noteTitle": "「白昼」咖啡馆手写字板"
+   }
+  },
+  {
+   "prefab": "plant_monstera",
+   "floor": 1,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.1,
+    0.0,
+    1.9
+   ]
+  },
+  {
+   "prefab": "lamp_lantern",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    2.44,
+    0.0
+   ]
+  },
+  {
+   "prefab": "mat_tatami",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.4,
+    0.0,
+    -0.7
+   ]
+  },
+  {
+   "prefab": "tea_set_low_table",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.45,
+    0.0,
+    -0.7
+   ],
+   "yaw": 90
+  },
+  {
+   "prefab": "tea_set_low_table",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.7,
+    0.0,
+    -2.1
+   ]
+  },
+  {
+   "prefab": "go_board_set",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.7,
+    0.44,
+    -2.05
+   ]
+  },
+  {
+   "prefab": "bookshelf_wide_c",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.9,
+    0.0,
+    -4.04
+   ]
+  },
+  {
+   "prefab": "drawer_chest_3",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    0.0,
+    -3.98
+   ]
+  },
+  {
+   "prefab": "painting_abstract",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    1.35,
+    -4.215
+   ]
+  },
+  {
+   "prefab": "sofa_rust_3",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.44,
+    0.0,
+    -1.9
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.73,
+    0.0,
+    -3.2
+   ],
+   "yaw": 270.0,
+   "state": 1
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.915,
+    1.35,
+    -2.4
+   ],
+   "yaw": 90.0,
+   "interact": {
+    "prompt": "读茶室楹联旁的小笺",
+    "note": "这间后屋原本堆杂物，梁伯退休后一砖一瓦盘成了茶室。梁伯说：「外头咖啡馆再时髦，也代替不了慢慢泡开的一壶茶。年轻人推门进来坐坐，不收茶钱。」",
+    "noteTitle": "松风茶室主人笺"
+   }
+  },
+  {
+   "prefab": "plant_bonsai",
+   "floor": 1,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    2.8,
+    0.0,
+    -3.4
+   ]
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_kids_rainbow",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.3,
+    0.0,
+    0.1
+   ],
+   "tint": [
+    0.9,
+    1.0,
+    0.92
+   ]
+  },
+  {
+   "prefab": "flower_stand",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.0,
+    0.0,
+    -2.51
+   ]
+  },
+  {
+   "prefab": "flower_stand",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -0.55,
+    0.0,
+    -2.51
+   ]
+  },
+  {
+   "prefab": "flower_bucket_red",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.0,
+    2.49
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "flower_bucket_sun",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -0.75,
+    0.0,
+    2.49
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "flower_bucket_lav",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -0.3,
+    0.0,
+    2.49
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "table_work_big",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.38,
+    0.0,
+    -1.2
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "plant_monstera",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.45,
+    0.0,
+    -2.25
+   ]
+  },
+  {
+   "prefab": "plant_fiddle",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.45,
+    0.0,
+    0.3
+   ]
+  },
+  {
+   "prefab": "plant_pink_pot",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.55,
+    0.0,
+    1.85
+   ]
+  },
+  {
+   "prefab": "plant_cactus",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    2.5,
+    0.0,
+    -2.15
+   ]
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    2.4,
+    0.0,
+    2.48
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 1,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.78,
+    0.85,
+    -1.2
+   ],
+   "yaw": 270.0,
+   "interact": {
+    "prompt": "读花店包扎台上的手写卡",
+    "note": "「请包一束向日葵，送到 3 楼左手边最里面的房间——给那个总说‘不辛苦’的夜班姑娘。」（下面一行小字：已让跑腿小哥放在她门口，还附了一小包薄荷糖。）",
+    "noteTitle": "花房今日订单卡"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ],
+   "state": 0
+  },
+  {
+   "prefab": "rug_indigo_wave",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "desk_manga_artist",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.05,
+    0.0,
+    -2.26
+   ]
+  },
+  {
+   "prefab": "lamp_desk",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -0.45,
+    0.76,
+    -2.2
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.45,
+    0.77,
+    -2.05
+   ],
+   "interact": {
+    "prompt": "读压在墨水瓶下的编辑催稿条",
+    "note": "「林老师！下周三截稿，第 14 话结尾的分镜您已经鸽了三天了！拜托别再画雨夜的猫了，主角已经在雨里站了四页了（哭）。—— 编辑小杜」\n纸角画了一只撑伞的小猫。",
+    "noteTitle": "连载编辑部催稿便签"
+   }
+  },
+  {
+   "prefab": "chair_arm_walnut",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.05,
+    0.0,
+    -1.25
+   ],
+   "yaw": 180
+  },
+  {
+   "prefab": "easel_oil_painting",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.4,
+    0.0,
+    2.49
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "bookshelf_oak_a",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.51,
+    0.0,
+    1.85
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "floor_books_piles",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -2.49,
+    0.0,
+    1.85
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.0,
+    0.0,
+    2.54
+   ],
+   "yaw": 180.0,
+   "state": 1
+  },
+  {
+   "prefab": "poster_space",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.4,
+    1.35,
+    2.67
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "plant_monstera",
+   "floor": 2,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.15,
+    0.0,
+    -2.2
+   ]
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_indigo_wave",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.1,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "desk_pc_setup",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.9,
+    0.0,
+    -2.35
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.35,
+    0.77,
+    -2.1
+   ],
+   "interact": {
+    "prompt": "读显示器边贴着的像素便签",
+    "note": "如果这个游戏发售后只有 10 个人买，那第 3 个人一定就是我（笑）。—— 阿凯，凌晨 3:12 第 47 次调光影失败留念",
+    "noteTitle": "写给未来自己的便签"
+   }
+  },
+  {
+   "prefab": "chair_wood_sage",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.9,
+    0.0,
+    -1.2
+   ],
+   "yaw": 180
+  },
+  {
+   "prefab": "bookshelf_wide_c",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.5,
+    0.0,
+    1.75
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "folding_cot",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.1,
+    0.0,
+    2.24
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "poster_sunset",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.9,
+    1.45,
+    2.61
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 2,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.54,
+    0.0,
+    -1.85
+   ],
+   "yaw": 270.0,
+   "state": 1
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ],
+   "state": 0
+  },
+  {
+   "prefab": "lamp_darkroom_red",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.8,
+    1.9,
+    -2.35
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "rug_indigo_wave",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.8,
+    0.0,
+    0.3
+   ]
+  },
+  {
+   "prefab": "photo_line_drying",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -2.1,
+    1.35,
+    -2.665
+   ]
+  },
+  {
+   "prefab": "photo_line_drying",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    1.4,
+    1.15,
+    -2.665
+   ]
+  },
+  {
+   "prefab": "table_work_big",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.8,
+    0.0,
+    2.19
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "radio_vintage",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    1.4,
+    0.85,
+    2.05
+   ]
+  },
+  {
+   "prefab": "drawer_chest_white",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.64,
+    0.0,
+    1.55
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "sofa_navy_2",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.44,
+    0.0,
+    -1.35
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "bookshelf_oak_b",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.77,
+    0.0,
+    -1.8
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.2,
+    0.85,
+    2.05
+   ],
+   "interact": {
+    "prompt": "读压在相纸下的暗房便签",
+    "note": "ISO 400，显影 11 分钟，停显 30 秒。最满意的一张是昨晚在钟楼广场拍的：那个总穿薄荷绿裙子的奶奶坐在喷泉边喂鸽子。她想让我教她调焦，我答应了，下周二。",
+    "noteTitle": "第 17 卷胶片显影笔记"
+   }
+  },
+  {
+   "prefab": "plant_cactus",
+   "floor": 2,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.2,
+    0.0,
+    2.1
+   ]
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.8,
+    0.0,
+    -1.2
+   ]
+  },
+  {
+   "prefab": "drum_kit_red",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.1,
+    0.0,
+    -2.3
+   ]
+  },
+  {
+   "prefab": "table_desk_white",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.1,
+    0.0,
+    -3.89
+   ]
+  },
+  {
+   "prefab": "synth_keyboard",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.1,
+    0.75,
+    -3.85
+   ],
+   "state": 0,
+   "interact": {
+    "prompt": "弹一段乐队的demo合成器旋律"
+   }
+  },
+  {
+   "prefab": "guitar_stand_red",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -0.9,
+    0.0,
+    -3.7
+   ]
+  },
+  {
+   "prefab": "speaker_amp",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.7,
+    0.0,
+    -3.7
+   ]
+  },
+  {
+   "prefab": "speaker_amp",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.65,
+    0.0,
+    -3.65
+   ]
+  },
+  {
+   "prefab": "sofa_rust_3",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.44,
+    0.0,
+    -2.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "sofa_sage_2",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.5,
+    0.0,
+    -1.5
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "shelf_metal_storage",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.715,
+    0.0,
+    0.6
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "string_lights_fest",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.915,
+    2.5,
+    -1.6
+   ],
+   "yaw": 90.0,
+   "state": 1
+  },
+  {
+   "prefab": "string_lights_fest",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.9,
+    2.55,
+    -4.205
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "neon_wall_sign",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.9,
+    1.5,
+    4.26
+   ],
+   "yaw": 180.0,
+   "state": 1
+  },
+  {
+   "prefab": "poster_music",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    2.1,
+    1.4,
+    4.265
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "table_cafe_round",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.85,
+    0.0,
+    -0.5
+   ]
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 2,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.85,
+    0.76,
+    -0.5
+   ],
+   "interact": {
+    "prompt": "读谱架上夹着的歌词草稿",
+    "note": "「我们曾在薄荷色的黄昏里，把未说出口的话调成静音。地铁末班车开走以后，整条街都是我们的观众。」\n—— 涂掉又重写的一行：改成‘整条街都在替我们记得’怎么样？",
+    "noteTitle": "未命名新歌 · 第一稿"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_sage_green",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    0.2
+   ]
+  },
+  {
+   "prefab": "sofa_sage_2",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.5,
+    0.0,
+    2.19
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "table_coffee_low",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.35,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "prefab": "cat_sleeping",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -0.15,
+    0.0,
+    1.25
+   ]
+  },
+  {
+   "prefab": "cat_tree",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.57,
+    0.0,
+    -1.75
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "cat_sleeping",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    2.9,
+    0.0,
+    -1.2
+   ],
+   "yaw": 325,
+   "interact": {
+    "prompt": "摸摸趴在猫爬架旁的橘猫"
+   }
+  },
+  {
+   "prefab": "easel_oil_painting",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.68,
+    0.0,
+    1.35
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "bookshelf_oak_b",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    2.1,
+    0.0,
+    -2.52
+   ]
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.2,
+    0.0,
+    -2.54
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "plant_monstera",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.6,
+    0.0,
+    2.0
+   ]
+  },
+  {
+   "prefab": "plant_cactus",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -3.0,
+    0.0,
+    1.4
+   ]
+  },
+  {
+   "prefab": "poster_cat",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.4,
+    1.45,
+    2.605
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 2,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.35,
+    0.47,
+    1.05
+   ],
+   "interact": {
+    "prompt": "读茶几上画着猫爪印的便签",
+    "note": "‘年糕’今天吃了半碗三文鱼粮，打翻了阳台上第三杯水，在画稿角落踩了一朵梅花印——我决定把那幅改名叫《猫星来客》。\nP.S. 猫爬架顶层的吊球松了，记得加固。",
+    "noteTitle": "猫主子饮食记录"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_sage_green",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "bed_single_blue",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.35,
+    0.0,
+    -1.665
+   ]
+  },
+  {
+   "prefab": "nightstand_drawer",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -0.05,
+    0.0,
+    -2.48
+   ]
+  },
+  {
+   "prefab": "lamp_desk",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -0.05,
+    0.57,
+    -2.25
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "drawer_chest_white",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.45,
+    0.0,
+    -1.85
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "wardrobe_white",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.3,
+    0.0,
+    2.39
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "chair_wood_sage",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    1.9,
+    0.0,
+    1.85
+   ],
+   "yaw": 225
+  },
+  {
+   "prefab": "clock_wall",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.67,
+    1.75,
+    0.85
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "poster_sunset",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.665,
+    1.25,
+    1.75
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 3,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -0.05,
+    0.575,
+    -2.22
+   ],
+   "interact": {
+    "prompt": "读压在保温杯旁的字条",
+    "note": "小周：汤在冰箱第二层，回来热三分钟再喝，不许直接吃凉的。你总说夜班不累，可门口放花的小姑娘都说你黑眼圈重了。抽屉里有新换的暖宝宝。—— 妈",
+    "noteTitle": "妈妈塞在保温杯底下的字条"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "table_desk_white",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.1,
+    0.0,
+    -2.35
+   ]
+  },
+  {
+   "prefab": "lamp_desk",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.75,
+    0.75,
+    -2.2
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "floor_books_piles",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.45,
+    0.0,
+    -2.1
+   ]
+  },
+  {
+   "prefab": "bookshelf_oak_b",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    1.55,
+    0.0,
+    -2.52
+   ]
+  },
+  {
+   "prefab": "chair_arm_walnut",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.1,
+    0.0,
+    -1.2
+   ],
+   "yaw": 180
+  },
+  {
+   "prefab": "folding_cot",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.9,
+    0.0,
+    2.24
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.665,
+    1.45,
+    -1.4
+   ],
+   "yaw": 270.0,
+   "interact": {
+    "prompt": "读贴在墙上的倒计时便签",
+    "note": "「距离初试还有 42 天。今天背完了第二轮专业课名词解释，数学真题终于上 110 了。如果撑不住，就去楼下买一杯热豆浆。薄荷楼的灯亮着，你也不是一个人。」",
+    "noteTitle": "第 1093 天 · 倒计时便签"
+   }
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.665,
+    1.7,
+    -0.95
+   ],
+   "yaw": 270.0,
+   "interact": {
+    "prompt": "读另一张小便签",
+    "note": "「每学 50 分钟起来倒水喝，颈椎比多刷十道题重要。—— 贴给自己的」",
+    "noteTitle": "便签 · 休息提醒"
+   }
+  },
+  {
+   "prefab": "drawer_chest_3",
+   "floor": 3,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.05,
+    0.0,
+    1.85
+   ],
+   "yaw": 270
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "mat_tatami",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.6,
+    0.0,
+    -1.2
+   ],
+   "tint": [
+    0.85,
+    0.8,
+    0.72
+   ]
+  },
+  {
+   "prefab": "workbench_wood",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.65,
+    0.0,
+    -1.2
+   ],
+   "yaw": 90
+  },
+  {
+   "prefab": "pegboard_tools",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -1.4,
+    1.0,
+    -4.205
+   ]
+  },
+  {
+   "prefab": "pegboard_tools",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.915,
+    1.0,
+    -1.8
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "shelf_metal_storage",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.6,
+    0.0,
+    -4.005
+   ]
+  },
+  {
+   "prefab": "table_work_big",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    2.1,
+    0.0,
+    -2.5
+   ]
+  },
+  {
+   "prefab": "sewing_machine_table",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.6,
+    0.0,
+    -1.7
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "drawer_chest_3",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.63,
+    0.0,
+    1.6
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "sofa_sage_2",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.3,
+    0.0,
+    3.85
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -0.3,
+    0.0,
+    -1.6
+   ]
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.9,
+    0.0,
+    -0.3
+   ]
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.73,
+    0.0,
+    2.8
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 3,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    1.85,
+    1.4,
+    4.265
+   ],
+   "yaw": 180.0,
+   "interact": {
+    "prompt": "读木工作坊门口挂着的铅笔字条",
+    "note": "「朵朵六岁生日想要一只不会倒的小木马。白蜡木晾了三天，打磨到第四遍，这回连一根毛刺都没有了。—— 爷爷 十月十六夜」旁边摆着一小罐清漆和砂纸。",
+    "noteTitle": "给孙女做木马的字条"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_indigo_wave",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.8,
+    0.0,
+    0.2
+   ]
+  },
+  {
+   "prefab": "wall_world_map",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.4,
+    1.1,
+    2.67
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "luggage_open",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.4,
+    0.0,
+    1.45
+   ]
+  },
+  {
+   "prefab": "telescope_tripod",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.655,
+    0.0,
+    -1.5
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "sofa_navy_2",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.5,
+    0.0,
+    1.65
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "bookshelf_wide_c",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.75,
+    0.0,
+    -1.8
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "table_desk_oak",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.55,
+    0.0,
+    1.7
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "globe_table",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.55,
+    0.75,
+    1.45
+   ]
+  },
+  {
+   "prefab": "plant_fiddle",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.0,
+    0.0,
+    -2.0
+   ]
+  },
+  {
+   "prefab": "poster_sunset",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -2.2,
+    1.35,
+    -2.665
+   ]
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    2.6,
+    0.0,
+    2.54
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_book_open",
+   "floor": 3,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.45,
+    0.76,
+    1.85
+   ],
+   "yaw": 270,
+   "interact": {
+    "prompt": "读书桌上的盖章旅行手账",
+    "note": "「在敦煌的戈壁滩上看日落时，风沙把相机镜头吹得全是细纹，可晚霞红得像着了火。还是想念薄荷楼楼下那碗热汤面——旅行最迷人的地方，原来是回家。」",
+    "noteTitle": "第 41 座城的黄昏"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "fan_ceiling",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    3.12,
+    0.0
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "rug_sage_green",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "table_dining_oak",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.9,
+    0.0,
+    2.2
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "plant_bonsai",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.9,
+    0.76,
+    2.0
+   ]
+  },
+  {
+   "prefab": "chair_wood_oak",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.25,
+    0.0,
+    2.4
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "chair_wood_oak",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.55,
+    0.0,
+    2.4
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "stove_unit",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.3,
+    0.0,
+    -2.38
+   ]
+  },
+  {
+   "prefab": "sink_counter",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.0,
+    -2.39
+   ]
+  },
+  {
+   "prefab": "fridge_double",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.51,
+    0.0,
+    -1.7
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "flower_stand",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.7,
+    0.0,
+    1.6
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "flower_stand",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.4,
+    0.0,
+    2.45
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "plant_monstera",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.4,
+    0.0,
+    -1.5
+   ]
+  },
+  {
+   "prefab": "plant_cactus",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.85,
+    0.0,
+    -0.55
+   ]
+  },
+  {
+   "prefab": "plant_pink_pot",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -0.2,
+    0.0,
+    -2.2
+   ]
+  },
+  {
+   "prefab": "plant_bonsai",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -2.5,
+    0.0,
+    1.7
+   ]
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 3,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.88,
+    -2.59
+   ],
+   "interact": {
+    "prompt": "读香草架上的园艺手账",
+    "note": "「薄荷又爆盆了，剪一把送给一楼咖啡师做冰薄荷拿铁；罗勒是给楼下老爷爷做意面酱留的。浇水时间：早上七点半之前，太阳还温柔的时候。」",
+    "noteTitle": "阳台香草与晚霞手账"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ],
+   "state": 0
+  },
+  {
+   "prefab": "rug_kids_rainbow",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.2,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "tent_kids_star",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.0,
+    -1.94
+   ]
+  },
+  {
+   "prefab": "nightstand_oak",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.25,
+    0.0,
+    -2.48
+   ]
+  },
+  {
+   "prefab": "lamp_starry_night",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    0.25,
+    0.56,
+    -2.3
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "toy_rocket",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.46,
+    0.0,
+    -1.7
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "toy_blocks",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    1.2,
+    0.0,
+    1.65
+   ]
+  },
+  {
+   "prefab": "bed_single_green",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -1.15,
+    0.0,
+    1.665
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "poster_space",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    2.665,
+    1.25,
+    1.6
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 4,
+   "room": 0,
+   "posMode": "room",
+   "pos": [
+    -2.665,
+    1.15,
+    1.9
+   ],
+   "yaw": 90.0,
+   "interact": {
+    "prompt": "读贴在帐篷旁的儿童画",
+    "note": "「zuò tiān wǎn shang，bà ba（出差的宇航员爸爸）sòng de xiǎo huǒ jiàn fā guāng le！wǒ shuì zài zhàng peng lǐ，shù xīng xing shǔ dào 48 kē jiù shuì zháo le。」（昨天晚上的拼音：爸爸送的玩具火箭发光了！）",
+    "noteTitle": "蜡笔画下面的拼音字条"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    0,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "tv_crt_retro",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.6,
+    0.0,
+    -2.38
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "drawer_chest_3",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    1.2,
+    0.0,
+    -2.44
+   ]
+  },
+  {
+   "prefab": "beanbag_coral",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -0.8,
+    0.0,
+    -0.6
+   ]
+  },
+  {
+   "prefab": "bookshelf_wide_c",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    2.5,
+    0.0,
+    1.65
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "shelf_metal_storage",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -2.465,
+    0.0,
+    -1.8
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "neon_wall_sign",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    1.5,
+    2.6
+   ],
+   "yaw": 180.0,
+   "state": 1
+  },
+  {
+   "prefab": "poster_music",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    1.4,
+    1.4,
+    2.605
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 4,
+   "room": 1,
+   "posMode": "room",
+   "pos": [
+    1.2,
+    0.995,
+    -2.05
+   ],
+   "interact": {
+    "prompt": "读卡带收藏册上的留言",
+    "note": "「第 37 号卡带：电池终于换好了，存档还在！十年前我以为游戏里最酷的装备是圣剑，现在觉得最酷的是当年借我这张卡带、还没还给我的同桌。」",
+    "noteTitle": "1998 年的卡带收藏册"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.0,
+    0.2
+   ]
+  },
+  {
+   "prefab": "bed_patchwork",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    1.35,
+    0.0,
+    1.64
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "sewing_machine_table",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -1.8,
+    0.0,
+    -2.41
+   ]
+  },
+  {
+   "prefab": "fabric_roll_rack",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.67,
+    0.0,
+    -1.4
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "fabric_roll_rack",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    3.67,
+    0.0,
+    0.55
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "dress_form_tailor",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.74,
+    0.0,
+    -1.75
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "drawer_chest_white",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    -3.7,
+    0.0,
+    1.75
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "note_wall",
+   "floor": 4,
+   "room": 3,
+   "posMode": "room",
+   "pos": [
+    1.2,
+    1.45,
+    -2.665
+   ],
+   "interact": {
+    "prompt": "读缝纫机旁的手作订单板",
+    "note": "「3F 小周护士的睡裤腰头改松两寸（夜班穿宽松点舒服）；2F 乐队主唱的演出外套补一颗星形扣子；还有楼顶天文小伙订的‘星云同款’抱枕套——紫色渐变布终于找到了！」",
+    "noteTitle": "手作坊本周订单"
+   }
+  },
+  {
+   "prefab": "lamp_ceiling_round",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    3.28,
+    0.0
+   ],
+   "state": 0
+  },
+  {
+   "prefab": "rug_indigo_wave",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.4,
+    0.0,
+    0
+   ]
+  },
+  {
+   "prefab": "telescope_tripod",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.655,
+    0.0,
+    -0.9
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "table_work_big",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.1,
+    0.0,
+    -2.19
+   ]
+  },
+  {
+   "prefab": "globe_table",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    0.6,
+    0.83,
+    -2.05
+   ]
+  },
+  {
+   "prefab": "lamp_desk",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.75,
+    0.83,
+    -2.1
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "heater_electric",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.2,
+    0.0,
+    -2.56
+   ],
+   "state": 1
+  },
+  {
+   "prefab": "beanbag_coral",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    2.2,
+    0.0,
+    0.9
+   ]
+  },
+  {
+   "prefab": "drawer_chest_3",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.63,
+    0.0,
+    1.65
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "bookshelf_oak_a",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -1.6,
+    0.0,
+    2.45
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "floor_books_piles",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    -3.74,
+    0.0,
+    -1.85
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "poster_space",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.2,
+    1.35,
+    2.605
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "lamp_starry_night",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    3.75,
+    0.99,
+    2.1
+   ],
+   "yaw": 270.0,
+   "state": 1
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 4,
+   "room": 4,
+   "posMode": "room",
+   "pos": [
+    1.15,
+    0.85,
+    -1.95
+   ],
+   "interact": {
+    "prompt": "读摊开的天文观测日志",
+    "note": "「12 月 26 日 晴，22:40。在双子座附近确认了一颗之前星图里没有的慢速移动光点，亮度 11.4 等。查了一晚上轨道资料——也许它真的会是发现名单里的新成员。楼下花店老板娘说，发现那天请她喝桂花茶。」",
+    "noteTitle": "观测日志 · 一颗会闪的光点"
+   }
+  },
+  {
+   "prefab": "lamp_pendant",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    2.35,
+    0.0
+   ]
+  },
+  {
+   "prefab": "rug_terracotta",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    0.0,
+    0.0,
+    -0.6
+   ],
+   "tint": [
+    0.85,
+    0.75,
+    0.7
+   ]
+  },
+  {
+   "prefab": "piano_upright",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.2,
+    0.0,
+    -3.92
+   ]
+  },
+  {
+   "prefab": "stool_bar_red",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.2,
+    0.0,
+    -3.4
+   ]
+  },
+  {
+   "prefab": "table_dining_walnut",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.49,
+    0.0,
+    -1.5
+   ],
+   "yaw": 90.0
+  },
+  {
+   "prefab": "turntable_vinyl",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.3,
+    0.76,
+    -1.5
+   ],
+   "yaw": 90,
+   "state": 0
+  },
+  {
+   "prefab": "sofa_navy_2",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.44,
+    0.0,
+    -2.1
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "mirror_wall",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.86,
+    0.65,
+    0.0
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "mirror_wall",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.86,
+    0.65,
+    1.1
+   ],
+   "yaw": 270.0
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.79,
+    0.0,
+    -2.1
+   ],
+   "yaw": 90.0,
+   "state": 1
+  },
+  {
+   "prefab": "lamp_floor",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    3.73,
+    0.0,
+    -2.1
+   ],
+   "yaw": 270.0,
+   "state": 1
+  },
+  {
+   "prefab": "string_lights_fest",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -2.0,
+    2.5,
+    4.265
+   ],
+   "yaw": 180.0,
+   "state": 1
+  },
+  {
+   "prefab": "string_lights_fest",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    2.0,
+    2.5,
+    4.265
+   ],
+   "yaw": 180.0,
+   "state": 1
+  },
+  {
+   "prefab": "plant_fiddle",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    2.9,
+    0.0,
+    3.88
+   ],
+   "yaw": 180.0
+  },
+  {
+   "prefab": "note_desk_paper",
+   "floor": 4,
+   "room": 2,
+   "posMode": "room",
+   "pos": [
+    -3.25,
+    0.77,
+    -1.15
+   ],
+   "interact": {
+    "prompt": "读压在黑胶套下的舞会请柬",
+    "note": "「诚邀林淑琴女士于本周六晚七点，莅临文化宫二楼舞厅，跳一曲慢四步。—— 老周」\n背面有一行很新的钢笔字：『今年的纪念日，我把舞厅搬回了我们的家。淑琴腿脚不好，我们就慢慢地跳。』",
+    "noteTitle": "一张 1987 年的舞会请柬"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    7.1
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 楼梯间",
+    "promptOff": "带上房门（楼梯间）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 便利店卖场",
+    "promptOff": "带上房门（便利店卖场）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 0,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开房门 · 房东的收发小站",
+    "promptOff": "带上房门（房东的收发小站）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 客座与吧台",
+    "promptOff": "带上房门（客座与吧台）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 青葵街角花房",
+    "promptOff": "带上房门（青葵街角花房）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 1,
+   "posMode": "local",
+   "pos": [
+    11.85,
+    0.0,
+    8.8
+   ],
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 松风茶室",
+    "promptOff": "带上房门（松风茶室）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    7.1
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 楼梯间",
+    "promptOff": "带上房门（楼梯间）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 0,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开房门 · 漫画家工作室",
+    "promptOff": "带上房门（漫画家工作室）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 独立游戏开发屋",
+    "promptOff": "带上房门（独立游戏开发屋）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 胶片暗房与客厅",
+    "promptOff": "带上房门（胶片暗房与客厅）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 插画师阳光客厅",
+    "promptOff": "带上房门（插画师阳光客厅）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 2,
+   "posMode": "local",
+   "pos": [
+    11.85,
+    0.0,
+    8.8
+   ],
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 乐队排练大套间",
+    "promptOff": "带上房门（乐队排练大套间）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    7.1
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 楼梯间",
+    "promptOff": "带上房门（楼梯间）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 护士小周的单人房",
+    "promptOff": "带上房门（护士小周的单人房）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 考研自习室",
+    "promptOff": "带上房门（考研自习室）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 旅行摄影师客厅",
+    "promptOff": "带上房门（旅行摄影师客厅）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 0,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开房门 · 空中花园厨房",
+    "promptOff": "带上房门（空中花园厨房）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 3,
+   "posMode": "local",
+   "pos": [
+    11.85,
+    0.0,
+    8.8
+   ],
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 老夫妇木工坊",
+    "promptOff": "带上房门（老夫妇木工坊）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    7.1
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 楼梯间",
+    "promptOff": "带上房门（楼梯间）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 小朋友的星空房",
+    "promptOff": "带上房门（小朋友的星空房）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    2.8,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 复古游戏收藏室",
+    "promptOff": "带上房门（复古游戏收藏室）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    11.0
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 手作拼布坊",
+    "promptOff": "带上房门（手作拼布坊）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    8.4,
+    0.0,
+    16.6
+   ],
+   "yaw": 270,
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 阁楼观星室",
+    "promptOff": "带上房门（阁楼观星室）"
+   }
+  },
+  {
+   "prefab": "door_interior",
+   "floor": 4,
+   "posMode": "local",
+   "pos": [
+    11.85,
+    0.0,
+    8.8
+   ],
+   "state": 1,
+   "angleOn": 85,
+   "interact": {
+    "prompt": "推开看看 · 顶楼舞厅与琴房",
+    "promptOff": "带上房门（顶楼舞厅与琴房）"
+   }
+  }
+ ]
+}

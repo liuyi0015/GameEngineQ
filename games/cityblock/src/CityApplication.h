@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -16,6 +17,7 @@
 #include "CityRules.h"
 #include "CityWorldGen.h"
 #include "TownPlan.h"
+#include "Prefab.h"
 #include "WalkPhysics.h"
 #include "ecs/Entity.h"
 #include "ecs/Scene.h"
@@ -24,6 +26,7 @@
 class SdlGpuRenderSystem;
 class TextLabelSystem;
 class Physics3DSystem;
+class PrefabRuntime;
 
 // 夕坂 · 手工固定大城区（约 470m×470m 边界 + 每栋楼可进入多房间/可爬楼梯 + 下车第一人称步行 + 实时调试面板）：
 // - 所有本类创建的 SDL_Surface 登记在 ownedSurfaces_，由本类析构手动释放（哪个文件创建哪个文件释放）。
@@ -31,7 +34,7 @@ class Physics3DSystem;
 // - 成员声明顺序保证：ownedSystems_ 在前、scene_ 在后，scene_ 析构调 end() 时 System 仍存活。
 class CityApplication : public Application {
 public:
-    CityApplication() = default;
+    CityApplication();
     ~CityApplication() override;
 
     void init() override;
@@ -44,9 +47,10 @@ public:
 
 private:
     struct LoadedBuilding {
-        city::BuildingInstance data;
+        const city::BuildingInstance* data = nullptr; // 指向 townPlan_.sectors 内实例，不拷贝整楼数据
         Entity interiorEntity = 0;
         bool interiorEnabled = false;
+        const std::vector<city::PlacedPrefab>* prefabs = nullptr; // 非空则随室内激活生成预制体实体
     };
 
     struct LoadedChunk {
@@ -66,7 +70,7 @@ private:
     Physics3DSystem* physics_ = nullptr;
 
     std::vector<SDL_Surface*> ownedSurfaces_;
-    Material roadMat_, walkMat_, trimMat_, unlitMat_, interiorMat_;
+    Material roadMat_, walkMat_, trimMat_, unlitMat_, interiorMat_, interiorPropMat_;
 
     city::CarState car_;
     city::WalkerState walker_;
@@ -98,6 +102,23 @@ private:
     Entity titleLabel_ = 0, moneyLabel_ = 0, taskLabel_ = 0, distLabel_ = 0, locLabel_ = 0;
     Entity speedLabel_ = 0, hintLabel_ = 0, toastLabel_ = 0, helpLabel_ = 0;
 
+    // 预制体库、运行时与交互 HUD（声明在 scene_ 之后：析构时先于 scene_ 释放，确保 destroyEntity 时 Scene 仍存活）
+    city::PrefabLibrary prefabLib_;
+    std::unique_ptr<PrefabRuntime> prefabRuntime_;
+    std::map<uint64_t, std::vector<city::PlacedPrefab>> showcasePlacedByUid_;
+    uint64_t showcaseBuildingUid_ = 0;
+    std::map<std::string, std::string> showcaseRoomTitles_; // "floorIdx:roomIdx" -> 故事房名
+    std::string curRoomStoryTitle_;
+    std::set<std::string> visitedRooms_;
+    glm::vec2 showcaseFrontDoor_{0.0f};
+    glm::vec2 showcaseInward_{0.0f, -1.0f};   // 正门指向楼内走廊的水平单位向量
+    glm::vec2 showcaseCenterXZ_{0.0f};      // 薄荷楼中心世界坐标（小地图标记用）
+    std::vector<city::Box3> walkMergedBlockers_;
+
+    Entity interactPanel_ = 0, interactLabel_ = 0;
+    Entity notePanel_ = 0, noteTitleLabel_ = 0, noteBodyLabel_ = 0, noteHintLabel_ = 0;
+    bool noteOpen_ = false;
+    std::string noteOpenTitle_, noteOpenText_;
     Entity minimapFrame_ = 0, minimapBg_ = 0;
     std::vector<Entity> minimapPool_;
 
@@ -142,7 +163,7 @@ private:
 
     Material makeFogLitMaterial(SDL_Surface* surface);
     Material makeUnlitMaterial(SDL_Surface* surface = nullptr);
-    Entity addStaticMesh(const Mesh& mesh, const Material& mat, const glm::vec3& pos = {0.0f, 0.0f, 0.0f});
+    Entity addStaticMesh(Mesh mesh, const Material& mat, const glm::vec3& pos = {0.0f, 0.0f, 0.0f});
     Entity addHudRect(float leftPx, float topPx, float w, float h, SDL_Color color, int zOrder);
     Entity addHudLabel(const std::string& text, float centerPxX, float centerPxY, int fontSize, SDL_Color color, int zOrder);
     void setLabelText(Entity e, const std::string& text);
@@ -173,6 +194,10 @@ private:
     void resetCarToRoad();
     void updateCarPropsImpulse(double dt);
     void stepWalk(double dt);
+    void teleportToShowcaseDoor();
+    void tryInteract();
+    void closeNote();
+    void updateInteractAndRoomStoryHud();
 
     void updateCamera(double dt);
     void updateSky(const glm::vec3& camPos);

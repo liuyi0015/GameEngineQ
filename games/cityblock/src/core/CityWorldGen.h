@@ -57,6 +57,12 @@ struct BuildingSpec {
     float wallR = 0.8f, wallG = 0.76f, wallB = 0.68f;
     float accentR = 0.8f, accentG = 0.3f, accentB = 0.2f;
     FacadeStyle facadeStyle = FacadeStyle::Standard;
+    bool prefabInterior = false;    // true：关闭程序化随机家具与随机环门、房间顶灯不挂公共点光池（改由 JSON 预制体场景精细搭建）
+};
+
+struct DoorLocal {
+    float x = 0.0f, z = 0.0f;       // 门洞中心（规范局部 x,z）
+    bool alongX = false;            // true：墙沿局部 X 延伸（门洞开在水平墙上）；false：墙沿局部 Z 延伸
 };
 
 struct FloorRoomLocal {
@@ -78,12 +84,17 @@ struct BuildingInstance {
     AABB footprint{};                       // 外墙外沿 AABB（车辆碰撞、小地图、室内激活距离用）
     std::vector<ColoredBox> exteriorBoxes;  // 外墙/窗玻璃/窗台/雨棚/招牌/屋顶女儿墙（并入区块静态外观网格）
     std::vector<ColoredBox> interiorBoxes;  // 室内楼板/台阶/隔墙/家具/灯具盒（独立室内网格实体，近距 Enabled）
-    std::vector<Box3> blockers;             // 墙（含门楣）与家具 AABB（步行水平碰撞）
-    std::vector<Box3> supportBoxes;         // 楼板/平台/家具盒（行走支撑高度取 maxY）
-    std::vector<RampSurface> ramps;         // 双跑楼梯斜坡面
-    std::vector<Vec3f> lampPoints;          // 各房间与走廊天花灯位置（供动态点光源池分配）
+    std::vector<Box3> blockers;             // 墙（含门楣）、家具、台阶、楼梯平台的水平碰撞盒（与 interiorBoxes 同源）
+    std::vector<Box3> supportBoxes;         // 楼板/平台/台阶/家具盒（行走支撑高度取 maxY）
+    std::vector<RampSurface> ramps;         // 可选斜坡面（新楼梯直接用真实台阶盒，不再依赖额外斜坡近似，通常为空）
+    std::vector<Box3> nonSolidDecorBoxes;   // 显式声明不参与碰撞的装饰盒（如天花吸顶灯盘），供搭建校验器豁免
+    std::vector<Vec3f> lampPoints;          // 走廊（及非预制体楼房间）天花灯位置（供动态点光源池分配）
     std::vector<Vec3f> exteriorDoorPoints;  // 各室外门洞中心落点（供测试/下车点参考）
     std::vector<FloorRoomLocal> roomsLocal; // 规范局部房间列表（不含走廊与楼梯间）
+    bool prefabInterior = false;            // 是否使用 JSON 预制体室内场景
+    std::vector<DoorLocal> interiorDoorsLocal;          // 全部内门门洞中心与朝向（各层共用），供门洞净空校验
+    std::vector<std::vector<Vec2>> roomDoorPtsLocal;     // 各房间门口内侧落点（规范局部，各层共用），供通道校验
+    std::vector<ColoredBox> furnitureBoxes; // 预制体家具实心盒（由 ECS 预制体实体渲染，不并入 interiorBoxes；供测试与校验用）
 
     void localToWorld(float lx, float lz, float& wx, float& wz) const;
     void worldToLocal(float wx, float wz, float& lx, float& lz) const;

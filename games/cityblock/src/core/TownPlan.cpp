@@ -1,5 +1,7 @@
 #include "TownPlan.h"
 
+#include <algorithm>
+
 #include <cmath>
 #include <initializer_list>
 
@@ -39,6 +41,7 @@ namespace {
         FacadeStyle st;
         BuildingKind gk, uk;
         Palette wall, accent;
+        bool prefabInterior = false;
     };
 
     struct Builder {
@@ -47,7 +50,7 @@ namespace {
 
         void lot(float bcx, float bcz, SlotSide side, float alongOffset, float iw, float id,
                  int floors, FacadeStyle style, BuildingKind gk, BuildingKind uk,
-                 Palette wall, Palette accent, uint32_t seed) {
+                 Palette wall, Palette accent, uint32_t seed, bool prefabInterior = false) {
             BuildingSpec s{};
             float x = bcx, z = bcz;
             int rot = 0;
@@ -63,12 +66,13 @@ namespace {
             s.wallR = wall.r; s.wallG = wall.g; s.wallB = wall.b;
             s.accentR = accent.r; s.accentG = accent.g; s.accentB = accent.b;
             s.facadeStyle = style; s.seed = seed; s.uid = 900000 + (nextSeed++ * 37u);
+            s.prefabInterior = prefabInterior;
             plan.buildings.push_back(generateBuilding(s));
         }
 
         void rowSide(float bcx, float bcz, SlotSide side, std::initializer_list<LotSpec> lots) {
             for (const auto& r : lots) {
-                lot(bcx, bcz, side, r.u, r.iw, r.id, r.floors, r.st, r.gk, r.uk, r.wall, r.accent, nextSeed++);
+                lot(bcx, bcz, side, r.u, r.iw, r.id, r.floors, r.st, r.gk, r.uk, r.wall, r.accent, nextSeed++, r.prefabInterior);
             }
         }
 
@@ -311,7 +315,7 @@ CuratedTownPlan generateCuratedTown() {
         B.rowSide(cx, cz, Side::West, {{-10.5f, 17, 20, 3, FS::TownhouseGable, BK::Shop, BK::Apartment, kSage, redSign},
                                        {10.5f, 16.5f, 19.5f, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kDustyRose, pinkSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17.5f, 20, 5, FS::BalconyApartment, BK::Cafe, BK::Apartment, kIvory, tealSign},
-                                       {10.5f, 16.5f, 20, 4, FS::ShopArcade, BK::Shop, BK::Apartment, kMint, woodSign}});
+                                       {10.5f, 16.5f, 20, 4, FS::ShopArcade, BK::Shop, BK::Apartment, kMint, woodSign, true}});
         B.streetTreesAroundBlock(cx, cz, 11);
     }
 
@@ -592,6 +596,18 @@ CuratedTownPlan generateCuratedTown() {
         while (sx < 4 && mx > bounds[sx + 1]) ++sx;
         while (sz < 4 && mz > bounds[sz + 1]) ++sz;
         B.plan.sectors[sx * 5 + sz].buildings.push_back(b);
+    }
+    // 薄荷楼正门（(-14,-38.65)，朝 +X 面向街道）前方清出一块门前小广场，避免行道树冠挡住门脸与「薄荷楼」牌匾
+    {
+        auto inMintForecourt = [](float x, float z) {
+            return x > -15.5f && x < -0.5f && std::fabs(z - (-38.65f)) < 4.8f;
+        };
+        B.plan.trees.erase(std::remove_if(B.plan.trees.begin(), B.plan.trees.end(),
+                                          [&](const TreeDef& t) { return inMintForecourt(t.x, t.z); }),
+                           B.plan.trees.end());
+        B.plan.props.erase(std::remove_if(B.plan.props.begin(), B.plan.props.end(),
+                                          [&](const PropSpawn& p) { return inMintForecourt(p.x, p.z); }),
+                           B.plan.props.end());
     }
     for (const auto& p : B.plan.props) {
         int sx = 0, sz = 0;

@@ -10,7 +10,10 @@ add_executable(${PROJECT_NAME}
         src/core/CityRules.cpp
         src/core/WalkPhysics.cpp
         src/core/CityWorldGen.cpp
+        src/core/InteriorAudit.cpp
         src/core/TownPlan.cpp
+        src/core/Prefab.cpp
+        src/world/PrefabRuntime.cpp
         src/world/MeshBuilder.cpp
         src/world/ChunkMeshBuilder.cpp
         src/world/TownExterior.cpp
@@ -49,14 +52,20 @@ if(BUILD_TESTING)
             src/core/CityRules.cpp
             src/core/WalkPhysics.cpp
             src/core/CityWorldGen.cpp
+            src/core/InteriorAudit.cpp
             src/core/TownPlan.cpp
+            src/core/Prefab.cpp
+            "${CMAKE_SOURCE_DIR}/engine/src/core/Json.cpp"
             "${CMAKE_SOURCE_DIR}/engine/tests/TestFramework.cpp"
             "${CMAKE_SOURCE_DIR}/engine/tests/TestMain.cpp"
     )
     target_include_directories(CityBlockCoreTests PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
+            "${CMAKE_SOURCE_DIR}/engine/src"
             "${CMAKE_SOURCE_DIR}/engine/tests"
     )
+    target_compile_definitions(CityBlockCoreTests PRIVATE
+            CITYBLOCK_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
     if(MSVC)
         target_compile_options(CityBlockCoreTests PRIVATE /utf-8)
     endif()

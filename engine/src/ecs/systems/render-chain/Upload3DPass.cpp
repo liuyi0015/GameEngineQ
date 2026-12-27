@@ -95,6 +95,22 @@ static SDL_GPUBuffer* uploadTypedVertices(SDL_GPUDevice* device,
     return buffer;
 }
 
+static SDL_GPUBuffer* uploadPackedVertexData(SDL_GPUDevice* device,
+                                                const std::vector<uint8_t>& packedBytes, uint32_t stride,
+                                                size_t& outCount, Uint32& outStride) {
+    if (stride != sizeof(ColorVertex3D) && stride != sizeof(Vertex3D)) {
+        throw std::runtime_error("Upload3DPass: packedVertices 步长非法（仅支持 ColorVertex3D 28B 或 Vertex3D 48B）");
+    }
+    if (packedBytes.size() % stride != 0) {
+        throw std::runtime_error("Upload3DPass: packedVertices 字节数不是步长的整数倍");
+    }
+    outCount = packedBytes.size() / stride;
+    outStride = stride;
+    SDL_GPUBuffer* buffer = createBufferWithBytes(device, SDL_GPU_BUFFERUSAGE_VERTEX, packedBytes.size());
+    uploadToBuffer(device, buffer, 0, packedBytes.data(), packedBytes.size());
+    return buffer;
+}
+
 static SDL_GPUBuffer* uploadVertexData(SDL_GPUDevice* device,
                                        const std::vector<std::any>& vertices,
                                        size_t& outCount, Uint32& outStride) {
@@ -152,15 +168,22 @@ void Upload3DPass::uploadData(ecs::Scene *scene,std::unordered_map<Entity, Drawa
         auto* drawableFlag = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
         if (drawableFlag == nullptr) continue;
 
-        const size_t newVertexCount = drawableFlag->mesh.vertices.size();
+        const Mesh& mesh = drawableFlag->mesh;
+        const size_t newVertexCount = mesh.vertexCount();
         const auto existing = drawableMeshes.find(entity);
-        if (existing != drawableMeshes.end() && existing->second.vertexCount == newVertexCount) {
+        if (existing != drawableMeshes.end() && existing->second.vertexCount == newVertexCount &&
+            (existing->second.vertexStride == mesh.packedStride || !mesh.hasPackedVertices())) {
             continue; // 网格未变，复用已有 GPU 缓冲
         }
 
         DrawableGPUMesh gpuMesh{};
-        gpuMesh.vertexBuffer = uploadVertexData(device, drawableFlag->mesh.vertices,
-                                                gpuMesh.vertexCount, gpuMesh.vertexStride);
+        if (mesh.hasPackedVertices()) {
+            gpuMesh.vertexBuffer = uploadPackedVertexData(device, mesh.packedVertices, mesh.packedStride,
+                                                          gpuMesh.vertexCount, gpuMesh.vertexStride);
+        } else {
+            gpuMesh.vertexBuffer = uploadVertexData(device, mesh.vertices,
+                                                    gpuMesh.vertexCount, gpuMesh.vertexStride);
+        }
         gpuMesh.vertexOffset = 0;
         gpuMesh.indexBuffer = uploadIndexToNewBuffer(device, drawableFlag->mesh.indices);
         gpuMesh.indexCount = drawableFlag->mesh.indices.size() * 3;

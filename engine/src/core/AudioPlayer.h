@@ -20,6 +20,7 @@ private:
     static constexpr int SFX_POOL_SIZE = 16;
 
     MIX_Mixer* mixer = nullptr;
+    bool mixInitDone = false;
     // 旧接口兼容轨
     MIX_Track* legacyTrack = nullptr;
     // BGM 独立轨
@@ -43,6 +44,8 @@ public:
 
     static AudioPlayer& getInstance();
     static void init();
+    // 显式释放轨道/音频缓存/mixer 并配对 MIX_Quit（幂等）。必须在 SDL_Quit() 之前由宿主调用，避免静态单例拖到 SDL_Quit 后析构访问已销毁的 SDL 锁。
+    static void shutdown();
     static void loadAndPlay(const char* file);
 
     // BGM：loops = -1 无限循环（默认），0 播放一次；gain ∈ [0,1]

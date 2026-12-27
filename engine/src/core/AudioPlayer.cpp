@@ -12,23 +12,33 @@ AudioPlayer& AudioPlayer::getInstance() {
 }
 
 AudioPlayer::~AudioPlayer() {
+    shutdown(); // 幂等兜底：若宿主已在 SDL_Quit 前调用过 shutdown()，这里空转返回
+}
+
+void AudioPlayer::shutdown() {
+    auto& self = getInstance();
     // 先销毁所有轨道再销毁其引用的 MIX_Audio，最后释放 mixer，保证无悬空输入引用。
     auto safeDestroyTrack = [](MIX_Track* t) {
         if (t != nullptr) MIX_DestroyTrack(t);
     };
-    safeDestroyTrack(legacyTrack);
-    safeDestroyTrack(bgmTrack);
-    legacyTrack = nullptr;
-    bgmTrack = nullptr;
-    for (MIX_Track* t : sfxTracks) safeDestroyTrack(t);
-    sfxTracks.clear();
-    if (mixer != nullptr) {
-        for (auto& [path, audio] : audioCache) {
-            if (audio != nullptr) MIX_DestroyAudio(audio);
-        }
-        audioCache.clear();
-        MIX_DestroyMixer(mixer);
-        mixer = nullptr;
+    safeDestroyTrack(self.legacyTrack);
+    safeDestroyTrack(self.bgmTrack);
+    self.legacyTrack = nullptr;
+    self.bgmTrack = nullptr;
+    for (MIX_Track* t : self.sfxTracks) safeDestroyTrack(t);
+    self.sfxTracks.clear();
+    self.sfxCursor = 0;
+    for (auto& [path, audio] : self.audioCache) {
+        if (audio != nullptr) MIX_DestroyAudio(audio);
+    }
+    self.audioCache.clear();
+    if (self.mixer != nullptr) {
+        MIX_DestroyMixer(self.mixer);
+        self.mixer = nullptr;
+    }
+    if (self.mixInitDone) {
+        MIX_Quit();
+        self.mixInitDone = false;
     }
 }
 
@@ -42,7 +52,9 @@ void AudioPlayer::init() {
         return; // 幂等：重复初始化不重建 mixer
     }
     // 不要设置 SDL_HINT_MAIN_CALLBACK_RATE：它会限制 SDL_AppIterate 的调用频率（如设为 "5" 会让整个游戏主循环只有 5 FPS）。
-    if (!MIX_Init()) {
+    if (MIX_Init()) {
+        self.mixInitDone = true;
+    } else {
         SDL_Log("Couldn't initialize SDL_mixer: %s", SDL_GetError());
     }
 

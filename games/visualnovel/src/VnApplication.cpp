@@ -1,5 +1,7 @@
 #include "VnApplication.h"
 
+#include "core/AudioPlayer.h"
+
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -16,7 +18,9 @@
 
 VnApplication::VnApplication() = default;
 
-VnApplication::~VnApplication() = default;
+VnApplication::~VnApplication() {
+    AudioPlayer::shutdown();
+}
 
 void VnApplication::init() {
     SDL_Window* window = nullptr;
