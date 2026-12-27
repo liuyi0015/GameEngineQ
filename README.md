@@ -94,10 +94,11 @@ ctest --test-dir <构建目录> -R CityBlock.core --output-on-failure
 cmake --build <构建目录> --target CityBlockGame_Package
 ```
 
-运行时工作目录设为构建根目录（exe 与 `assets/` 已同级）。依赖根 `CMakeLists.txt` 登记 `plugins/Physics3DPlugin`、`plugins/ModelPlugin` 与 `games/cityblock`（不需要 Lua/Ui 等插件）。操控：
+运行时工作目录设为构建根目录（exe 与 `assets/` 已同级）。依赖根 `CMakeLists.txt` 登记 `plugins/Physics3DPlugin`、`plugins/ModelPlugin`、`plugins/DevToolPlugin` 与 `games/cityblock`（不需要 Lua/Ui 等插件）。操控：
 - 驾驶：`W/↑` 油门、`S/↓` 刹车倒车、`A D/←→` 转向、`Space` 手刹、`V` 循环切换追尾/车头/高位俯瞰/全城鸟瞰视角、鼠标滚轮调追尾距离、`F` 下车（车速过快会先提示刹停）、`R` 复位到最近马路。
 - 步行：`WASD` 移动、`←→` 转向（或**鼠标左键点画面**锁定鼠标视角，`Esc` 只释放鼠标不退出；下车默认不锁鼠标）、`Shift` 奔跑、`Space` 跳跃、`F` 上车（靠近车 4.8m 内）、`T` 传送回自己车旁、`E` 与门/家具/信件交互、`B` 直达薄荷楼正门。
 - 角色预览与通用：`G` 开关角色近景环绕相机（`←→` 环绕、`↑↓` 远近）、`C` 下车并站到主角色身旁、`H` 开关说明卡、`Esc`（未锁鼠标时）干净退出。
+- 手搓调场景辅助（`DevToolPlugin`）：**`F5`** 热重读 `assets/prefabs/*.json` 与 `assets/scenes/mint_house.json` 并立即重摆（先在干净基底跑静态审计，JSON 写错会弹错误提示且保留原场景不崩，修好后按 F5 即可恢复；不用重编译、不用重进游戏）。**`F8`** 打点反馈：在当前进程工作目录 `feedback/` 下保存 `feedback_NNNN.png` 窗口截图，并向 `feedback.txt`（可直接复制发人的一行摘要）与 `feedback.jsonl`（含精确坐标、朝向、当前房间/提示、半径 8m 内最近 8 个 `prefab:` 实例 ID 和距离）追加一条记录，编号跨启动续号。给 AI 报 bug 只要按 F8 后说一句“第 N 个点哪里不对”即可。
 - 调试信息：右上角实时调试面板显示 FPS/帧耗时、场景存活实体总数、启用的 3D 网格数与 2D 精灵数、启用三角形数估算与楼栋数（`F3` 开关面板）；控制台启动即打印一次 `[CityBlock]` 统计并每秒打印一次（已 `fflush`），按 `P` 立即打印一次完整统计。自动化测试可设环境变量 `CITY_TELEMETRY=<csv路径>` 让游戏按约 0.12s 输出玩家位置/朝向/所在楼层。
 
 **薄荷楼（预制体 + JSON 场景精细样板间）**：

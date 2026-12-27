@@ -115,15 +115,13 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     double deltaTime = static_cast<double>(now - lastTick) / 1000.0;
     lastTick = now;
 
-    constexpr double MAX_FRAME_TIME = 0.25;
-    if (deltaTime > MAX_FRAME_TIME) deltaTime = MAX_FRAME_TIME;
+    if (deltaTime > config.MAX_FRAME_TIME) deltaTime = config.MAX_FRAME_TIME;
     if (deltaTime < 0.0) deltaTime = 0.0;
 
     frameTimeAccumulator += deltaTime;
     if (config.UPDATE_INTERVAL > 0.0) {
-        constexpr int MAX_FIXED_STEPS = 8;
         int steps = 0;
-        while (frameTimeAccumulator >= config.UPDATE_INTERVAL && steps < MAX_FIXED_STEPS) {
+        while (frameTimeAccumulator >= config.UPDATE_INTERVAL && steps < config.MAX_FIXED_STEPS) {
             app->fixed_update(config.UPDATE_INTERVAL);
             frameTimeAccumulator -= config.UPDATE_INTERVAL;
             ++steps;

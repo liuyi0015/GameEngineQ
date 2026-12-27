@@ -6,18 +6,19 @@
 #define GAMEENGINE_AUDIOPLAYER_H
 
 #include <string>
+#include "../Config.h"
 #include <unordered_map>
 #include <vector>
 
 #include "SDL3_mixer/SDL_mixer.h"
 
 // 轻量多轨音频播放器（单例）：
-// - 1 条独立 BGM 轨（支持循环与增益调节）+ 16 条音效池轨（多音效同时播放互不抢占）。
+// - 1 条独立 BGM 轨（支持循环与增益调节）+ kSfxPoolSize 条音效池轨（默认 16，改 engine/src/Config.h；多音效同时播放互不抢占）。
 // - 保留旧接口 init / loadAndPlay 兼容：loadAndPlay 仍播放到兼容轨（重复调用会覆盖上一次 loadAndPlay）。
 // - 无音频设备 / 未初始化时安全降级为打印日志并返回失败，不崩溃。
 class AudioPlayer {
 private:
-    static constexpr int SFX_POOL_SIZE = 16;
+    static constexpr int SFX_POOL_SIZE = static_cast<int>(engine::config::kSfxPoolSize);
 
     MIX_Mixer* mixer = nullptr;
     bool mixInitDone = false;

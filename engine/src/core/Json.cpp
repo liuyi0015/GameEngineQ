@@ -1,4 +1,5 @@
 #include "Json.h"
+#include "../Config.h"
 
 #include <cmath>
 #include <cstdio>
@@ -195,7 +196,7 @@ namespace {
         }
 
         bool parseValue(gamejson::Value& out, int depth) {
-            if (depth > 256) return fail("max depth exceeded");
+            if (depth > engine::config::kJsonMaxDepth) return fail("max depth exceeded");
             skipWs();
             if (pos >= text.size()) return fail("unexpected eof");
             const char c = text[pos];

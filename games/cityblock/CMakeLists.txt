@@ -39,7 +39,10 @@ endif()
 if(NOT TARGET ModelPlugin)
     message(FATAL_ERROR "CityBlockGame 需要 ModelPlugin 加载角色模型，请在根 CMakeLists.txt 保留 add_subdirectory(plugins/ModelPlugin)")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ Physics3DPlugin ModelPlugin)
+if(NOT TARGET DevToolPlugin)
+    message(FATAL_ERROR "CityBlockGame 需要 DevToolPlugin 提供 F5 热重载与 F8 反馈打点，请在根 CMakeLists.txt 保留 add_subdirectory(plugins/DevToolPlugin)")
+endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ Physics3DPlugin ModelPlugin DevToolPlugin)
 
 # 开发期 exe 输出到构建根目录并同步 DLL/着色器/字体；打包目标由引擎根 CMake 提供。
 gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")

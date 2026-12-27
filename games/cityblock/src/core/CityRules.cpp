@@ -1,3 +1,4 @@
+#include "../Config.h"
 #include "CityRules.h"
 
 #include <algorithm>
@@ -33,8 +34,8 @@ void stepCar(CarState& car, float throttle, float steer, bool handbrake, double 
     throttle = std::clamp(throttle, -1.0f, 1.0f);
     steer = std::clamp(steer, -1.0f, 1.0f);
 
-    constexpr float maxForward = 34.0f; // m/s（约 122 km/h）
-    constexpr float maxReverse = 11.0f;
+    constexpr float maxForward = citycfg::CAR_MAX_FORWARD_SPEED;
+    constexpr float maxReverse = citycfg::CAR_MAX_REVERSE_SPEED;
 
     if (throttle > 0.01f) {
         // 倒车中按油门先刹车再前进

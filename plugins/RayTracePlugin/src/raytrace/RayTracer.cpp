@@ -1,3 +1,4 @@
+#include "../Config.h"
 #include "RayTracer.h"
 
 #include <algorithm>
@@ -140,7 +141,7 @@ int RayBvh::buildNode(int start, int count) {
     nodes[nodeIndex].bmin = bmin - glm::vec3(1e-5f);
     nodes[nodeIndex].bmax = bmax + glm::vec3(1e-5f);
 
-    if (count <= 4) {
+    if (count <= raytrace::config::kBvhLeafTriangles) {
         nodes[nodeIndex].start = start;
         nodes[nodeIndex].count = count;
         return nodeIndex;
@@ -171,7 +172,7 @@ int RayBvh::buildNode(int start, int count) {
 bool RayBvh::intersectClosest(const glm::vec3& origin, const glm::vec3& dir,
                               float tMin, float& ioTMax, RayHit& outHit) const {
     if (nodes.empty()) return false;
-    int stack[64];
+    int stack[raytrace::config::kBvhTraversalStackSize];
     int sp = 0;
     stack[sp++] = 0;
     bool found = false;
@@ -202,7 +203,7 @@ bool RayBvh::intersectClosest(const glm::vec3& origin, const glm::vec3& dir,
 
 bool RayBvh::occluded(const glm::vec3& origin, const glm::vec3& dir, float tMin, float maxDist) const {
     if (nodes.empty()) return false;
-    int stack[64];
+    int stack[raytrace::config::kBvhTraversalStackSize];
     int sp = 0;
     stack[sp++] = 0;
     while (sp > 0) {

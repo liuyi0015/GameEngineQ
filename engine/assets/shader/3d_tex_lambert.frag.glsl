@@ -1,4 +1,8 @@
 #version 450
+// MAX_SCENE_LIGHTS 由 CMake 从 engine/src/Config.h 提取后通过 -D 传入（默认兜底 64）
+#ifndef MAX_SCENE_LIGHTS
+#define MAX_SCENE_LIGHTS 64
+#endif
 // 3D 贴图 + 多光源 Lambert 漫反射（支持平行光、点光源距离衰减、聚光锥角与距离衰减，光源自动收集自场景组件）。
 // 贴图槽位：set=2, binding=0（对应 Render3DPass 的 SDL_BindGPUFragmentSamplers 槽位 0）。
 // 材质参数：set=3, binding=0（passRecipeMap["frag_params"]，可选）：
@@ -33,7 +37,7 @@ layout(set = 3, binding = 1) uniform SceneLights {
     vec4 ambient;
     vec4 reserved0;
     vec4 reserved1;
-    GpuLight lights[16];
+    GpuLight lights[MAX_SCENE_LIGHTS];
 } sl;
 
 void main() {
@@ -47,7 +51,7 @@ void main() {
 
     int count = clamp(int(sl.camPosCount.w + 0.5), 0, 16);
     vec3 diffuseLight = sl.ambient.rgb;
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < MAX_SCENE_LIGHTS; ++i) {
         if (i >= count) break;
         GpuLight L = sl.lights[i];
         int type = int(L.dirType.w + 0.5);

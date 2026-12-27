@@ -494,7 +494,7 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
         .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE
     };
     // 启动渲染过程，同时绑定深度目标，防止背面覆盖正面。
-    // 每帧收集一次场景多光源：平行光优先 + 局部灯按离相机距离最近优先（最多 16 盏，多余局部灯按距离裁剪不抛异常）。
+    // 每帧收集一次场景多光源：平行光优先 + 局部灯按离相机距离最近优先（最多 Config.h 的 kMaxSceneLights 盏，多余局部灯按距离裁剪不抛异常）。
     glm::vec3 camPos{0.0f};
     if (const auto* camTransform = ecs::getComponentPtr<Transform3DComp>(scene, camera)) {
         const glm::mat4 camWorld = TransformSceneUtil::computeLocalToWorldMatrix(*camTransform, scene);

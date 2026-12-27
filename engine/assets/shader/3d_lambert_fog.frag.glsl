@@ -1,4 +1,8 @@
 #version 450
+// MAX_SCENE_LIGHTS 由 CMake 从 engine/src/Config.h 提取后通过 -D 传入（默认兜底 64）
+#ifndef MAX_SCENE_LIGHTS
+#define MAX_SCENE_LIGHTS 64
+#endif
 // 3D 纯色顶点色 + 多光源 Lambert 漫反射 + 线性距离雾（28B ColorVertex3D，无贴图多光源开放世界几何用）。
 // 材质参数：set=3, binding=0（passRecipeMap["frag_params"]）：
 //   p2.rgb = 雾颜色（默认 0.93, 0.66, 0.50）
@@ -28,7 +32,7 @@ layout(set = 3, binding = 1) uniform SceneLights {
     vec4 ambient;
     vec4 reserved0;
     vec4 reserved1;
-    GpuLight lights[16];
+    GpuLight lights[MAX_SCENE_LIGHTS];
 } sl;
 
 void main() {
@@ -38,7 +42,7 @@ void main() {
 
     int count = clamp(int(sl.camPosCount.w + 0.5), 0, 16);
     vec3 diffuseLight = sl.ambient.rgb;
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < MAX_SCENE_LIGHTS; ++i) {
         if (i >= count) break;
         GpuLight L = sl.lights[i];
         int type = int(L.dirType.w + 0.5);

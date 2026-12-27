@@ -11,4 +11,7 @@ struct TetrisConfig {
     // 固定逻辑步长（秒）：默认 60Hz（原作下落/按键计时在规则层按秒累积，与此解耦）。
     double UPDATE_INTERVAL = 0.016;
     int VSYNC = 1;
+    // 主循环防大步长与单帧最大补步数（原来写死在 main.cpp）
+    double MAX_FRAME_TIME = 0.25;
+    int MAX_FIXED_STEPS = 8;
 };

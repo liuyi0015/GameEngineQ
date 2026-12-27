@@ -1,4 +1,5 @@
 #include "CityApplication.h"
+#include "Config.h"
 
 #include <algorithm>
 #include <array>
@@ -16,6 +17,7 @@
 #include "MeshBuilder.h"
 #include "TownExterior.h"
 #include "PrefabRuntime.h"
+#include "DevTool.h"
 #include "ModelLoader.h"
 #include "Physics3DComponents.h"
 #include "Physics3DSystem.h"
@@ -33,17 +35,17 @@
 #include "input/InputState.h"
 
 namespace {
-    constexpr const char* FONT_PATH = "assets/font/1.ttf";
-    constexpr uint32_t WORLD_SEED = 20261227u;
+    // 数值统一在 src/Config.h（citycfg）修改，这里只做本地别名保持下文可读
+    constexpr const char* FONT_PATH = citycfg::FONT_PATH;
+    constexpr uint32_t WORLD_SEED = citycfg::WORLD_SEED;
     constexpr float PI_F = 3.14159265358979323846f;
-
-    constexpr glm::vec3 FOG_COLOR(0.93f, 0.66f, 0.50f);
-    constexpr float FOG_START = 115.0f;          // 固定城区内建筑保持清晰，远景地平线柔和入雾
-    constexpr float FOG_END = 380.0f;
-    constexpr float TOWN_BOUND = 228.0f;         // 手工固定城驾驶边界（外环马路 ±224 之外）
-    constexpr float INTERIOR_DRAW_DIST = 54.0f; // 室内网格只在贴近楼栋时激活，控制开启的室内三角形数  // 距楼外墙外沿小于该距离才开启室内网格实体
-    constexpr int LIGHT_POOL_COUNT = 10;
-    constexpr int MINIMAP_POOL_SIZE = 104;
+    constexpr glm::vec3 FOG_COLOR(citycfg::FOG_COLOR_R, citycfg::FOG_COLOR_G, citycfg::FOG_COLOR_B);
+    constexpr float FOG_START = citycfg::FOG_START;
+    constexpr float FOG_END = citycfg::FOG_END;
+    constexpr float TOWN_BOUND = citycfg::TOWN_BOUND;
+    constexpr float INTERIOR_DRAW_DIST = citycfg::INTERIOR_DRAW_DIST;
+    constexpr int LIGHT_POOL_COUNT = citycfg::LIGHT_POOL_COUNT;
+    constexpr int MINIMAP_POOL_SIZE = citycfg::MINIMAP_POOL_SIZE;
 
     SDL_Color C(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255) { return SDL_Color{r, g, b, a}; }
 
@@ -104,7 +106,8 @@ CityApplication::~CityApplication() {
     if (window_ != nullptr) {
         SDL_SetWindowRelativeMouseMode(window_, false);
     }
-    // 手动释放：先析构预制体运行时与 Scene（调各 System::end）与 System，再释放本文件创建的源贴图
+    // 手动释放：先释放 DevTool 回调（可能访问本类成员），再析构预制体运行时与 Scene，最后释放源贴图
+    devTool_.reset();
     prefabRuntime_.reset();
     scene_.reset();
     ownedSystems_.clear();
@@ -558,6 +561,7 @@ void CityApplication::init() {
     updateMinimap();
     updateDebugStats(0.0f, true); // 启动即打印一次实体/网格统计
     stage("camera/hud/minimap/debug");
+    setupDevToolPlugin();
     SDL_SetWindowTitle(window_, "无人街区 · CityBlock");
 }
 
@@ -587,6 +591,7 @@ void CityApplication::initBeaconAndHud() {
         "步行：WASD 移动  ←→ 转向  Shift 奔跑  Space 跳跃  E 交互家具/开门/读信  B 薄荷楼\n"
         "二次元角色：C 站到角色身旁，G 角色近景环绕相机（←→ 环绕、↑↓ 远近）。车载 V 循环切换追尾/车头/高位/全城鸟瞰视角。\n"
         "调试信息：右上角实时显示帧率、实体数与三角形数；F3 开关调试面板，P 立即向控制台打印详细统计。\n"
+        "人工验收工具（DevToolPlugin）：F5 热重读预制体/场景 JSON 立即重摆；F8 截屏弹备注条（Enter 带备注保存 / Esc 无备注直接存本条），连同坐标与附近实例写入 feedback/。\n"
         "物流光柱玩法保留：橙色取货 -> 绿色送达拿钱；左下角小地图可看周边道路与楼块。",
         640.0f, 322.0f, 18, C(228, 234, 244), 22);
     if (auto* lbl = ecs::getComponentPtr<TextLabelComp>(scene_.get(), helpLabel_)) lbl->wrapWidth = 660;
@@ -642,6 +647,8 @@ void CityApplication::loadCuratedTown() {
     }
     if (targetIdx < 0) throw std::runtime_error("场景 JSON 指定的 buildingCenter 在固定城中找不到楼栋");
     city::BuildingInstance& master = townPlan_.buildings[static_cast<size_t>(targetIdx)];
+    showcaseBaseBuilding_ = master; // 干净基底副本（尚未叠加预制体 AABB）
+    hasShowcaseBaseBuilding_ = true;
     std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(master, prefabLib_, sc);
     showcaseBuildingUid_ = master.uid;
     showcasePlacedByUid_[showcaseBuildingUid_] = std::move(placed);
@@ -972,6 +979,7 @@ void CityApplication::fixed_update(double deltaTime) {
         if (InputState::isDown(SDL_SCANCODE_D) || InputState::isDown(SDL_SCANCODE_RIGHT)) steer += 1.0f;
         if (InputState::isDown(SDL_SCANCODE_A) || InputState::isDown(SDL_SCANCODE_LEFT)) steer -= 1.0f;
         const bool handbrake = InputState::isDown(SDL_SCANCODE_SPACE);
+        if (devTool_ && devTool_->isCapturingText()) { throttle = 0.0f; steer = 0.0f; } // 备注打字期间不踩油门/转向
 
         city::stepCar(car_, throttle, steer, handbrake, deltaTime);
         refreshCarObstacles();
@@ -994,7 +1002,8 @@ void CityApplication::stepWalk(double dt) {
     walkYawDeg_ = wrapDeg(walkYawDeg_);
 
     float fwdIn = 0.0f, sideIn = 0.0f;
-    if (!noteOpen_) {
+    const bool typingRemark = devTool_ && devTool_->isCapturingText();
+    if (!noteOpen_ && !typingRemark) {
         if (InputState::isDown(SDL_SCANCODE_W) || InputState::isDown(SDL_SCANCODE_UP)) fwdIn += 1.0f;
         if (InputState::isDown(SDL_SCANCODE_S) || InputState::isDown(SDL_SCANCODE_DOWN)) fwdIn -= 1.0f;
         if (InputState::isDown(SDL_SCANCODE_D)) sideIn += 1.0f;
@@ -1009,7 +1018,7 @@ void CityApplication::stepWalk(double dt) {
     const float mLen = std::sqrt(mx * mx + mz * mz);
     if (mLen > 1.0f) { mx /= mLen; mz /= mLen; }
 
-    const bool run = InputState::isDown(SDL_SCANCODE_LSHIFT) || InputState::isDown(SDL_SCANCODE_RSHIFT);
+    const bool run = !typingRemark && (InputState::isDown(SDL_SCANCODE_LSHIFT) || InputState::isDown(SDL_SCANCODE_RSHIFT));
     const float speed = run ? 6.8f : 4.0f;
     city::WalkerInput in;
     in.velX = mx * speed;
@@ -1253,6 +1262,7 @@ void CityApplication::resetCarToRoad() {
 }
 
 void CityApplication::handleEvent(const SDL_Event& event) {
+    if (devTool_ && devTool_->handleEvent(event)) return; // DevToolPlugin 备注输入期间消费文本/按键/鼠标事件
     if (event.type == SDL_EVENT_MOUSE_WHEEL && !onFoot_ && cameraMode_ == 0) {
         camDist_ = std::clamp(camDist_ - static_cast<float>(event.wheel.y) * 1.2f, 6.5f, 26.0f);
     } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && onFoot_ &&
@@ -1273,7 +1283,10 @@ void CityApplication::update(double deltaTime) {
     if (quitFlag_ || !scene_) return;
     totalTime_ += deltaTime;
     if (toastTimer_ > 0.0f) toastTimer_ = std::max(0.0f, toastTimer_ - static_cast<float>(deltaTime));
+    if (devTool_) devTool_->update(window_, scene_.get());
 
+    const bool toolInputBlock = devTool_ && devTool_->blocksGameInput();
+    if (!toolInputBlock) {
     if (InputState::isPressed(SDL_SCANCODE_ESCAPE)) {
         if (noteOpen_) {
             closeNote();
@@ -1338,6 +1351,7 @@ void CityApplication::update(double deltaTime) {
 
     if (InputState::isPressed(SDL_SCANCODE_F3)) debugHudVisible_ = !debugHudVisible_;
     if (InputState::isPressed(SDL_SCANCODE_P)) updateDebugStats(deltaTime, true);
+    } // end if (!toolInputBlock)
     updateDebugStats(deltaTime);
 
     const glm::vec2 actorPos = activeActorXZ();
@@ -1563,6 +1577,88 @@ void CityApplication::teleportToShowcaseDoor() {
             return;
         }
     }
+}
+
+bool CityApplication::reloadShowcaseFromJson(std::string& msg) {
+    if (!hasShowcaseBaseBuilding_ || showcaseBuildingUid_ == 0 || !prefabRuntime_) {
+        throw std::runtime_error("薄荷楼基底或预制体运行时未就绪");
+    }
+    // 1) 先在临时对象里完成全部解析与静态审计（越界/互穿/门洞净空/房间通路）。失败直接抛异常，旧现场完全不动。
+    city::PrefabLibrary candidateLib;
+    candidateLib.loadFromDirectory("assets/prefabs");
+    const city::PrefabScene sc = city::PrefabScene::loadFromFile("assets/scenes/mint_house.json", candidateLib);
+    city::BuildingInstance rebuilt = showcaseBaseBuilding_;
+    std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(rebuilt, candidateLib, sc);
+
+    // 2) 原子提交：先销毁旧 ECS 实例并解绑 placement 指针，再替换库/摆放/房间名，最后同步楼栋碰撞盒与缓存。
+    prefabRuntime_->unloadBuilding(showcaseBuildingUid_);
+    prefabLib_ = std::move(candidateLib); // std::map 移动转移节点，placed 内 PrefabDef* 地址保持不变
+    showcasePlacedByUid_[showcaseBuildingUid_] = std::move(placed);
+    showcaseRoomTitles_.clear();
+    for (const auto& kv : sc.roomTitles) showcaseRoomTitles_[kv.first] = kv.second;
+
+    for (auto& b : townPlan_.buildings) {
+        if (b.uid == showcaseBuildingUid_) b = rebuilt;
+    }
+    for (auto& sec : townPlan_.sectors) {
+        for (auto& sb : sec.buildings) {
+            if (sb.uid == showcaseBuildingUid_) sb = rebuilt; // 原地赋值，lb.data 指针指向地址不变
+        }
+    }
+    for (auto& kv : chunks_) {
+        for (auto& lb : kv.second.buildings) {
+            if (lb.data->uid != showcaseBuildingUid_) continue;
+            lb.prefabs = &showcasePlacedByUid_[showcaseBuildingUid_];
+            if (lb.interiorEnabled) prefabRuntime_->spawnBuilding(showcaseBuildingUid_, *lb.prefabs);
+        }
+    }
+    refreshWalkCollisionCache(true);
+    visitedRooms_.clear();
+
+    msg = "F5 热重载成功：预制体 " + std::to_string(prefabLib_.defs.size()) +
+          " 种、摆放 " + std::to_string(showcasePlacedByUid_[showcaseBuildingUid_].size()) + " 个，审计全部通过";
+    std::printf("[CityBlock][HotReload] %s\n", msg.c_str());
+    std::fflush(stdout);
+    return true;
+}
+
+void CityApplication::setupDevToolPlugin() {
+    devTool_ = std::make_unique<devtool::DevTool>();
+    devtool::Config cfg;
+    cfg.outputDir = citycfg::DEVTOOL_OUTPUT_DIR;
+    cfg.hotReloadKey = SDL_SCANCODE_F5;
+    cfg.feedbackKey = SDL_SCANCODE_F8;
+    cfg.nearbyRadius = citycfg::DEVTOOL_NEARBY_RADIUS;
+    cfg.nearbyMaxCount = citycfg::DEVTOOL_NEARBY_MAX_COUNT;
+    cfg.captureScreenshot = true;
+    cfg.excludeNamePrefixes = {"part:", "light:"}; // 附近列表只留 prefab 实例根实体，直接对应 JSON 里的实例
+    devTool_->configure(cfg);
+
+    devTool_->setHotReloadHandler([this](std::string& msg) { return reloadShowcaseFromJson(msg); });
+    devTool_->setFeedbackContextProvider([this]() {
+        devtool::FeedbackContext c;
+        if (onFoot_) {
+            c.position = {walker_.x, walker_.y, walker_.z};
+            c.yawDeg = walkYawDeg_;
+            c.pitchDeg = walkPitchDeg_;
+        } else {
+            c.position = {car_.x, city::ROAD_Y, car_.z};
+            c.yawDeg = car_.yawDeg;
+        }
+        if (auto* lbl = ecs::getComponentPtr<TextLabelComp>(scene_.get(), titleLabel_)) c.areaTitle = lbl->text;
+        if (interactLabel_ != 0 && ecs::isEntityAlive(scene_.get(), interactLabel_)) {
+            const auto* en = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), interactLabel_);
+            if (en != nullptr && en->value) {
+                if (const auto* il = ecs::getComponentPtr<TextLabelComp>(scene_.get(), interactLabel_)) {
+                    c.interactHint = il->text;
+                }
+            }
+        }
+        if (noteOpen_) c.note = "正在看纸条：" + noteOpenTitle_;
+        else c.note = onFoot_ ? "步行模式" : "驾驶模式";
+        return c;
+    });
+    devTool_->setNoticeHandler([this](const std::string& s) { setToast(s, 4.0f); });
 }
 
 void CityApplication::closeNote() {
@@ -1807,10 +1903,10 @@ void CityApplication::updateMinimap() {
     };
 
     // 道路条带（世界 k*PITCH 的 18m 宽马路，固定城只有 k = -2..2 共 5×5 条路）
-    const int kxMin = std::max(-2, static_cast<int>(std::floor((focus.x - 190.0f) / city::CHUNK_PITCH)));
-    const int kxMax = std::min(2, static_cast<int>(std::floor((focus.x + 190.0f) / city::CHUNK_PITCH)));
-    const int kzMin = std::max(-2, static_cast<int>(std::floor((focus.y - 190.0f) / city::CHUNK_PITCH)));
-    const int kzMax = std::min(2, static_cast<int>(std::floor((focus.y + 190.0f) / city::CHUNK_PITCH)));
+    const int kxMin = std::max(citycfg::ROAD_GRID_MIN, static_cast<int>(std::floor((focus.x - citycfg::MINIMAP_VIEW_HALF_SPAN) / city::CHUNK_PITCH)));
+    const int kxMax = std::min(citycfg::ROAD_GRID_MAX, static_cast<int>(std::floor((focus.x + citycfg::MINIMAP_VIEW_HALF_SPAN) / city::CHUNK_PITCH)));
+    const int kzMin = std::max(citycfg::ROAD_GRID_MIN, static_cast<int>(std::floor((focus.y - citycfg::MINIMAP_VIEW_HALF_SPAN) / city::CHUNK_PITCH)));
+    const int kzMax = std::min(citycfg::ROAD_GRID_MAX, static_cast<int>(std::floor((focus.y + citycfg::MINIMAP_VIEW_HALF_SPAN) / city::CHUNK_PITCH)));
     for (int k = kxMin; k <= kxMax; ++k) {
         const float sx = centerPxX + (k * city::CHUNK_PITCH - focus.x) * scale;
         emit(sx, centerPxY, city::ROAD_HALF_WIDTH * 2.0f * scale, 192.0f, 0.42f, 0.46f, 0.53f, 1.0f);

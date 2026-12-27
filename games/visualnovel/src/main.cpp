@@ -9,6 +9,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include "VnApplication.h"
+#include "Config.h"
 #include "core/AudioPlayer.h"
 #include "core/Context.hpp"
 #include "core/EventBus.h"
@@ -32,7 +33,7 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
 #endif
 
-    ApplicationContext::getInstance().set<int>("vsync", 0); // 原作 conf.lua renderer.vsync = 0
+    ApplicationContext::getInstance().set<int>("vsync", vncfg::VSYNC); // 原作 conf.lua renderer.vsync = 0
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO)) {
         std::cerr << "SDL_Init 失败: " << SDL_GetError() << "，尝试 dummy 无头视频驱动..." << std::endl;
@@ -50,21 +51,21 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
     AudioPlayer::init();
 
     // 与原作 conf.lua 逻辑比例一致的窗口：1200x675（16:9，与 1920x1080 逻辑分辨率等比无拉伸变形）
-    constexpr int winW = 1200, winH = 675;
-    SDL_Window* window = SDL_CreateWindow("OpenVisualNovel", winW, winH, SDL_WINDOW_RESIZABLE);
+    constexpr int winW = vncfg::WINDOW_WIDTH, winH = vncfg::WINDOW_HEIGHT;
+    SDL_Window* window = SDL_CreateWindow(vncfg::WINDOW_TITLE, winW, winH, SDL_WINDOW_RESIZABLE);
     if (!window) {
         std::cerr << "创建窗口失败: " << SDL_GetError() << "，尝试 dummy 驱动..." << std::endl;
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
         if (SDL_InitSubSystem(SDL_INIT_VIDEO)) {
-            window = SDL_CreateWindow("OpenVisualNovel", winW, winH, 0);
+            window = SDL_CreateWindow(vncfg::WINDOW_TITLE, winW, winH, 0);
         }
         if (!window) {
             std::cerr << "无头窗口仍创建失败: " << SDL_GetError() << std::endl;
             return SDL_APP_FAILURE;
         }
     }
-    SDL_Surface* icon = IMG_Load("assets/images/icon/icon.jpg");
+    SDL_Surface* icon = IMG_Load(vncfg::WINDOW_ICON);
     if (icon != nullptr) {
         SDL_SetWindowIcon(window, icon);
         SDL_DestroySurface(icon);
@@ -106,13 +107,13 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     const Uint64 now = SDL_GetTicks();
     double deltaTime = static_cast<double>(now - lastTick) / 1000.0;
     lastTick = now;
-    if (deltaTime > 0.25) deltaTime = 0.25;
+    if (deltaTime > vncfg::MAX_FRAME_DT) deltaTime = vncfg::MAX_FRAME_DT;
     if (deltaTime < 0.0) deltaTime = 0.0;
 
-    constexpr double fixedStep = 1.0 / 60.0;
+    constexpr double fixedStep = vncfg::FIXED_DT;
     frameTimeAccumulator += deltaTime;
     int steps = 0;
-    while (frameTimeAccumulator >= fixedStep && steps < 8) {
+    while (frameTimeAccumulator >= fixedStep && steps < vncfg::MAX_FIXED_STEPS) {
         app->fixed_update(fixedStep);
         frameTimeAccumulator -= fixedStep;
         ++steps;

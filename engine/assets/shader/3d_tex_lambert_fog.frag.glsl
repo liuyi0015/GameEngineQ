@@ -1,4 +1,8 @@
 #version 450
+// MAX_SCENE_LIGHTS 由 CMake 从 engine/src/Config.h 提取后通过 -D 传入（默认兜底 64）
+#ifndef MAX_SCENE_LIGHTS
+#define MAX_SCENE_LIGHTS 64
+#endif
 // 3D 贴图 + 多光源 Lambert 漫反射 + 线性距离雾（适合开放世界/大地图建筑与街景，远景在卸载前柔和融进雾色）。
 // 贴图槽位：set=2, binding=0（surface 传 nullptr 时 Render3DPass 自动用内置 1x1 白图，纯靠顶点色染色）。
 // 材质参数：set=3, binding=0（passRecipeMap["frag_params"]，共 16 个 float）：
@@ -33,7 +37,7 @@ layout(set = 3, binding = 1) uniform SceneLights {
     vec4 ambient;
     vec4 reserved0;
     vec4 reserved1;
-    GpuLight lights[16];
+    GpuLight lights[MAX_SCENE_LIGHTS];
 } sl;
 
 void main() {
@@ -47,7 +51,7 @@ void main() {
 
     int count = clamp(int(sl.camPosCount.w + 0.5), 0, 16);
     vec3 diffuseLight = sl.ambient.rgb;
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < MAX_SCENE_LIGHTS; ++i) {
         if (i >= count) break;
         GpuLight L = sl.lights[i];
         int type = int(L.dirType.w + 0.5);

@@ -123,6 +123,16 @@ if(NOT _shader_sources)
     message(FATAL_ERROR "未在 ${_shader_src_dir} 找到任何 .vert.glsl / .frag.glsl 着色器源码")
 endif()
 
+# 从 engine/src/Config.h 读取统一灯光上限，传给 GLSL 宏 MAX_SCENE_LIGHTS，保证 C++ uniform 布局与着色器数组严格一致。
+# Config.h 加入 DEPENDS：改 Config.h 里的数值会自动重编全部 .spv（CMake 自身也会因本文件变更重新 configure）。
+set(_engine_config_header "${CMAKE_CURRENT_SOURCE_DIR}/src/Config.h")
+file(STRINGS "${_engine_config_header}" _kmax_line REGEX "kMaxSceneLights[ \t]*=[ \t]*[0-9]+")
+string(REGEX REPLACE ".*kMaxSceneLights[ \t]*=[ \t]*([0-9]+).*" "\\1" _max_scene_lights "${_kmax_line}")
+if(NOT _max_scene_lights MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "无法从 ${_engine_config_header} 解析 kMaxSceneLights 数值")
+endif()
+message(STATUS "Engine kMaxSceneLights (C++ & GLSL): ${_max_scene_lights}")
+
 set(_shader_spv_outputs "")
 foreach(_shader_src IN LISTS _shader_sources)
     get_filename_component(_shader_filename "${_shader_src}" NAME)
@@ -131,11 +141,11 @@ foreach(_shader_src IN LISTS _shader_sources)
     add_custom_command(
             OUTPUT "${_shader_spv_out}"
             COMMAND ${CMAKE_COMMAND} -E make_directory "${_shader_spv_dir}" "${_shader_run_dir}"
-            COMMAND "${GAMEENGINE_GLSLANG}" -V "${_shader_src}" -o "${_shader_spv_out}"
+            COMMAND "${GAMEENGINE_GLSLANG}" -V -DMAX_SCENE_LIGHTS=${_max_scene_lights} "${_shader_src}" -o "${_shader_spv_out}"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     "${_shader_spv_out}" "${_shader_run_dir}/${_shader_spv_name}"
-            DEPENDS "${_shader_src}"
-            COMMENT "Compiling GLSL shader ${_shader_spv_name}"
+            DEPENDS "${_shader_src}" "${_engine_config_header}"
+            COMMENT "Compiling GLSL shader ${_shader_spv_name} (MAX_SCENE_LIGHTS=${_max_scene_lights})"
             VERBATIM
     )
     list(APPEND _shader_spv_outputs "${_shader_spv_out}")

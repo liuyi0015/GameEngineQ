@@ -131,6 +131,7 @@ add_subdirectory(plugins/SoftRenderPlugin)
 add_subdirectory(plugins/RayTracePlugin)
 add_subdirectory(plugins/LuaPlugin)
 add_subdirectory(plugins/UiPlugin)
+add_subdirectory(plugins/DevToolPlugin)
 
 add_subdirectory(games/demo)
 add_subdirectory(games/visualnovel)

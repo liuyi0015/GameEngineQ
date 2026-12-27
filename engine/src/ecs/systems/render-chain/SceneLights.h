@@ -3,6 +3,7 @@
 
 #include <cstddef>
 
+#include "../../../Config.h"
 #include "glm/vec3.hpp"
 #include "glm/vec4.hpp"
 
@@ -19,7 +20,8 @@ struct GpuLightData {
 };
 static_assert(sizeof(GpuLightData) == 64, "GpuLightData 必须为 64 字节以匹配 std140");
 
-inline constexpr size_t kMaxSceneLights = 16;
+// 兼容旧引用：实际值统一在 engine/src/Config.h 的 engine::config::kMaxSceneLights 修改。
+inline constexpr size_t kMaxSceneLights = engine::config::kMaxSceneLights;
 
 // 场景光源 uniform 块：push 到片元 uniform 槽位 1（GLSL set=3, binding=1）。
 // 槽位 0（set=3, binding=0）保留给材质自身参数 frag_params。
@@ -36,14 +38,14 @@ static_assert(sizeof(SceneLightsUniform) == 4 * 16 + kMaxSceneLights * 64,
 // 收集场景中所有启用（未挂 Enabled 或 Enabled{true}）的光源实体并打包为 uniform。
 // 纯 CPU 逻辑、不依赖 GPU device：
 // - 顺序按实体 id 升序（显式稳定）；
-// - 同一实体挂多种光源组件、灯数超过 16、负光强、非正 range、零方向、聚光锥角非法、
+// - 同一实体挂多种光源组件、灯数超过 Config.h 的 kMaxSceneLights、负光强、非正 range、零方向、聚光锥角非法、
 //   点/聚光缺少 Transform3DComp 时均直接抛异常（该报错报错，不静默忽略错误配置）。
 SceneLightsUniform collectSceneLightsUniform(ecs::Scene* scene);
 
 // 面向开放世界/多灯场景的相机优先级光源收集：
-// - 平行光始终优先（按实体 id 升序；平行光本身超过 16 盏仍直接抛 runtime_error）；
+// - 平行光始终优先（按实体 id 升序；平行光本身超过 kMaxSceneLights 盏仍直接抛 runtime_error）；
 // - 点光源/聚光灯按到 cameraPos 的距离平方升序排列（同距离按实体 id 升序保证确定性），
-//   只取剩余槽位内的最近局部光源，局部灯总数超过 16 盏时不抛异常而是按距离裁剪；
+//   只取剩余槽位内的最近局部光源，局部灯总数超过上限盏数时不抛异常而是按距离裁剪；
 // - cameraPosCount.xyz 同时写入 cameraPos；
 // - 光源参数校验规则与 collectSceneLightsUniform 完全一致（非法配置照样抛异常，不静默忽略）。
 SceneLightsUniform collectSceneLightsForCamera(ecs::Scene* scene, const glm::vec3& cameraPos);

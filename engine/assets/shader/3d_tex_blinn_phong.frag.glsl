@@ -1,11 +1,15 @@
 #version 450
+// MAX_SCENE_LIGHTS 由 CMake 从 engine/src/Config.h 提取后通过 -D 传入（默认兜底 64）
+#ifndef MAX_SCENE_LIGHTS
+#define MAX_SCENE_LIGHTS 64
+#endif
 // 3D 贴图 + 多光源 Blinn-Phong 光照（平行光 + 点光距离衰减 + 聚光锥角/衰减，光源来自场景光源组件）。
 // 贴图槽位：set=2, binding=0。
 // 材质参数（set=3, binding=0，passRecipeMap["frag_params"]）：
 //   p0 = RGBA 材质叠色（默认 1,1,1,1）
 //   p1.w = 高光锐度 shininess（默认 32）
 //   p2.w = 高光强度 specStrength（默认 0.35）
-// 场景光源（set=3, binding=1，引擎自动上传）：camPosCount / ambient / lights[16]
+// 场景光源（set=3, binding=1，引擎自动上传）：camPosCount / ambient / lights[MAX_SCENE_LIGHTS]
 layout(set = 2, binding = 0) uniform sampler2D texSampler;
 layout(location = 0) in vec3 inWorldPos;
 layout(location = 1) in vec4 inColor;
@@ -33,7 +37,7 @@ layout(set = 3, binding = 1) uniform SceneLights {
     vec4 ambient;
     vec4 reserved0;
     vec4 reserved1;
-    GpuLight lights[16];
+    GpuLight lights[MAX_SCENE_LIGHTS];
 } sl;
 
 void main() {
@@ -50,7 +54,7 @@ void main() {
     float shininess = max(mp.p1.w, 1.0);
     float specStrength = max(mp.p2.w, 0.0);
 
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < MAX_SCENE_LIGHTS; ++i) {
         if (i >= count) break;
         GpuLight L = sl.lights[i];
         int type = int(L.dirType.w + 0.5);

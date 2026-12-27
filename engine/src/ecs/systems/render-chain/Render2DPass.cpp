@@ -1,4 +1,5 @@
 #include "Render2DPass.h"
+#include "../../../Config.h"
 
 #include <algorithm>
 #include <any>
@@ -240,7 +241,8 @@ namespace {
             h = static_cast<float>(surface->h);
             minX = -w * 0.5f; minY = -h * 0.5f;
         } else {
-            minX = -16.0f; minY = -16.0f; w = 32.0f; h = 32.0f;
+            minX = -engine::config::kFallbackSpriteSize * 0.5f; minY = -engine::config::kFallbackSpriteSize * 0.5f;
+            w = engine::config::kFallbackSpriteSize; h = engine::config::kFallbackSpriteSize;
         }
     }
 }
@@ -560,7 +562,7 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
             boundPipeline = pipe;
         }
 
-        float minX = 0, minY = 0, w = 32.0f, h = 32.0f;
+        float minX = 0, minY = 0, w = engine::config::kFallbackSpriteSize, h = engine::config::kFallbackSpriteSize;
         computeLocalRect(drawable, surface, minX, minY, w, h);
         // localQuad：单位四边形 (u,v) -> (minX+u*w, maxY-v*h)。+Y 向上、UV v=0 在图片上方（对应原 leftUp 顶点 uv={0,0}）。
         const glm::mat3 localQuad(

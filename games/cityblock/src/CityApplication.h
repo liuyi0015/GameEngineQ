@@ -27,6 +27,7 @@ class SdlGpuRenderSystem;
 class TextLabelSystem;
 class Physics3DSystem;
 class PrefabRuntime;
+namespace devtool { class DevTool; }
 
 // 夕坂 · 手工固定大城区（约 470m×470m 边界 + 每栋楼可进入多房间/可爬楼梯 + 下车第一人称步行 + 实时调试面板）：
 // - 所有本类创建的 SDL_Surface 登记在 ownedSurfaces_，由本类析构手动释放（哪个文件创建哪个文件释放）。
@@ -115,6 +116,12 @@ private:
     glm::vec2 showcaseCenterXZ_{0.0f};      // 薄荷楼中心世界坐标（小地图标记用）
     std::vector<city::Box3> walkMergedBlockers_;
 
+    // DevToolPlugin（F5 热重载 / F8 反馈打点）：插件 DLL 持有回调，宿主提供纯数据重载与上下文
+    std::unique_ptr<devtool::DevTool> devTool_;
+    city::BuildingInstance showcaseBaseBuilding_{}; // 未叠加预制体 AABB 前的干净楼栋基底（F5 重算用）
+    bool hasShowcaseBaseBuilding_ = false;
+    bool reloadShowcaseFromJson(std::string& msg);
+    void setupDevToolPlugin();
     Entity interactPanel_ = 0, interactLabel_ = 0;
     Entity notePanel_ = 0, noteTitleLabel_ = 0, noteBodyLabel_ = 0, noteHintLabel_ = 0;
     bool noteOpen_ = false;

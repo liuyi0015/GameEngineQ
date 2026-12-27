@@ -8,6 +8,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 
 #include "CityApplication.h"
+#include "Config.h"
 #include "core/Application.h"
 #include "core/Context.hpp"
 #include "core/EventBus.h"
@@ -21,7 +22,7 @@
 namespace {
     Uint64 lastTick = 0;
     double frameTimeAccumulator = 0.0;
-    constexpr double FIXED_DT = 1.0 / 60.0;
+    constexpr double FIXED_DT = citycfg::FIXED_DT;
 }
 
 SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
@@ -32,7 +33,7 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
     SetConsoleOutputCP(65001);
 #endif
 
-    ApplicationContext::getInstance().set<int>("vsync", 1);
+    ApplicationContext::getInstance().set<int>("vsync", citycfg::VSYNC);
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         std::cerr << "SDL_Init 失败: " << SDL_GetError() << std::endl;
         return SDL_APP_FAILURE;
@@ -42,7 +43,7 @@ SDL_AppResult SDLCALL SDL_AppInit(void** appstate, int argc, char* argv[]) {
         return SDL_APP_FAILURE;
     }
 
-    SDL_Window* window = SDL_CreateWindow("无人街区 · CityBlock", 1280, 720, SDL_WINDOW_RESIZABLE);
+    SDL_Window* window = SDL_CreateWindow(citycfg::WINDOW_TITLE, citycfg::WINDOW_WIDTH, citycfg::WINDOW_HEIGHT, SDL_WINDOW_RESIZABLE);
     if (!window) {
         std::cerr << "创建窗口失败: " << SDL_GetError() << std::endl;
         TTF_Quit();
@@ -89,17 +90,17 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     const Uint64 now = SDL_GetTicks();
     double deltaTime = static_cast<double>(now - lastTick) / 1000.0;
     lastTick = now;
-    if (deltaTime > 0.1) deltaTime = 0.1;
+    if (deltaTime > citycfg::MAX_FRAME_DT) deltaTime = citycfg::MAX_FRAME_DT;
     if (deltaTime < 0.0) deltaTime = 0.0;
 
     frameTimeAccumulator += deltaTime;
     int steps = 0;
-    while (frameTimeAccumulator >= FIXED_DT && steps < 6) {
+    while (frameTimeAccumulator >= FIXED_DT && steps < citycfg::MAX_FIXED_STEPS) {
         app->fixed_update(FIXED_DT);
         frameTimeAccumulator -= FIXED_DT;
         --steps;
     }
-    if (steps >= 6) frameTimeAccumulator = 0.0; // 防螺旋死亡
+    if (steps >= citycfg::MAX_FIXED_STEPS) frameTimeAccumulator = 0.0; // 防螺旋死亡
 
     app->update(deltaTime);
     app->draw();

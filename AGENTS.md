@@ -70,7 +70,7 @@ GameEngineQ/
 | 所有权 | `Scene` **不拥有** `System*`（析构只调 `end()`）；`SceneManager` **不拥有** `Scene`（`switchTo` = 旧 `end()` → 新 `start()`） |
 | 2D 渲染 | `Render2DPass`：**已有 alpha blend**、sampler；GPU 用内置单位四边形 UV + `uv_rect` 采样，CPU 软渲染用 `mesh` 顶点 UV（见 6.4）；通用实体原语 `ecs2d::applyQuad2D` / `createColorRect2D`（`ecs/util/Entity2DUtil.h`） |
 | 3D 渲染 | `Render3DPass` 按名字选管线（`3d_color/3d_lambert/3d_blinn_phong/3d_tex_lambert/3d_tex_blinn_phong/3d_tex_lambert_fog/3d_lambert_fog/3d_toon/3d_fog/3d_normal/3d_depth` …）；顶点 `ColorVertex3D`(28B) / `Vertex3D`(48B: pos+color+normal+uv) |
-| 光照 | `DirectionalLightComp / PointLightComp / SpotLightComp`（GPU 最多 16 盏，`SceneLights` 自动收集 + ambient；`Render3DPass` 用 `collectSceneLightsForCamera` 近相机优先，见 6.4） |
+| 光照 | `DirectionalLightComp / PointLightComp / SpotLightComp`（GPU 单帧最多 `engine::config::kMaxSceneLights` 盏（默认 64，统一在 `engine/src/Config.h` 改，CMake 自动同步 GLSL 宏 `MAX_SCENE_LIGHTS` 重编 spv），`SceneLights` 自动收集 + ambient；`Render3DPass` 用 `collectSceneLightsForCamera` 近相机优先，见 6.4） |
 | 2D UI | `UiPlugin`（独立插件）：`UiButtonComp`（group/userId/三色/层级/hover/press/click 字段）+ `UiScrollViewComp` + `UiModalBlockerComp` + `UiSystem`（自持 `UiInput`），纯 ECS 字段驱动无回调闭包 |
 | 文本 | `TextLabelComp{text,fontPath,fontSize,color,z_order,wrapWidth}` + `TextLabelSystem`（dirty 重建纹理）；默认 `TTF_RenderText_Blended`，`wrapWidth > 0` 时用 `TTF_RenderText_Blended_Wrapped` 自动换行 |
 | 音频 | `AudioPlayer` 多轨：独立 BGM 轨（`playBgm/stopBgm/setBgmGain`，支持循环）+ 16 条 SFX 池轨轮转（`playSfx/stopAllSfx`）+ 旧 `loadAndPlay` 兼容轨；按路径缓存 `MIX_Audio` |
@@ -230,7 +230,7 @@ struct Material { std::unordered_map<std::string, std::any> passRecipeMap; };
 
   - 常用 3D 管线：`3d_color`、`3d_lambert`、`3d_blinn_phong`、`3d_tex_unlit`（直接输出颜色×贴图，适合做自发光灯泡指示物）、`3d_tex_lambert`、`3d_tex_blinn_phong`、`3d_tex_lambert_fog`（48B `Vertex3D`，贴图×顶点色×多光源漫反射+线性距离雾）、`3d_lambert_fog`（28B `ColorVertex3D`，纯色多光源漫反射+线性距离雾）、`3d_toon`、`3d_fog`、`3d_normal`、`3d_depth`。**3D 管线无 alpha 混合**，窗户用深色实色玻璃盒、门做真实洞口，不要做半透明玻璃。
   - **`*_lambert_fog` 雾参数**：材质 `frag_params`（`std::array<float,16>`）`p0` = RGBA 叠色、`p2.rgb` = 雾色、`p3.x` = 雾起始距离、`p3.y` = 雾完全遮蔽距离。固定大场景技巧（参考 `games/cityblock`）：天空墙地平线贴图颜色精确等于雾色可消除远景交界线；若做流式区块世界，还需保证区块卸载距离大于雾完全遮蔽距离。
-  - 灯光组件（`ecs/comps/LightComponents.h`）：`DirectionalLightComp{direction, color, intensity}`（**direction 是光线传播方向**，如向下照取 `(0,-1,0)`，不能为零向量）、`PointLightComp{color, intensity, range}`（位置取 `Transform3DComp` 世界坐标）、`SpotLightComp{direction, color, intensity, range, innerConeDegrees, outerConeDegrees}`。挂 `ecs::Enabled{false}` 即关灯。GPU 管线最多收集 16 盏：`Render3DPass` 调用 `collectSceneLightsForCamera(scene, cameraPos)`——平行光优先（按实体 id 排，超过 16 盏平行光抛异常），点光/聚光按离 `cameraPos` 距离升序取剩余槽位（超 16 盏局部光只裁剪最近优先、不抛异常，适合大量房间灯池化）；旧 `collectSceneLightsUniform(scene)` 保留原行为（总数超 16 抛异常、纯按实体 id 排序）。参数校验两套接口完全一致（负数强度、range≤0、锥角非法、同挂多种光源组件都会抛异常）。
+  - 灯光组件（`ecs/comps/LightComponents.h`）：`DirectionalLightComp{direction, color, intensity}`（**direction 是光线传播方向**，如向下照取 `(0,-1,0)`，不能为零向量）、`PointLightComp{color, intensity, range}`（位置取 `Transform3DComp` 世界坐标）、`SpotLightComp{direction, color, intensity, range, innerConeDegrees, outerConeDegrees}`。挂 `ecs::Enabled{false}` 即关灯。GPU 管线单帧最多收集 `engine::config::kMaxSceneLights` 盏（默认 64，改 `engine/src/Config.h` 一处即可，勿在源码写死 16/64）：`Render3DPass` 调用 `collectSceneLightsForCamera(scene, cameraPos)`——平行光优先（按实体 id 排，平行光超上限抛异常），点光/聚光按离 `cameraPos` 距离升序取剩余槽位（局部光超上限只裁剪最近优先、不抛异常，适合大量房间灯池化）；旧 `collectSceneLightsUniform(scene)` 保留原行为（总数超上限抛异常、纯按实体 id 排序）。参数校验两套接口完全一致（负数强度、range≤0、锥角非法、同挂多种光源组件都会抛异常）。
   - `SdlGpuRenderSystem` 跨场景共享是安全的（`start()` 会释放旧场景网格缓存）；`draw()` 按场景里有 `Camera2DComp` / `Camera3DComp` 决定跑哪个 Pass：**只有 2D 相机**时照旧 `Render2DPass` 清屏画 2D；**只有 3D 相机**时只跑 3D；**同场景同时有 3D 和 2D 相机**时，先跑 `Render3DPass`（`LOADOP_CLEAR` 清 3D 清屏色），再跑 `Render2DPass`（`clearTarget=false` 用 `LOADOP_LOAD` 叠加）——因此 **2D HUD 面板/文字（`TextLabelSystem`）可以直接和 3D 场景放同一 Scene**，2D HUD 用 `Camera2DComp{1280, 720, "swapchain"}` 逻辑像素坐标叠在 3D 上。无 Vulkan / 无窗口时自动降级为“无渲染”，逻辑循环照常跑（无头友好）。完整 3D+物理+2D HUD 参考 `games/cityblock`。
   - 相机旋转/移动控制参考 `games/demo`（**注意：它是 demo 自带类，不在引擎库里**，需要时复制或链接进自己的工程）。它的 `start()` 只自动绑定场景里第一个 `Camera3DComp` 实体，找不到就沿用构造函数/外部指定的 `camera` 字段。
 
@@ -340,6 +340,21 @@ ecs::setComponent<RigidBody3DComp>(scene, box, rb); // 当帧 next fixed_update 
    - **资源路径不要用 exe 绝对目录推导去改 cwd 假设**（项目约定就是相对工作目录 `assets/...`，`gameengine_dev_runtime` 与 `_Package` 都保证 `assets` 与 exe 同级）。
 5. 纯逻辑（规则核心、不依赖 SDL/引擎的部分）建议单独拆纯 `.cpp` 编 `<Target>CoreTests`（参考 `TetrisCoreTests`）：只链接 `TestFramework.cpp` + `TestMain.cpp`，跑得快、无头零风险。
 
+- **各工程配置分层**：引擎全局默认参数/上限在 `engine/src/Config.h`（`engine::config`）；游戏工程配置在各自 `src/Config.h`（`cityblock` 用 `namespace citycfg`、`visualnovel` 用 `vncfg`、`tetris` 用 `TetrisConfig`、`demo` 用 `Config`）；插件容量参数放插件自己的 `src/Config.h`（如 `RayTracePlugin` 的 `raytrace::config`）或公开 `Config` 结构体（如 `devtool::Config`）。
+- **防同名头冲突铁律**：`Config.h` 同名文件多，任何头/源引用它时**禁止裸写 `#include "Config.h"` 依赖 include 目录顺序**——引擎内部必须用相对路径（如 `engine/src/core/` 写 `"../Config.h"`，`render-chain/` 写 `"../../../Config.h"`），游戏子目录（如 `cityblock/src/core/`）写 `"../Config.h"`；只有与该 `Config.h` 同目录的 cpp 才直接写 `"Config.h"`。否则游戏编译时 `engine/src` 里的 `"Config.h"` 会搜到游戏的 `Config.h` 导致编译报错。
+- **引擎 Config.h 细节**：：目前含 `kMaxSceneLights`（64，GLSL 同步）、`kFallbackSpriteSize`（32px 无贴图兜底精灵边长）、`kSfxPoolSize`（16 音效池轨）、`kDefaultFontSize`/`kDefaultFontPath`（`TextLabelComp` 默认字号/字体）、`kJsonMaxDepth`（256）。游戏关卡/手感参数放各游戏 `src/Config.h`，插件参数放插件自己的 `Config` 结构体；GPU 布局定值（64B `GpuLight`、16 floats `frag_params`）属 ABI 不可当配置乱改。
+
+### 6.9 DevToolPlugin（F5 热重载 / F8 人工反馈打点插件）
+
+路径 `plugins/DevToolPlugin/`，动态库 `DevToolPlugin.dll`，公开头 `src/DevTool.h`（命名空间 `devtool`）。根 `CMakeLists.txt` 显式 `add_subdirectory(plugins/DevToolPlugin)`，游戏在自己的 `CMakeLists.txt` 显式 `if(NOT TARGET DevToolPlugin) FATAL_ERROR` 并链接 `DevToolPlugin`（`$<TARGET_RUNTIME_DLLS>` 会自动把 `DevToolPlugin.dll` 拷到构建根和打包目录）。Windows 下链接 `user32/gdi32` 做 BitBlt 截屏，非 Windows 走 `src/platform/WindowCaptureStub.cpp` 只写文本；测试目标 `DevToolPluginTests` / CTest `DevToolPlugin.unit`。
+
+- 用法：`auto dev = std::make_unique<devtool::DevTool>(); dev->configure(cfg);` 后设置三个回调（均可按需给）：`setHotReloadHandler(std::function<bool(std::string&)>)`、`setFeedbackContextProvider(std::function<FeedbackContext()>)`、`setNoticeHandler(std::function<void(const std::string&)>)`；在每帧 `update()` 里调 `dev->update(window, scene)`。
+- **插件本身不绑任何游戏逻辑**：F5 只负责监听按键并调用回调；回调抛 `std::exception` 时插件捕获、保留旧现场并 `noticeHandler` 报错。F8 的附近实体来自通用 `collectNearbyNamedEntities(scene, origin, radius, maxCount, excludePrefixes)`（扫描 `ecs::Name`+`Transform3DComp`，用 `TransformSceneUtil::computeLocalToWorldTransform` 算真实世界坐标）。
+- **F8 备注流程**：按 F8 立即冻结快照（截图/坐标/区域/附近实例），弹出底部备注输入条并 `SDL_StartTextInput`（支持中文 IME）。`Enter` 保存带备注本条（中文输入法第一次 Enter 是选字，选完再按一次 Enter 才保存）；`Esc` 不丢点、以空备注直接保存本条，并吞掉 Esc 防止触发游戏退出。宿主接入要求：`handleEvent` 里 `if (devTool_->handleEvent(e)) return;`；`update` 里 `blocksGameInput()` 只跳过游戏快捷键段、**不要提前 return 掉 `scene_->update`**（否则输入条文字不刷新）；`fixed_update` 里 `isCapturingText()` 时把移动/油门输入清零。`Config::promptRemarkOnF8=false` 可退回按 F8 直接落盘。
+- 配置 `devtool::Config`：`outputDir`（默认 `"feedback"`，相对于进程工作目录）、`hotReloadKey`（默认 F5）、`feedbackKey`（默认 F8）、`nearbyRadius`（默认 8m）、`nearbyMaxCount`（默认 8）、`captureScreenshot`（默认 true，PNG 失败回退 BMP）、`excludeNamePrefixes`（如 cityblock 传 `{"part:", "light:"}` 只留 `prefab:` 根实例）。
+- 输出文件：`feedback.txt`（人读单行摘要，可直接复制发给 AI）、`feedback.jsonl`（`gamejson` 序列化单行 JSON，含 `seq/tag/time/image/area/hint/note/yawDeg/pitchDeg/pos/nearby[]`）与 `feedback_NNNN.png`（编号跨启动按 `feedback.txt` 行数续号不覆盖旧图）。注意 **BitBlt 截屏前提是窗口前台未被其它窗口遮挡**（玩的时候按 F8 正符合）。
+- 热重载游戏侧正确姿势（参考 `CityApplication::reloadShowcaseFromJson`）：先在临时对象中完成解析+`applyPrefabSceneToBuilding` 静态审计（失败抛异常旧现场不动），成功后再 `prefabRuntime_->unloadBuilding` → 移动替换 `PrefabLibrary`（`std::map` 移动保节点地址，`PlacedPrefab.def` 指针不失效）与摆放向量（注意 `PlacedPrefab` 存 `def` 指针，所以 `InstanceRuntime` 先卸载再换 vector 内存）→ 原地赋值楼栋 `sb = rebuilt`（保持 `lb.data` 地址不变）→ `refreshWalkCollisionCache(true)`。若审计家具碰撞盒要重算，必须从「未加预制体 AABB 的干净楼栋基底」拷贝，避免旧预制体碰撞盒叠加翻倍。
+
 ## 7. OpenVisualNovel 复刻（已完成，位于 `games/visualnovel/`）
 
 **目标**：把 `E:\projects\Cpp\OpenVisualNovel`（C++ 宿主 + Lua 剧本的视觉小说框架）复刻为 GameEngineQ 里的独立游戏工程。
@@ -397,7 +412,7 @@ ecs::setComponent<RigidBody3DComp>(scene, box, rb); // 当帧 next fixed_update 
 1. **纯数据层 `games/cityblock/src/core/Prefab.h/.cpp`（不依赖 glm/SDL/ECS，可独立测）**：
    - `PrefabLibrary::loadFromDirectory(dir)`：按文件名排序读 `assets/prefabs/*.json`（`{"prefabs": {"名字": {...}}}` 或顶层映射），同名预制体重复直接抛中文异常。
    - 零件 `parts[]`：`pos`（中心）、`size`（分量 ≥0.0008m）、`color`（`[r,g,b]` 或 `"#RRGGBB"`）、`shape="cylinder"` + `segments`、`yaw`、`pivot`、`id`、`solid`（默认 true，false 不占碰撞）、`unlit`（自发光/灯泡材质）、`faceMask`。**相同非空 `id` 的零件合并成一个可动子实体**（门板+把手、抽斗+拉手），旋转中心取第一个零件 `pivot`（缺省 `pos`）；同一 `id` 内混用 `unlit` 与 lit 直接报错。
-   - 灯光 `lights[]`：`{id, offset, color, intensity, range}`，创建带 `PointLightComp` 的子实体（引擎 `collectSceneLightsForCamera` 自动按相机距离挑最近 15 盏局部光，不超 16 上限）。
+   - 灯光 `lights[]`：`{id, offset, color, intensity, range}`，创建带 `PointLightComp` 的子实体（引擎 `collectSceneLightsForCamera` 自动按相机距离优先挑局部光，不超 `kMaxSceneLights` 总槽位）。
    - 交互 `interact`：`prompt`、`promptOff`（`state==1` 时提示）、`state`（默认 0）、`radius`（0.5~8m）、`noteTitle`、`note`、`onUse` 效果数组。`onUse` 效果 `type`：
      - `rotate`：`target` 零件 id，`angleOn`（默认 85）/`angleOff`（默认 0），0.36s smoothstep 补间 `rotation.y`；`collides: true` 时每帧用子实体当前世界位置/角度重算精确 AABB 加入步行碰撞（门叶所见即碰撞）。
      - `move`：`toOn`/`toOff` 相对基准位置偏移，0.30s 补间（抽屉、推拉门）。
