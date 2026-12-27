@@ -24,11 +24,27 @@ struct ModelSubmesh {
     std::string name;                    // OBJ 的 o/g 名称（无名时为空串）
     std::vector<ModelVertex> vertices;   // 展开后的角点顶点（每个 face corner 一项）
     std::vector<glm::uvec3> triangles;   // 三角形索引（下标指向本 submesh 的 vertices）
-    std::vector<int> faceMaterialIds;    // 每个三角形对应的 OBJ 材质 id（无材质时为 -1）
+    std::vector<int> faceMaterialIds;    // 每个三角形对应的 OBJ 材质 id（无材质时为 -1，索引 ModelData.materials）
+    int materialId = -1;                 // splitModelByMaterial 产出的子网格单一材质 id；普通形状子网格为 -1
+};
+
+// MTL 材质（纯数据）：diffuseTexName 为 .mtl 里写的原始贴图路径，diffuseTexPath 为解析后的可用相对路径。
+struct ModelMaterial {
+    std::string name;
+    glm::vec3 ambient{0.2f};
+    glm::vec3 diffuse{0.8f};
+    glm::vec3 specular{0.0f};
+    glm::vec3 emission{0.0f};
+    float shininess = 0.0f;
+    float dissolve = 1.0f;               // 1 = 不透明
+    std::string diffuseTexName;          // map_Kd（可空）
+    std::string diffuseTexPath;          // 结合 .mtl / .obj 目录解析后的贴图路径（可空）
+    std::string bumpTexName;             // map_Bump / bump（可空）
 };
 
 struct ModelData {
     std::vector<ModelSubmesh> submeshes;
+    std::vector<ModelMaterial> materials; // 顺序与 tinyobj scene.materials 一致，faceMaterialIds 直接索引此数组
 };
 
 // 从 OBJ 文件加载模型（内部已做三角化与多 shape 拆分）。
@@ -50,5 +66,13 @@ void generateSubmeshUVs(ModelSubmesh& submesh, ModelUVProjection projection);
 // 仅为所有顶点 UV 都为 (0,0) 的 submesh 生成投影 UV（已有 UV 的 submesh 原样保留）。
 // 返回本次补齐 UV 的 submesh 数量。
 size_t ensureModelUVs(ModelData& model, ModelUVProjection projection = ModelUVProjection::Cylindrical);
+
+// 单独加载 .mtl 文件解析材质列表；diffuseTexPath 以 .mtl 所在目录为基准解析。
+// 成功返回 true，失败填充 errorMessage（不抛异常）。
+bool loadMtlFile(const std::string& mtlPath, std::vector<ModelMaterial>& out, std::string* errorMessage = nullptr);
+
+// 把 ModelData 中所有三角形按材质 id 归并成若干单材质子网格（按材质 id 升序稳定输出）。
+// 输出的每个子网格 materialId 即对应材质索引（无材质组为 -1），vertices/triangles/faceMaterialIds 同步重排。
+std::vector<ModelSubmesh> splitModelByMaterial(const ModelData& model);
 
 #endif //GAMEENGINEQ_MODELLOADER_H

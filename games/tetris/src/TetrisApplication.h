@@ -9,7 +9,7 @@
 // 复刻 tetris_fixed（Python 修复版）main.py 的俄罗斯方块表现与界面层：
 // 使用引擎 ecs::SceneManager 管理 Logo / 主菜单及玩法选择 / 时限输入 / 设置 / 帮助 / 单人合作局 / 对战局 场景，
 // 规则全部由纯 C++ 的 tetris::TetrisCore / tetris::BattleJudge / tetris::SimClock 驱动，
-// 消行压实后的方块滑落使用 AnimationPlugin 的 AnimationClip + ValueTimeline（easeOutCubic 先快后慢）。
+// 按钮交互使用 UiPlugin 的 UiButtonComp + UiSystem；消行压实滑落与落块缩放使用 AnimationPlugin 的 TweenComp + TweenSystem（纯数据、无闭包）。
 class TetrisApplication : public Application {
 public:
     TetrisApplication();

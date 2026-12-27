@@ -112,14 +112,16 @@ void SdlGpuRenderSystem::draw() {
     }
     targets["swapchain"] = swapchainTexture;
 
-    // 当前每个场景使用对应类型的摄像机；分别接入 2D、3D Pass。
+    // 摄像机驱动 Pass：纯 2D 场景照旧只跑 2D（CLEAR）；3D 场景先画 3D（CLEAR），若同时存在 2D 相机则用 LOAD 叠加 2D HUD。
     const auto cameras2d = ecs::searchEntity<Camera2DComp>(scene);
-    if (!cameras2d.empty()) {
-        render2dPass->draw(scene, swapchainTexture, commandBuffer);
-    }
     const auto cameras3d = ecs::searchEntity<Camera3DComp>(scene);
     if (!cameras3d.empty()) {
         render3dPass->draw(scene, swapchainTexture, commandBuffer, drawableMeshes, cameras3d.front());
+        if (!cameras2d.empty()) {
+            render2dPass->draw(scene, swapchainTexture, commandBuffer, false);
+        }
+    } else if (!cameras2d.empty()) {
+        render2dPass->draw(scene, swapchainTexture, commandBuffer, true);
     }
 
     SDL_SubmitGPUCommandBuffer(commandBuffer);

@@ -217,6 +217,11 @@ namespace {
          {1, 1, 1, 1,   0, 0, 0, 32.0f, 0, 0, 0, 0.35f,  0, 0, 0, 0}},
         {"3d_tex_unlit",   "assets/shader/3d_tex.vert.spv",   "assets/shader/3d_tex_unlit.frag.spv",    1, 1, 48,
          {1.0f, 1.0f, 1.0f, 1.0f,     0, 0, 0, 0,                   0, 8, 24, 0,                   0, 0, 0, 0}},
+        // 带线性距离雾的多光源管线：p0=RGBA叠色，p2.rgb=雾色，p3.x/y=雾起止距离（surface 传 nullptr 自动用白图走顶点色）
+        {"3d_tex_lambert_fog", "assets/shader/3d_tex.vert.spv", "assets/shader/3d_tex_lambert_fog.frag.spv", 2, 1, 48,
+         {1, 1, 1, 1, 0, 0, 0, 0, 0.93f, 0.66f, 0.50f, 0, 65.0f, 185.0f, 0, 0}},
+        {"3d_lambert_fog", "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_lambert_fog.frag.spv",   2, 0, 28,
+         {1, 1, 1, 1, 0, 0, 0, 0, 0.93f, 0.66f, 0.50f, 0, 65.0f, 185.0f, 0, 0}},
     };
 
     const Pipeline3DSpec* findPipeline3DSpec(const std::string& name) {
@@ -292,15 +297,24 @@ SDL_GPUGraphicsPipeline* Render3DPass::getOrCreatePipeline(const std::string& na
     return pipe;
 }
 
-SDL_GPUTexture* Render3DPass::ensureTexture(SDL_Surface* surface) {
+SDL_GPUTexture* Render3DPass::ensureTexture(SDL_Surface* surface, uint64_t revision) {
     if (surface == nullptr || surface->w <= 0 || surface->h <= 0 || surface->pixels == nullptr) {
         return nullptr;
     }
     TextureEntry& entry = textures[surface];
-    const uint64_t hash = hashSurfacePixels(surface);
-    if (entry.texture != nullptr && entry.width == surface->w && entry.height == surface->h &&
-        entry.pixelHash == hash) {
-        return entry.texture;
+    uint64_t pixelHashToStore = 0;
+    if (revision != 0) {
+        // 显式版本号模式：不做每帧像素哈希，版本号与尺寸未变直接复用 GPU 纹理
+        if (entry.texture != nullptr && entry.width == surface->w && entry.height == surface->h &&
+            entry.usesExplicitRevision && entry.revision == revision) {
+            return entry.texture;
+        }
+    } else {
+        pixelHashToStore = hashSurfacePixels(surface);
+        if (entry.texture != nullptr && entry.width == surface->w && entry.height == surface->h &&
+            !entry.usesExplicitRevision && entry.pixelHash == pixelHashToStore) {
+            return entry.texture;
+        }
     }
 
     SDL_Surface* rgba = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
@@ -381,7 +395,9 @@ SDL_GPUTexture* Render3DPass::ensureTexture(SDL_Surface* surface) {
         entry.texture = targetTexture;
         entry.width = surface->w;
         entry.height = surface->h;
-        entry.pixelHash = hash;
+        entry.pixelHash = pixelHashToStore;
+        entry.revision = revision;
+        entry.usesExplicitRevision = (revision != 0);
     } else if (needNewTexture && targetTexture != nullptr) {
         SDL_ReleaseGPUTexture(device, targetTexture);
     }
@@ -427,12 +443,18 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
 
     // 1) 收集当前场景贴图 surface（白图常驻兜底），清理不再被引用的 GPU 纹理缓存。
     std::unordered_set<SDL_Surface*> usedSurfaces;
+    std::unordered_map<SDL_Surface*, uint64_t> surfaceRevisions;
     const auto all3d = ecs::getEntities<Drawable3DFlag>(scene);
     for (Entity entity : all3d) {
         const auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
         if (drawable == nullptr) continue;
         SDL_Surface* surface = resolveMaterialSurface(drawable->material);
-        if (surface != nullptr) usedSurfaces.insert(surface);
+        if (surface != nullptr) {
+            usedSurfaces.insert(surface);
+            const uint64_t rev = resolveMaterialTextureRevision(drawable->material);
+            auto& slot = surfaceRevisions[surface];
+            if (rev > slot) slot = rev; // 多材质共用同一 surface 时取最大版本号，保证任一显式更新都能触发重传
+        }
     }
     usedSurfaces.insert(whiteSurface);
 
@@ -448,13 +470,18 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
     }
     // 2) 在 BeginGPURenderPass 之前完成贴图上传（GPU copy pass 不能嵌套在 render pass 内）。
     for (SDL_Surface* surface : usedSurfaces) {
-        ensureTexture(surface);
+        ensureTexture(surface, surfaceRevisions.contains(surface) ? surfaceRevisions[surface] : 0);
+    }
+
+    glm::vec4 clearColor(0.16f, 0.18f, 0.22f, 1.0f);
+    if (const auto* cameraComp = ecs::getComponentPtr<Camera3DComp>(scene, camera)) {
+        clearColor = cameraComp->clearColor;
     }
 
     // 定义颜色目标，渲染过程颜色目标 = “这次实际渲染要写到哪个纹理，怎么清空和保存”
     SDL_GPUColorTargetInfo colorTargetInfo = {
         .texture = targetTexture,
-        .clear_color = { 0.16f, 0.18f, 0.22f, 1.0f },
+        .clear_color = { clearColor.r, clearColor.g, clearColor.b, clearColor.a },
         .load_op = SDL_GPU_LOADOP_CLEAR,
         .store_op = SDL_GPU_STOREOP_STORE
     };
@@ -467,18 +494,16 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
         .stencil_store_op = SDL_GPU_STOREOP_DONT_CARE
     };
     // 启动渲染过程，同时绑定深度目标，防止背面覆盖正面。
-    // 每帧收集一次场景多光源（按实体 id 升序）并填入真实相机世界位置（由相机实体世界矩阵平移得出，不随材质写死）。
-    SceneLightsUniform lightsUniform = collectSceneLightsUniform(scene);
+    // 每帧收集一次场景多光源：平行光优先 + 局部灯按离相机距离最近优先（最多 16 盏，多余局部灯按距离裁剪不抛异常）。
+    glm::vec3 camPos{0.0f};
+    if (const auto* camTransform = ecs::getComponentPtr<Transform3DComp>(scene, camera)) {
+        const glm::mat4 camWorld = TransformSceneUtil::computeLocalToWorldMatrix(*camTransform, scene);
+        camPos = glm::vec3(camWorld[3]);
+    }
+    SceneLightsUniform lightsUniform = collectSceneLightsForCamera(scene, camPos);
     if (lightsUniform.cameraPosCount.w < 1.0f) {
         lightsUniform.lights[0] = makeFallbackDirectionalLight();
         lightsUniform.cameraPosCount.w = 1.0f;
-    }
-    if (const auto* camTransform = ecs::getComponentPtr<Transform3DComp>(scene, camera)) {
-        const glm::mat4 camWorld = TransformSceneUtil::computeLocalToWorldMatrix(*camTransform, scene);
-        const glm::vec3 camPos = glm::vec3(camWorld[3]);
-        lightsUniform.cameraPosCount.x = camPos.x;
-        lightsUniform.cameraPosCount.y = camPos.y;
-        lightsUniform.cameraPosCount.z = camPos.z;
     }
 
     SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &colorTargetInfo, 1, &depthTargetInfo);

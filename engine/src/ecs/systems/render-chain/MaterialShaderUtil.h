@@ -2,6 +2,7 @@
 #define GAMEENGINEQ_MATERIALSHADERUTIL_H
 
 #include <array>
+#include <cstdint>
 #include <string>
 
 #include "../../comps/RenderComponents.h"
@@ -43,6 +44,15 @@ inline SDL_Surface* resolveMaterialSurface(const Material& material) {
         return std::any_cast<SDL_Surface*>(it->second);
     }
     return nullptr;
+}
+
+// 可选 3D 贴图显式版本号：passRecipeMap["texture_revision"] = uint64_t。
+// 返回 0（默认，未设置）时 Render3DPass 保持旧行为（每帧对 surface 像素做 hash 以自动检测修改）；
+// 返回非 0 时跳过每帧像素哈希，仅当该版本号或贴图尺寸变化时才重新上传 GPU 纹理（适合静态大图集，省 CPU）。
+inline uint64_t resolveMaterialTextureRevision(const Material& material) {
+    const auto it = material.passRecipeMap.find("texture_revision");
+    if (it == material.passRecipeMap.end()) return 0;
+    return std::any_cast<uint64_t>(it->second);
 }
 
 #endif // GAMEENGINEQ_MATERIALSHADERUTIL_H

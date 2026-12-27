@@ -154,3 +154,85 @@ TEST_CASE("model/generateSubmeshUVs supports spherical and planar projections") 
     CHECK_NEAR(sub.vertices[1].uv.y, 0.0f, 1e-4);
     CHECK_NEAR(sub.vertices[2].uv.y, 1.0f, 1e-4);
 }
+
+namespace {
+    struct TempMtlFile {
+        std::string path;
+        explicit TempMtlFile(const std::string& content, const std::string& filename) : path(filename) {
+            std::ofstream out(path, std::ios::binary);
+            out << content;
+        }
+        ~TempMtlFile() { std::remove(path.c_str()); }
+    };
+}
+
+TEST_CASE("model/mtllib loads diffuse color and map_Kd through resolver") {
+    TempMtlFile mtl(
+        "newmtl BrickWall\n"
+        "Kd 0.75 0.25 0.15\n"
+        "Ks 0.1 0.1 0.1\n"
+        "Ns 24.0\n"
+        "map_Kd textures/brick_diffuse.png\n"
+        "newmtl GlassBlue\n"
+        "Kd 0.2 0.5 0.8\n",
+        "model_loader_pair_test.mtl");
+    TempObjFile obj(
+        "mtllib model_loader_pair_test.mtl\n"
+        "o Wall\n"
+        "v 0 0 0\nv 2 0 0\nv 2 3 0\nv 0 3 0\n"
+        "vt 0 0\nvt 2 0\nvt 2 1\nvt 0 1\n"
+        "usemtl BrickWall\n"
+        "f 1/1 2/2 3/3\n"
+        "usemtl GlassBlue\n"
+        "f 1/1 3/3 4/4\n",
+        "model_loader_pair_test.obj");
+
+    ModelData model;
+    std::string err;
+    CHECK_TRUE(loadObjModel(obj.path, model, &err));
+    CHECK_EQ(model.materials.size(), 2u);
+    CHECK_EQ(model.materials[0].name, std::string("BrickWall"));
+    CHECK_NEAR(model.materials[0].diffuse.x, 0.75f, 1e-4);
+    CHECK_NEAR(model.materials[0].diffuse.y, 0.25f, 1e-4);
+    CHECK_NEAR(model.materials[0].shininess, 24.0f, 1e-4);
+    CHECK_EQ(model.materials[0].diffuseTexName, std::string("textures/brick_diffuse.png"));
+    CHECK_TRUE(model.materials[0].diffuseTexPath.size() > 0);
+    CHECK_TRUE(model.materials[0].diffuseTexPath.find("textures/brick_diffuse.png") != std::string::npos);
+    CHECK_EQ(model.materials[1].name, std::string("GlassBlue"));
+    CHECK_NEAR(model.materials[1].diffuse.z, 0.8f, 1e-4);
+
+    CHECK_EQ(model.submeshes.size(), 1u);
+    const auto& faces = model.submeshes[0].faceMaterialIds;
+    CHECK_EQ(faces.size(), 2u);
+    CHECK_TRUE(faces[0] >= 0 && static_cast<size_t>(faces[0]) < model.materials.size());
+    CHECK_EQ(model.materials[static_cast<size_t>(faces[0])].name, std::string("BrickWall"));
+    CHECK_EQ(model.materials[static_cast<size_t>(faces[1])].name, std::string("GlassBlue"));
+
+    const auto split = splitModelByMaterial(model);
+    CHECK_EQ(split.size(), 2u);
+    CHECK_EQ(split[0].materialId, faces[0]);
+    CHECK_EQ(split[0].triangles.size(), 1u);
+    CHECK_EQ(split[0].vertices.size(), 3u);
+    CHECK_EQ(split[1].materialId, faces[1]);
+    CHECK_EQ(split[1].triangles.size(), 1u);
+}
+
+TEST_CASE("model/loadMtlFile standalone parses relative texture path") {
+    TempMtlFile mtl(
+        "newmtl ShopFront\n"
+        "Kd 0.9 0.8 0.7\n"
+        "map_Kd ./shop.png\n",
+        "model_standalone_mtl_test.mtl");
+    std::vector<ModelMaterial> mats;
+    std::string err;
+    CHECK_TRUE(loadMtlFile(mtl.path, mats, &err));
+    CHECK_EQ(mats.size(), 1u);
+    CHECK_EQ(mats[0].name, std::string("ShopFront"));
+    CHECK_NEAR(mats[0].diffuse.x, 0.9f, 1e-4);
+    CHECK_EQ(mats[0].diffuseTexName, std::string("./shop.png"));
+    CHECK_TRUE(mats[0].diffuseTexPath.find("shop.png") != std::string::npos);
+
+    std::vector<ModelMaterial> missing;
+    CHECK_FALSE(loadMtlFile("no_such_mtl_12345.mtl", missing, &err));
+    CHECK_FALSE(err.empty());
+}

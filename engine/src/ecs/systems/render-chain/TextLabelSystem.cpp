@@ -92,6 +92,7 @@ void TextLabelSystem::update(double deltaTime) {
                            state.lastText != label->text ||
                            state.fontPath != label->fontPath ||
                            state.fontSize != label->fontSize ||
+                           state.wrapWidth != label->wrapWidth ||
                            !sameColor(state.color, label->color);
         if (dirty) {
             // 先记录本次尝试的参数，避免文字非法导致每帧重复报错；内容再变时会重新触发 dirty。
@@ -99,11 +100,17 @@ void TextLabelSystem::update(double deltaTime) {
             state.fontPath = label->fontPath;
             state.fontSize = label->fontSize;
             state.color = label->color;
+            state.wrapWidth = label->wrapWidth;
 
             if (TTF_Font* font = getCachedFont(label->fontPath, label->fontSize)) {
                 SDL_Surface* rendered = nullptr;
                 if (!label->text.empty()) {
-                    rendered = TTF_RenderText_Blended(font, label->text.c_str(), label->text.size(), label->color);
+                    if (label->wrapWidth > 0) {
+                        rendered = TTF_RenderText_Blended_Wrapped(font, label->text.c_str(),
+                            label->text.size(), label->color, label->wrapWidth);
+                    } else {
+                        rendered = TTF_RenderText_Blended(font, label->text.c_str(), label->text.size(), label->color);
+                    }
                     if (rendered == nullptr) {
                         std::cerr << "TextLabel 文字渲染失败 '" << label->text << "'：" << SDL_GetError() << std::endl;
                     }

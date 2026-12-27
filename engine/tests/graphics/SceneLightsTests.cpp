@@ -139,3 +139,44 @@ TEST_CASE("graphics/SceneLights spot light computes cos cones and rejects invali
     ecs::setComponent<SpotLightComp>(&scene, e, s);
     CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::invalid_argument);
 }
+
+TEST_CASE("graphics/SceneLights camera priority picks nearest 16 local lights and keeps directionals without throwing") {
+    ecs::Scene scene;
+    DirectionalLightComp sun{};
+    sun.direction = {-0.4f, -0.8f, -0.3f};
+    sun.color = {1.0f, 0.9f, 0.8f};
+    sun.intensity = 1.0f;
+    const Entity sunEntity = ecs::createEntity(&scene);
+    ecs::setComponent<DirectionalLightComp>(&scene, sunEntity, sun);
+
+    // 建 20 盏远处灯（id 较小）+ 20 盏近处灯（id 较大，验证不会被 id 顺序挤掉）
+    for (int i = 0; i < 20; ++i) {
+        const float x = 500.0f + static_cast<float>(i) * 10.0f;
+        makePointLight(&scene, {x, 1.0f, 0.0f}, {1.0f, 1.0f, 1.0f}, 30.0f);
+    }
+    for (int i = 0; i < 20; ++i) {
+        const float x = 2.0f + static_cast<float>(i) * 2.0f; // 距相机 2..40m，共 20 盏近灯
+        makePointLight(&scene, {x, 1.0f, 0.0f}, {0.2f, 0.4f, 0.9f}, 15.0f);
+    }
+
+    // 旧接口保持“按实体 id 升序、超 16 抛异常”的契约不变
+    CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::runtime_error);
+
+    // 相机优先接口：超过 16 盏局部灯不抛异常，且最近的灯排在最前、平行光始终保留
+    const glm::vec3 camPos{0.0f, 1.0f, 0.0f};
+    const auto u = collectSceneLightsForCamera(&scene, camPos);
+    CHECK_NEAR(u.cameraPosCount.w, 16.0f, 1e-5f);
+    CHECK_NEAR(u.cameraPosCount.x, camPos.x, 1e-5f);
+    CHECK_NEAR(u.cameraPosCount.z, camPos.z, 1e-5f);
+    CHECK_EQ(u.lights[0].directionType.w, 0.0f); // 第 0 盏是平行光
+    CHECK_NEAR(u.lights[1].positionRange.x, 2.0f, 1e-4f); // 最近的点光源（x=2）紧随平行光，而不是 id 更小的 500m 灯
+    CHECK_NEAR(u.lights[1].positionRange.z, 0.0f, 1e-4f);
+    // 已装入的局部灯应全是距离 < 500 的近灯（远处的 500m 外点光全被裁掉）
+    for (int i = 1; i < 16; ++i) {
+        CHECK_TRUE(u.lights[i].positionRange.x < 100.0f);
+    }
+
+    // 非法配置在相机优先接口下照样抛异常（不静默忽略）
+    makePointLight(&scene, {0.0f, 1.0f, 2.0f}, {1.0f, 1.0f, 1.0f}, -2.0f);
+    CHECK_THROWS_AS(collectSceneLightsForCamera(&scene, camPos), std::invalid_argument);
+}

@@ -1,0 +1,1489 @@
+#include "CityApplication.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <iostream>
+#include <stdexcept>
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_pixels.h>
+
+#include "ChunkMeshBuilder.h"
+#include "MeshBuilder.h"
+#include "TownExterior.h"
+#include "ModelLoader.h"
+#include "Physics3DComponents.h"
+#include "Physics3DSystem.h"
+#include "core/Context.hpp"
+#include "core/SurfaceLoader.h"
+#include "ecs/BaseComponents.h"
+#include "ecs/Util.h"
+#include "ecs/comps/LightComponents.h"
+#include "ecs/comps/TextComponents.h"
+#include "ecs/systems/render-chain/SdlGpuRenderSystem.h"
+#include "ecs/systems/render-chain/TextLabelSystem.h"
+#include "ecs/util/Entity2DUtil.h"
+#include "ecs/util/TransformSceneUtil.h"
+#include "input/InputState.h"
+
+namespace {
+    constexpr const char* FONT_PATH = "assets/font/1.ttf";
+    constexpr uint32_t WORLD_SEED = 20261227u;
+    constexpr float PI_F = 3.14159265358979323846f;
+
+    constexpr glm::vec3 FOG_COLOR(0.93f, 0.66f, 0.50f);
+    constexpr float FOG_START = 115.0f;          // 固定城区内建筑保持清晰，远景地平线柔和入雾
+    constexpr float FOG_END = 380.0f;
+    constexpr float TOWN_BOUND = 228.0f;         // 手工固定城驾驶边界（外环马路 ±224 之外）
+    constexpr float INTERIOR_DRAW_DIST = 54.0f; // 室内网格只在贴近楼栋时激活，控制开启的室内三角形数  // 距楼外墙外沿小于该距离才开启室内网格实体
+    constexpr int LIGHT_POOL_COUNT = 10;
+    constexpr int MINIMAP_POOL_SIZE = 104;
+
+    SDL_Color C(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255) { return SDL_Color{r, g, b, a}; }
+
+    void fillRect(SDL_Surface* surf, int x, int y, int w, int h, Uint32 rgba) {
+        const SDL_Rect r{x, y, w, h};
+        SDL_FillSurfaceRect(surf, &r, rgba);
+    }
+
+    Material makeHudMaterialLocal(SDL_Surface* surf) {
+        Material m;
+        m.passRecipeMap["shader_pipeline"] = std::string("texture");
+        m.passRecipeMap["2dprocess"] = SoftRecipe{"2dprocess", {255, 255, 255, 255}, surf};
+        return m;
+    }
+    float approxTextWidth(const std::string& text, int fontSize) {
+        float w = 0.0f;
+        const float s = static_cast<float>(fontSize);
+        for (size_t i = 0; i < text.size();) {
+            const unsigned char b = static_cast<unsigned char>(text[i]);
+            if (b < 0x80) { w += s * 0.55f; ++i; }
+            else if ((b & 0xE0) == 0xC0) { w += s * 0.60f; i += 2; }
+            else if ((b & 0xF0) == 0xE0) { w += s; i += 3; }
+            else { w += s; i += 4; }
+        }
+        return w;
+    }
+
+    std::string relativeDirectionLabel(float actorYawDeg, float dx, float dz) {
+        const float targetYaw = std::atan2(-dx, -dz) * 180.0f / PI_F;
+        float rel = targetYaw - actorYawDeg;
+        while (rel > 180.0f) rel -= 360.0f;
+        while (rel < -180.0f) rel += 360.0f;
+        const float a = std::fabs(rel);
+        if (a >= 160.0f) return "正后方";
+        if (a < 22.0f) return "正前方";
+        if (rel < 0.0f) {
+            if (a < 65.0f) return "右前方";
+            if (a < 118.0f) return "右侧";
+            return "右后方";
+        }
+        if (a < 65.0f) return "左前方";
+        if (a < 118.0f) return "左侧";
+        return "左后方";
+    }
+
+    float wrapDeg(float a) {
+        while (a > 180.0f) a -= 360.0f;
+        while (a < -180.0f) a += 360.0f;
+        return a;
+    }
+}
+
+CityApplication::~CityApplication() {
+    if (window_ != nullptr) {
+        SDL_SetWindowRelativeMouseMode(window_, false);
+    }
+    // 手动释放：先析构 Scene（调各 System::end）与 System（释放 GPU 资源），再释放本文件创建的源贴图
+    scene_.reset();
+    ownedSystems_.clear();
+    for (SDL_Surface* s : ownedSurfaces_) {
+        if (s != nullptr) SDL_DestroySurface(s);
+    }
+    ownedSurfaces_.clear();
+}
+
+SDL_Surface* CityApplication::trackSurface(SDL_Surface* s) {
+    if (s == nullptr) throw std::runtime_error("创建 SDL_Surface 失败");
+    ownedSurfaces_.push_back(s);
+    return s;
+}
+
+SDL_Surface* CityApplication::makeSolidSurface(SDL_Color c) {
+    SDL_Surface* s = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_RGBA32);
+    if (s == nullptr) throw std::runtime_error("创建 1x1 颜色贴图失败");
+    SDL_FillSurfaceRect(s, nullptr, SDL_MapSurfaceRGBA(s, c.r, c.g, c.b, c.a));
+    return trackSurface(s);
+}
+
+SDL_Surface* CityApplication::createAsphaltSurface() {
+    SDL_Surface* s = SDL_CreateSurface(128, 128, SDL_PIXELFORMAT_RGBA32);
+    if (!s) throw std::runtime_error("创建沥青贴图失败");
+    for (int y = 0; y < 128; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            uint32_t h = static_cast<uint32_t>(x * 374761393u + y * 668265263u);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            const int n = static_cast<int>((h >> 24) & 0x1F) - 16;
+            const int v = std::clamp(78 + n, 54, 104);
+            fillRect(s, x, y, 1, 1, SDL_MapSurfaceRGBA(s, static_cast<Uint8>(v), static_cast<Uint8>(v + 1), static_cast<Uint8>(v + 3), 255));
+        }
+    }
+    return trackSurface(s);
+}
+
+SDL_Surface* CityApplication::createSidewalkSurface() {
+    SDL_Surface* s = SDL_CreateSurface(128, 128, SDL_PIXELFORMAT_RGBA32);
+    if (!s) throw std::runtime_error("创建人行道贴图失败");
+    for (int y = 0; y < 128; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            const bool line = (x % 64 == 0) || (y % 64 == 0);
+            const uint8_t base = line ? 138 : 168;
+            fillRect(s, x, y, 1, 1, SDL_MapSurfaceRGBA(s, base, static_cast<Uint8>(base - 2), static_cast<Uint8>(base - 8), 255));
+        }
+    }
+    return trackSurface(s);
+}
+
+SDL_Surface* CityApplication::createPlasterSurface() {
+    // 明亮中性的细微颗粒素色贴图：乘顶点色后保留墙面/家具/标线颜色，并提供轻微表面质感
+    SDL_Surface* s = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_RGBA32);
+    if (!s) throw std::runtime_error("创建墙面素色贴图失败");
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            uint32_t h = static_cast<uint32_t>(x * 2246822519u + y * 3266489917u);
+            h ^= h >> 15;
+            const uint8_t v = static_cast<Uint8>(236 + (h & 0x13)); // 236..255
+            fillRect(s, x, y, 1, 1, SDL_MapSurfaceRGBA(s, v, v, v, 255));
+        }
+    }
+    return trackSurface(s);
+}
+
+SDL_Surface* CityApplication::createSkySurface() {
+    // 1024×2048 晚霞天空图：按世界高度折算回原 540m 梯度坐标，保证远山/落日仰角不变且高处纯色天顶无缝延伸到 y=1900
+    constexpr int W = 1024, H = 2048;
+    SDL_Surface* s = SDL_CreateSurface(W, H, SDL_PIXELFORMAT_RGBA32);
+    if (!s) throw std::runtime_error("创建天空渐变贴图失败");
+    struct Stop { float pos; glm::vec3 col; };
+    constexpr float skyYTop = 1900.0f, skyYBot = -80.0f;
+    constexpr float vHorizon = skyYTop / (skyYTop - skyYBot);
+    const Stop stops[5] = {
+        {0.00f, {42, 66, 124}},
+        {0.32f, {118, 108, 164}},
+        {0.60f, {216, 142, 138}},
+        {0.78f, {246, 174, 122}},
+        {vHorizon, {237, 168, 128}}
+    };
+    const glm::vec3 fogExact(237.0f, 168.0f, 128.0f);
+    Uint32* pixels = static_cast<Uint32*>(s->pixels);
+    const int stride = static_cast<int>(s->pitch / 4);
+    for (int y = 0; y < H; ++y) {
+        const float vRaw = static_cast<float>(y) / static_cast<float>(H - 1);
+        const float worldY = skyYTop - vRaw * (skyYTop - skyYBot);
+        const float v = 0.85185f - worldY / 540.0f; // 原 540m 天空墙高度坐标（地平线 v=0.85185 对应 y=0）
+        Uint32* row = pixels + y * stride;
+        for (int x = 0; x < W; ++x) {
+            glm::vec3 cc = fogExact;
+            if (v < vHorizon) {
+                cc = (v <= 0.0f) ? stops[0].col : stops[4].col;
+                for (int i = 0; i < 4; ++i) {
+                    if (v >= stops[i].pos && v <= stops[i + 1].pos) {
+                        const float t = (v - stops[i].pos) / (stops[i + 1].pos - stops[i].pos);
+                        cc = stops[i].col * (1.0f - t) + stops[i + 1].col * t;
+                        break;
+                    }
+                }
+                const float u = static_cast<float>(x) / static_cast<float>(W);
+                const float uu = u * 6.2831853f;
+                auto cloud = [&](float uc, float vc, float hw, float hh, glm::vec3 col, float strength) {
+                    float du = std::fabs(u - uc);
+                    if (du > 0.5f) du = 1.0f - du;
+                    const float e = std::exp(-(du * du) / (hw * hw) - ((v - vc) * (v - vc)) / (hh * hh));
+                    cc = cc * (1.0f - e * strength) + col * (e * strength);
+                };
+                cloud(0.08f, 0.45f, 0.055f, 0.016f, {255, 202, 178}, 0.55f);
+                cloud(0.21f, 0.62f, 0.070f, 0.013f, {250, 188, 160}, 0.50f);
+                cloud(0.36f, 0.36f, 0.060f, 0.015f, {218, 172, 186}, 0.45f);
+                cloud(0.58f, 0.56f, 0.085f, 0.018f, {255, 204, 166}, 0.58f);
+                cloud(0.77f, 0.41f, 0.050f, 0.012f, {224, 178, 186}, 0.42f);
+                cloud(0.90f, 0.68f, 0.075f, 0.013f, {255, 198, 158}, 0.52f);
+
+                float du = std::fabs(u - 0.145f);
+                if (du > 0.5f) du = 1.0f - du;
+                const float dx = du / 0.034f, dy = (v - 0.775f) / 0.036f;
+                const float r2 = dx * dx + dy * dy;
+                if (r2 < 1.0f) {
+                    cc = glm::mix(glm::vec3(255, 238, 188), glm::vec3(255, 206, 130), std::sqrt(r2));
+                } else if (r2 < 4.5f) {
+                    const float glow = std::exp(-(r2 - 1.0f) * 1.4f) * 0.42f;
+                    cc = cc * (1.0f - glow) + glm::vec3(255, 214, 150) * glow;
+                }
+
+                const float ridgeFar = 0.828f - (0.012f * std::sin(uu * 5.0f + 0.4f) + 0.008f * std::sin(uu * 11.0f + 1.7f) + 0.004f * std::sin(uu * 23.0f));
+                if (v >= ridgeFar) {
+                    const float t = (v - ridgeFar) / (vHorizon - ridgeFar);
+                    cc = glm::mix(glm::vec3(178, 132, 148), fogExact, t * 0.75f);
+                }
+                const float ridgeNear = 0.838f - (0.007f * std::sin(uu * 7.0f + 2.2f) + 0.005f * std::sin(uu * 17.0f + 0.8f));
+                if (v >= ridgeNear) {
+                    const float t = (v - ridgeNear) / (vHorizon - ridgeNear);
+                    cc = glm::mix(glm::vec3(156, 116, 134), fogExact, t * 0.8f);
+                }
+            }
+            row[x] = SDL_MapSurfaceRGBA(s, static_cast<Uint8>(std::clamp(cc.x, 0.0f, 255.0f)),
+                                       static_cast<Uint8>(std::clamp(cc.y, 0.0f, 255.0f)),
+                                       static_cast<Uint8>(std::clamp(cc.z, 0.0f, 255.0f)), 255);
+        }
+    }
+    return trackSurface(s);
+}
+
+Material CityApplication::makeFogLitMaterial(SDL_Surface* surface) {
+    Material m;
+    m.passRecipeMap["shader_pipeline"] = std::string("3d_tex_lambert_fog");
+    m.passRecipeMap["3dprocess"] = SoftRecipe{"3d_tex_lambert_fog", {255, 255, 255, 255}, surface};
+    m.passRecipeMap["texture_revision"] = uint64_t(1); // 贴图内容创建后不变，免每帧像素哈希
+    std::array<float, 16> p{};
+    p[0] = 1.0f; p[1] = 1.0f; p[2] = 1.0f; p[3] = 1.0f;
+    p[8] = FOG_COLOR.x; p[9] = FOG_COLOR.y; p[10] = FOG_COLOR.z;
+    p[12] = FOG_START; p[13] = FOG_END;
+    m.passRecipeMap["frag_params"] = p;
+    return m;
+}
+
+Material CityApplication::makeUnlitMaterial(SDL_Surface* surface) {
+    Material m;
+    m.passRecipeMap["shader_pipeline"] = std::string("3d_tex_unlit");
+    m.passRecipeMap["3dprocess"] = SoftRecipe{"3d_tex_unlit", {255, 255, 255, 255}, surface};
+    m.passRecipeMap["texture_revision"] = uint64_t(1);
+    std::array<float, 16> p{};
+    p[0] = 1.0f; p[1] = 1.0f; p[2] = 1.0f; p[3] = 1.0f;
+    m.passRecipeMap["frag_params"] = p;
+    return m;
+}
+
+Entity CityApplication::addStaticMesh(const Mesh& mesh, const Material& mat, const glm::vec3& pos) {
+    const Entity e = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), e, ecs::Enabled{true});
+    ecs::setComponent<Transform3DComp>(scene_.get(), e,
+        Transform3DComp{{{pos.x, pos.y, pos.z}, {0, 0, 0}, {1, 1, 1}}});
+    ecs::setComponent<Drawable3DFlag>(scene_.get(), e, Drawable3DFlag{mat, mesh});
+    return e;
+}
+
+Entity CityApplication::addHudRect(float leftPx, float topPx, float w, float h, SDL_Color color, int zOrder) {
+    SDL_Surface* s = makeSolidSurface(color);
+    const Entity e = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), e, ecs::Enabled{true});
+    const glm::vec2 center = hudWorldPos(leftPx + w * 0.5f, topPx + h * 0.5f);
+    ecs::setComponent<Transform2DComp>(scene_.get(), e,
+        Transform2DComp{Transform2D{center, 0.0f, glm::vec2(w, h)}, nullptr});
+    ecs::setComponent<Drawable2DFlag>(scene_.get(), e, Drawable2DFlag{zOrder, makeHudMaterialLocal(s), Mesh{}});
+    return e;
+}
+
+Entity CityApplication::addHudLabel(const std::string& text, float centerPxX, float centerPxY, int fontSize, SDL_Color color, int zOrder) {
+    const Entity e = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), e, ecs::Enabled{true});
+    ecs::setComponent<Transform2DComp>(scene_.get(), e,
+        Transform2DComp{Transform2D{hudWorldPos(centerPxX, centerPxY), 0.0f, glm::vec2(1.0f, 1.0f)}, nullptr});
+    ecs::setComponent<TextLabelComp>(scene_.get(), e, TextLabelComp{text, FONT_PATH, fontSize, color, zOrder});
+    return e;
+}
+
+void CityApplication::init() {
+    window_ = ApplicationContext::getInstance().get<SDL_Window*>("window");
+    carGroundY_ = city::ROAD_Y;
+
+    SDL_Surface* asphaltTex = createAsphaltSurface();
+    SDL_Surface* sidewalkTex = createSidewalkSurface();
+    SDL_Surface* plasterTex = createPlasterSurface();
+    SDL_Surface* skyTex = createSkySurface();
+
+    roadMat_ = makeFogLitMaterial(asphaltTex);
+    walkMat_ = makeFogLitMaterial(sidewalkTex);
+    trimMat_ = makeFogLitMaterial(plasterTex);
+    interiorMat_ = makeFogLitMaterial(plasterTex);
+    if (auto it = interiorMat_.passRecipeMap.find("frag_params"); it != interiorMat_.passRecipeMap.end()) {
+        // 3D 无阴影贴图，室内会吃到穿过屋顶的太阳漫反射；压低室内反照率配合室内暖灯避免墙面过曝纯白
+        if (auto* p = std::any_cast<std::array<float, 16>>(&it->second)) {
+            (*p)[0] = 0.56f; (*p)[1] = 0.54f; (*p)[2] = 0.51f;
+        }
+    }
+    unlitMat_ = makeUnlitMaterial(nullptr);
+
+    // 1) 系统与显式顺序：物理 fixed_update=20，文本 update=10，渲染 draw=100
+    auto renderSys = std::make_unique<SdlGpuRenderSystem>();
+    auto textSys = std::make_unique<TextLabelSystem>();
+    auto physSys = std::make_unique<Physics3DSystem>();
+    renderSystem_ = renderSys.get();
+    textSystem_ = textSys.get();
+    physics_ = physSys.get();
+    ownedSystems_.push_back(std::move(renderSys));
+    ownedSystems_.push_back(std::move(textSys));
+    ownedSystems_.push_back(std::move(physSys));
+
+    scene_ = std::make_unique<ecs::Scene>();
+    ecs::ExecutionOrders physOrd;
+    physOrd.fixed_update_order = 20;
+    ecs::addSystem(scene_.get(), physics_, physOrd);
+    ecs::ExecutionOrders textOrd;
+    textOrd.update_order = 10;
+    ecs::addSystem(scene_.get(), textSystem_, textOrd);
+    ecs::ExecutionOrders drawOrd;
+    drawOrd.draw_order = 100;
+    ecs::addSystem(scene_.get(), renderSystem_, drawOrd);
+
+    // 2) 光照：黄昏暖阳主平行光 + 冷蓝补光；室内灯光由动态点光源池按最近房间分配
+    {
+        const Entity sun = ecs::createEntity(scene_.get());
+        ecs::setComponent<ecs::Enabled>(scene_.get(), sun, ecs::Enabled{true});
+        DirectionalLightComp d{};
+        d.direction = {-0.52f, -0.66f, -0.42f};
+        d.color = {1.0f, 0.88f, 0.74f};
+        d.intensity = 1.05f;
+        ecs::setComponent<DirectionalLightComp>(scene_.get(), sun, d);
+
+        const Entity fill = ecs::createEntity(scene_.get());
+        ecs::setComponent<ecs::Enabled>(scene_.get(), fill, ecs::Enabled{true});
+        DirectionalLightComp f{};
+        f.direction = {0.6f, -0.48f, 0.5f};
+        f.color = {0.62f, 0.74f, 1.0f};
+        f.intensity = 0.46f;
+        ecs::setComponent<DirectionalLightComp>(scene_.get(), fill, f);
+
+        for (int i = 0; i < LIGHT_POOL_COUNT; ++i) {
+            const Entity le = ecs::createEntity(scene_.get());
+            ecs::setComponent<ecs::Enabled>(scene_.get(), le, ecs::Enabled{false});
+            ecs::setComponent<Transform3DComp>(scene_.get(), le, Transform3DComp{{{0, -50.0f, 0}, {0, 0, 0}, {1, 1, 1}}});
+            PointLightComp pl{};
+            pl.color = {1.0f, 0.86f, 0.66f};
+            pl.intensity = 0.85f;
+            pl.range = 8.2f;
+            ecs::setComponent<PointLightComp>(scene_.get(), le, pl);
+            lightPoolEntities_.push_back(le);
+        }
+    }
+
+    // 3) 玩家小车（初始在 x=0 大道东侧右行车道，朝 -Z 直行）
+    {
+        Mesh carBody, carLights;
+        buildPlayerCarMeshes(carBody, carLights);
+        car_.x = 4.5f; car_.z = 24.0f; car_.yawDeg = 0.0f; car_.speed = 0.0f;
+        Material bodyMat = makeFogLitMaterial(nullptr);
+        carEntity_ = addStaticMesh(carBody, bodyMat, {car_.x, 0.01f, car_.z});
+        carLightsEntity_ = ecs::createEntity(scene_.get());
+        ecs::setComponent<ecs::Enabled>(scene_.get(), carLightsEntity_, ecs::Enabled{true});
+        Transform3DComp childTc{Transform3D{glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f)}, carEntity_};
+        ecs::setComponent<Transform3DComp>(scene_.get(), carLightsEntity_, childTc);
+        ecs::setComponent<Drawable3DFlag>(scene_.get(), carLightsEntity_,
+            Drawable3DFlag{makeUnlitMaterial(nullptr), carLights});
+    }
+
+    // 4) 天空穹四面墙（跟随相机 XZ 平移；yTop=1900 让抬头看钟楼尖顶也不会露出墙上沿清屏色，地平线仍在 y=0）
+    {
+        const float S = 560.0f, yTop = 1900.0f, yBot = -80.0f;
+        MeshBuilder sky;
+        const glm::vec4 white(1, 1, 1, 1);
+        sky.addQuad({-S, yTop, -S}, {-S, yTop, S}, {-S, yBot, S}, {-S, yBot, -S}, {1, 0, 0}, white, 1.0f, 1.0f);
+        sky.addQuad({S, yTop, S}, {S, yTop, -S}, {S, yBot, -S}, {S, yBot, S}, {-1, 0, 0}, white, 1.0f, 1.0f);
+        sky.addQuad({S, yTop, -S}, {-S, yTop, -S}, {-S, yBot, -S}, {S, yBot, -S}, {0, 0, 1}, white, 1.0f, 1.0f);
+        sky.addQuad({-S, yTop, S}, {S, yTop, S}, {S, yBot, S}, {-S, yBot, S}, {0, 0, -1}, white, 1.0f, 1.0f);
+        skyEntity_ = addStaticMesh(sky.toMesh(), makeUnlitMaterial(skyTex));
+    }
+
+    // 5) 快递目标光柱（光柱 + 悬浮旋转方块 + 地面方框）
+    {
+        MeshBuilder pillarB, markerB, ringB;
+        pillarB.addBox({0, 12.0f, 0}, {0.8f, 24.0f, 0.8f}, {1, 1, 1, 1}, 0, 0, 31);
+        markerB.addRotatedBox({0, 0, 0}, 45.0f, {1.6f, 1.6f, 1.6f}, {1, 1, 1, 1}, 63);
+        const float r = 6.5f;
+        ringB.addBox({0, 0, -r}, {2.0f * r + 0.4f, 0.08f, 0.4f}, {1, 1, 1, 1}, 0, 0, 63);
+        ringB.addBox({0, 0, r}, {2.0f * r + 0.4f, 0.08f, 0.4f}, {1, 1, 1, 1}, 0, 0, 63);
+        ringB.addBox({-r, 0, 0}, {0.4f, 0.08f, 2.0f * r}, {1, 1, 1, 1}, 0, 0, 63);
+        ringB.addBox({r, 0, 0}, {0.4f, 0.08f, 2.0f * r}, {1, 1, 1, 1}, 0, 0, 63);
+
+        Material orange = makeUnlitMaterial(nullptr);
+        beaconPillar_ = addStaticMesh(pillarB.toMesh(), orange);
+        beaconMarker_ = addStaticMesh(markerB.toMesh(), orange);
+        beaconRing_ = addStaticMesh(ringB.toMesh(), orange);
+    }
+
+    // 6) 相机（3D 主相机 + 2D HUD 相机同场景叠加）
+    camera3d_ = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), camera3d_, ecs::Enabled{true});
+    ecs::setComponent<Transform3DComp>(scene_.get(), camera3d_,
+        Transform3DComp{{{car_.x, 6.0f, car_.z + 12.0f}, {-15.0f, 0.0f, 0.0f}, {1, 1, 1}}});
+    Camera3DComp cam3d{54.0f, 16.0f / 9.0f, 0.15f, 2800.0f, "swapchain"};
+    cam3d.clearColor = glm::vec4(FOG_COLOR.x, FOG_COLOR.y, FOG_COLOR.z, 1.0f);
+    ecs::setComponent<Camera3DComp>(scene_.get(), camera3d_, cam3d);
+
+    camera2d_ = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), camera2d_, ecs::Enabled{true});
+    ecs::setComponent<Transform2DComp>(scene_.get(), camera2d_,
+        Transform2DComp{Transform2D{glm::vec2(0.0f, 0.0f), 0.0f, glm::vec2(1.0f, 1.0f)}, nullptr});
+    ecs::setComponent<Camera2DComp>(scene_.get(), camera2d_, Camera2DComp{1280.0f, 720.0f, "swapchain"});
+
+    initBeaconAndHud();
+
+    // 7) 二次元角色静态摆放（本地模型 +X 为前方，经 Ry(yaw) 后正前方向量对应 (-sin(yaw+90°), -cos(yaw+90°)) 关系见实机微调）
+    loadShowcaseCharacters();
+
+    // 8) 手工固定大城区「夕坂」一次性全部加载，不做无限随机流式生成
+    loadCuratedTown();
+    refreshCarObstacles();
+    nearbyWaypoints_ = townPlan_.roadWaypoints;
+    mission_.maxTargetRange = 650.0f; // 目标都在城内固定路网，不会因探索距离重掷
+    mission_.reset(nearbyWaypoints_, 20261227u, {car_.x, car_.z});
+
+    scene_->start();
+    lastPerfTick_ = SDL_GetTicks();
+    updateCamera(0.016);
+    updateSky({car_.x, 5.0f, car_.z + 12.0f});
+    updateBeacon();
+    updateHud();
+    updateMinimap();
+    updateDebugStats(0.0f, true); // 启动即打印一次实体/网格统计
+}
+
+void CityApplication::initBeaconAndHud() {
+    hudPanel_ = addHudRect(14, 12, 510, 188, C(12, 16, 26, 190), 10);
+    hudSpeedPanel_ = addHudRect(1046, 14, 218, 92, C(12, 16, 26, 185), 10);
+    debugPanel_ = addHudRect(1046, 114, 218, 108, C(10, 16, 24, 205), 10);
+    debugLabels_.clear();
+    for (int i = 0; i < 4; ++i) {
+        debugLabels_.push_back(addHudLabel("", 1056.0f, 132.0f + i * 24.0f, 16, C(170, 255, 192), 29));
+    }
+    hudHelpPanel_ = addHudRect(290, 184, 700, 280, C(12, 16, 26, 215), 20);
+    hudToastPanel_ = addHudRect(390, 184, 500, 44, C(16, 22, 32, 205), 25);
+
+    titleLabel_ = addHudLabel("", 34, 40, 23, C(255, 218, 140), 12);
+    moneyLabel_ = addHudLabel("", 34, 78, 21, C(240, 244, 250), 12);
+    taskLabel_ = addHudLabel("", 34, 112, 20, C(255, 170, 90), 12);
+    distLabel_ = addHudLabel("", 34, 144, 19, C(210, 222, 236), 12);
+    locLabel_ = addHudLabel("", 34, 178, 18, C(150, 226, 255), 12);
+    speedLabel_ = addHudLabel("0 km/h", 1155.0f, 58, 34, C(255, 255, 255), 12);
+    addHudRect(100, 668, 1080, 36, C(12, 16, 26, 188), 11); // 底部提示底衬
+    hintLabel_ = addHudLabel("", 640.0f, 688.0f, 17, C(235, 236, 240), 12);
+    toastLabel_ = addHudLabel("", 640.0f, 206.0f, 22, C(255, 236, 170), 26);
+    helpLabel_ = addHudLabel(
+        "夕坂是一座手工搭建的固定大城区：4×4 个主题街区、四十余栋不同立面与屋顶的楼，都可以走进去。\n"
+        "驾驶：W/S 油门倒车  A D 转向  Space 手刹  V 视角  滚轮调距  F 下车  R 复位\n"
+        "步行：WASD 移动  ← → 转向（左键点画面锁定鼠标视角，Esc 释放）  Shift 奔跑  Space 跳跃  F 上车  T 回车旁\n"
+        "二次元角色：C 站到角色身旁，G 角色近景环绕相机（←→ 环绕、↑↓ 远近）。车载 V 循环切换追尾/车头/高位/全城鸟瞰视角。\n"
+        "调试信息：右上角实时显示帧率、实体数与三角形数；F3 开关调试面板，P 立即向控制台打印详细统计。\n"
+        "物流光柱玩法保留：橙色取货 -> 绿色送达拿钱；左下角小地图可看周边道路与楼块。",
+        640.0f, 322.0f, 18, C(228, 234, 244), 22);
+    if (auto* lbl = ecs::getComponentPtr<TextLabelComp>(scene_.get(), helpLabel_)) lbl->wrapWidth = 660;
+
+    minimapFrame_ = addHudRect(12, 206, 200, 200, C(224, 232, 242, 255), 14);
+    minimapBg_ = addHudRect(16, 210, 192, 192, C(20, 27, 38, 255), 15);
+    minimapPool_.reserve(MINIMAP_POOL_SIZE);
+    for (int i = 0; i < MINIMAP_POOL_SIZE; ++i) {
+        minimapPool_.push_back(ecs2d::createColorRect2D(scene_.get(), 0.0f, 0.0f, 2.0f, 2.0f,
+                                                        {1.0f, 1.0f, 1.0f, 0.0f}, 30 + i, false));
+    }
+}
+
+float CityApplication::distToAABB(float px, float pz, const city::AABB& box) const {
+    const float dx = std::max({box.minX - px, 0.0f, px - box.maxX});
+    const float dz = std::max({box.minZ - pz, 0.0f, pz - box.maxZ});
+    return std::sqrt(dx * dx + dz * dz);
+}
+
+float CityApplication::distToLoadedChunk(const LoadedChunk& ch, float px, float pz) const {
+    return distToAABB(px, pz, city::AABB{ch.data.minX, ch.data.minZ, ch.data.maxX, ch.data.maxZ});
+}
+
+void CityApplication::loadCuratedTown() {
+    townPlan_ = city::generateCuratedTown();
+    buildingCount_ = static_cast<int>(townPlan_.buildings.size());
+
+    // 整城静态外观合并成 4 个网格实体（路面/人行道/建筑立面与园林/自发光），无区块拼接、无流式卸载
+    TownStaticMeshes tm = buildTownStaticMeshes(townPlan_);
+    addStaticMesh(tm.road, roadMat_);
+    addStaticMesh(tm.walk, walkMat_);
+    addStaticMesh(tm.solid, trimMat_);
+    addStaticMesh(tm.emissive, unlitMat_);
+
+    const glm::vec2 focus = activeActorXZ();
+    for (size_t si = 0; si < townPlan_.sectors.size(); ++si) {
+        const city::TownSector& sec = townPlan_.sectors[si];
+        LoadedChunk lc;
+        lc.data.cx = sec.sx; lc.data.cz = sec.sz;
+        lc.data.minX = sec.minX; lc.data.maxX = sec.maxX;
+        lc.data.minZ = sec.minZ; lc.data.maxZ = sec.maxZ;
+        lc.data.buildings = sec.buildings;
+        lc.data.props = sec.props;
+
+        // 每个分桶只建一个静态地面物理盒（供纸箱/垃圾桶落在地面上；第一个分桶覆盖全城）
+        if (si == 0) {
+            const Entity ge = ecs::createEntity(scene_.get());
+            ecs::setComponent<Transform3DComp>(scene_.get(), ge,
+                Transform3DComp{{{0.0f, city::SIDEWALK_Y - 1.0f, 0.0f}, {0, 0, 0}, {1, 1, 1}}});
+            RigidBody3DComp rb{};
+            rb.bodyType = b3_staticBody;
+            rb.shape = PhysicsShape3D::Box;
+            rb.halfExtents = {233.0f, 1.0f, 233.0f};
+            rb.friction = 0.7f;
+            ecs::setComponent<RigidBody3DComp>(scene_.get(), ge, rb);
+            lc.allEntities.push_back(ge);
+        }
+
+        for (const auto& bd : lc.data.buildings) {
+            {
+                const Entity be = ecs::createEntity(scene_.get());
+                const float w = bd.footprint.maxX - bd.footprint.minX;
+                const float d = bd.footprint.maxZ - bd.footprint.minZ;
+                const float h = city::INTERIOR_FLOOR_Y0 + bd.floors * city::FLOOR_H;
+                ecs::setComponent<Transform3DComp>(scene_.get(), be,
+                    Transform3DComp{{{(bd.footprint.minX + bd.footprint.maxX) * 0.5f, h * 0.5f, (bd.footprint.minZ + bd.footprint.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
+                RigidBody3DComp rb{};
+                rb.bodyType = b3_staticBody;
+                rb.shape = PhysicsShape3D::Box;
+                rb.halfExtents = {w * 0.5f, h * 0.5f, d * 0.5f};
+                ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
+                lc.allEntities.push_back(be);
+            }
+
+            LoadedBuilding lb;
+            lb.data = bd;
+            lb.interiorEntity = addStaticMesh(buildBuildingInteriorMesh(bd), interiorMat_);
+            const float dDist = distToAABB(focus.x, focus.y, bd.footprint);
+            lb.interiorEnabled = (dDist < INTERIOR_DRAW_DIST);
+            ecs::setComponent<ecs::Enabled>(scene_.get(), lb.interiorEntity, ecs::Enabled{lb.interiorEnabled});
+            lc.allEntities.push_back(lb.interiorEntity);
+            lc.buildings.push_back(std::move(lb));
+        }
+
+        for (const auto& ps : lc.data.props) {
+            MeshBuilder mb;
+            mb.addBox({0, 0, 0}, {ps.sx, ps.sy, ps.sz}, {ps.r, ps.g, ps.b, 1.0f}, 0, 0, 63);
+            const Entity pe = addStaticMesh(mb.toMesh(), trimMat_, {ps.x, city::SIDEWALK_Y + ps.sy * 0.5f + 0.04f, ps.z});
+            RigidBody3DComp prb{};
+            prb.bodyType = b3_dynamicBody;
+            prb.shape = PhysicsShape3D::Box;
+            prb.halfExtents = {ps.sx * 0.5f, ps.sy * 0.5f, ps.sz * 0.5f};
+            prb.mass = 3.5f;
+            prb.friction = 0.5f;
+            prb.restitution = 0.15f;
+            prb.linearDamping = 0.12f;
+            prb.angularDamping = 0.15f;
+            ecs::setComponent<RigidBody3DComp>(scene_.get(), pe, prb);
+            lc.allEntities.push_back(pe);
+            lc.propEntities.push_back(pe);
+            lc.propCooldowns.push_back(0.0f);
+        }
+        chunks_.emplace(std::make_pair(sec.sx, sec.sz), std::move(lc));
+    }
+
+    // 喷泉池、钟楼底座等额外静态碰撞盒也建物理刚体（防纸箱穿模），步行碰撞在 refreshWalkCollisionCache 里合入
+    for (const auto& a : townPlan_.siteObstacles) {
+        const Entity be = ecs::createEntity(scene_.get());
+        const float w = a.maxX - a.minX, d = a.maxZ - a.minZ;
+        ecs::setComponent<Transform3DComp>(scene_.get(), be,
+            Transform3DComp{{{(a.minX + a.maxX) * 0.5f, 5.0f, (a.minZ + a.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
+        RigidBody3DComp rb{};
+        rb.bodyType = b3_staticBody;
+        rb.shape = PhysicsShape3D::Box;
+        rb.halfExtents = {w * 0.5f, 5.0f, d * 0.5f};
+        ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
+        chunks_.begin()->second.allEntities.push_back(be);
+    }
+
+    obstaclesDirty_ = true;
+    walkCacheDirty_ = true;
+}
+
+void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
+    // FPS 用真实墙钟时间窗口（0.4s 平均），不受 deltaTime 0.1s 上限截断影响
+    const uint64_t now = SDL_GetTicks();
+    const double rawDt = (lastPerfTick_ != 0 && now > lastPerfTick_) ? static_cast<double>(now - lastPerfTick_) / 1000.0 : 0.016;
+    lastPerfTick_ = now;
+    fpsWindowSec_ += static_cast<float>(rawDt);
+    fpsFrames_ += 1;
+    if (fpsWindowSec_ >= 0.4f) {
+        measuredFps_ = static_cast<float>(fpsFrames_) / fpsWindowSec_;
+        measuredMs_ = fpsWindowSec_ * 1000.0f / static_cast<float>(fpsFrames_);
+        fpsWindowSec_ = 0.0f;
+        fpsFrames_ = 0;
+    }
+
+    consoleStatTimer_ -= static_cast<float>(deltaTime);
+    debugHudTimer_ -= static_cast<float>(deltaTime);
+    if (!forcePrint && debugHudTimer_ > 0.0f && consoleStatTimer_ > 0.0f) return;
+    const bool doConsole = forcePrint || consoleStatTimer_ <= 0.0f;
+    const bool doHud = forcePrint || debugHudTimer_ <= 0.0f;
+    if (doHud) debugHudTimer_ = 0.25f;
+    if (doConsole) consoleStatTimer_ = 1.0f;
+
+    const int alive = static_cast<int>(scene_->aliveEntities.size());
+    const auto d3List = ecs::getEntities<Drawable3DFlag>(scene_.get());
+    const auto d2List = ecs::getEntities<Drawable2DFlag>(scene_.get());
+    int d3Enabled = 0, tris = 0, lightsOn = 0;
+    for (Entity e : d3List) {
+        const auto* en = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), e);
+        if (en != nullptr && !en->value) continue;
+        ++d3Enabled;
+        // Mesh::indices 每个 ivec3 就是一个三角形，不能再乘 3
+        if (const auto* d = ecs::getComponentPtr<Drawable3DFlag>(scene_.get(), e)) tris += static_cast<int>(d->mesh.indices.size());
+    }
+    for (Entity e : lightPoolEntities_) {
+        const auto* en = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), e);
+        if (en != nullptr && en->value) ++lightsOn;
+    }
+    int interiorsOn = 0;
+    for (const auto& kv : chunks_) {
+        for (const auto& lb : kv.second.buildings) if (lb.interiorEnabled) ++interiorsOn;
+    }
+
+    if (doHud && !debugLabels_.empty()) {
+        char l0[64], l1[64], l2[64], l3[64];
+        std::snprintf(l0, sizeof(l0), "FPS %.1f (%.1f ms)", measuredFps_, measuredMs_);
+        std::snprintf(l1, sizeof(l1), "实体总数 %d", alive);
+        std::snprintf(l2, sizeof(l2), "3D %d / 2D %d", d3Enabled, static_cast<int>(d2List.size()));
+        std::snprintf(l3, sizeof(l3), "三角 %dK · 楼 %d", (tris + 500) / 1000, buildingCount_);
+        setLabelLeft(debugLabels_[0], l0, 1056.0f, 132.0f, 16);
+        setLabelLeft(debugLabels_[1], l1, 1056.0f, 156.0f, 16);
+        setLabelLeft(debugLabels_[2], l2, 1056.0f, 180.0f, 16);
+        setLabelLeft(debugLabels_[3], l3, 1056.0f, 204.0f, 16);
+        setLabelVisible(debugPanel_, debugHudVisible_);
+        for (Entity lbl : debugLabels_) setLabelVisible(lbl, debugHudVisible_);
+    }
+
+    if (doConsole) {
+        std::printf("[CityBlock] FPS=%.1f (%.1fms) | 存活实体=%d | 3D网格=%d(启用%d) | 2D精灵=%d | 楼栋=%d(室内开%d) | 启用三角面≈%d | 点光源=%d\n",
+                    measuredFps_, measuredMs_, alive, static_cast<int>(d3List.size()), d3Enabled,
+                    static_cast<int>(d2List.size()), buildingCount_, interiorsOn, tris, lightsOn);
+        std::fflush(stdout);
+    }
+}
+
+void CityApplication::refreshCarObstacles() {
+    if (!obstaclesDirty_) return;
+    carObstacles_.clear();
+    for (const auto& kv : chunks_) {
+        for (const auto& b : kv.second.buildings) {
+            carObstacles_.push_back(b.data.footprint);
+        }
+    }
+    for (const auto& a : townPlan_.siteObstacles) carObstacles_.push_back(a);
+    obstaclesDirty_ = false;
+}
+
+void CityApplication::refreshWalkCollisionCache(bool force) {
+    if (!force && !walkCacheDirty_) {
+        const float dx = walker_.x - walkCacheX_, dz = walker_.z - walkCacheZ_;
+        if (dx * dx + dz * dz < 16.0f) return; // 距上次缓存中心移动 < 4m 直接复用
+    }
+    walkSupportCache_.clear();
+    walkBlockerCache_.clear();
+    walkRampCache_.clear();
+    for (const auto& kv : chunks_) {
+        if (distToLoadedChunk(kv.second, walker_.x, walker_.z) > 30.0f) continue;
+        for (const auto& lb : kv.second.buildings) {
+            if (distToAABB(walker_.x, walker_.z, lb.data.footprint) > 26.0f) continue;
+            walkSupportCache_.insert(walkSupportCache_.end(), lb.data.supportBoxes.begin(), lb.data.supportBoxes.end());
+            walkBlockerCache_.insert(walkBlockerCache_.end(), lb.data.blockers.begin(), lb.data.blockers.end());
+            walkRampCache_.insert(walkRampCache_.end(), lb.data.ramps.begin(), lb.data.ramps.end());
+        }
+    }
+    for (const auto& a : townPlan_.siteObstacles) {
+        walkBlockerCache_.push_back(city::Box3{a.minX, 0.0f, a.minZ, a.maxX, 20.0f, a.maxZ});
+    }
+    walkCacheX_ = walker_.x;
+    walkCacheZ_ = walker_.z;
+    walkCacheDirty_ = false;
+}
+
+void CityApplication::updateInteriorsAndLights(float dt, const glm::vec3& focusPos) {
+    for (auto& kv : chunks_) {
+        for (auto& lb : kv.second.buildings) {
+            const bool want = distToAABB(focusPos.x, focusPos.z, lb.data.footprint) < INTERIOR_DRAW_DIST;
+            if (want != lb.interiorEnabled) {
+                lb.interiorEnabled = want;
+                setEntityEnabled(lb.interiorEntity, want);
+            }
+        }
+    }
+
+    lightRefreshTimer_ -= dt;
+    if (lightRefreshTimer_ > 0.0f) return;
+    lightRefreshTimer_ = 0.12f;
+
+    // 点光源只照亮玩家所在楼层附近：不穿墙大范围外泄到街面，也不跨楼层叠加
+    const glm::vec2 actorXZ = activeActorXZ();
+    const float actorLampRefY = (onFoot_ ? walker_.y : city::ROAD_Y) + 1.55f;
+    struct LampCand { float d2; city::Vec3f pos; };
+    std::vector<LampCand> cands;
+    for (const auto& kv : chunks_) {
+        for (const auto& lb : kv.second.buildings) {
+            if (!lb.interiorEnabled) continue;
+            for (const auto& lp : lb.data.lampPoints) {
+                const float dx = lp.x - actorXZ.x, dy = lp.y - actorLampRefY, dz = lp.z - actorXZ.y;
+                if (dx * dx + dz * dz > 14.0f * 14.0f) continue;
+                if (std::fabs(dy) > 2.9f) continue;
+                cands.push_back({dx * dx + dz * dz + dy * dy * 4.0f, lp});
+            }
+        }
+    }
+    std::sort(cands.begin(), cands.end(), [](const LampCand& a, const LampCand& b) { return a.d2 < b.d2; });
+    for (int i = 0; i < LIGHT_POOL_COUNT; ++i) {
+        const Entity e = lightPoolEntities_[static_cast<size_t>(i)];
+        if (i < static_cast<int>(cands.size())) {
+            const auto& lp = cands[static_cast<size_t>(i)].pos;
+            if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), e)) {
+                tc->transform.position = glm::vec3(lp.x, lp.y - 0.32f, lp.z);
+            }
+            setEntityEnabled(e, true);
+        } else {
+            setEntityEnabled(e, false);
+        }
+    }
+}
+
+glm::vec2 CityApplication::activeActorXZ() const {
+    return onFoot_ ? glm::vec2(walker_.x, walker_.z) : glm::vec2(car_.x, car_.z);
+}
+
+void CityApplication::fixed_update(double deltaTime) {
+    if (quitFlag_ || !scene_) return;
+
+    if (charInspectMode_) {
+        scene_->fixed_update(deltaTime);
+        return;
+    }
+
+    if (!onFoot_) {
+        float throttle = 0.0f, steer = 0.0f;
+        if (InputState::isDown(SDL_SCANCODE_W) || InputState::isDown(SDL_SCANCODE_UP)) throttle += 1.0f;
+        if (InputState::isDown(SDL_SCANCODE_S) || InputState::isDown(SDL_SCANCODE_DOWN)) throttle -= 1.0f;
+        if (InputState::isDown(SDL_SCANCODE_D) || InputState::isDown(SDL_SCANCODE_RIGHT)) steer += 1.0f;
+        if (InputState::isDown(SDL_SCANCODE_A) || InputState::isDown(SDL_SCANCODE_LEFT)) steer -= 1.0f;
+        const bool handbrake = InputState::isDown(SDL_SCANCODE_SPACE);
+
+        city::stepCar(car_, throttle, steer, handbrake, deltaTime);
+        refreshCarObstacles();
+        city::resolveCarCollisions(car_, carObstacles_, 1.35f, TOWN_BOUND); // 手工固定城区驾驶边界
+        updateCarPropsImpulse(deltaTime);
+        const float targetGroundY = city::groundHeightAtCity(car_.x, car_.z);
+        carGroundY_ += (targetGroundY - carGroundY_) * std::min(1.0f, static_cast<float>(deltaTime) * 14.0f);
+    } else {
+        car_.speed = 0.0f;
+        carGroundY_ = city::groundHeightAtCity(car_.x, car_.z);
+        stepWalk(deltaTime);
+    }
+
+    scene_->fixed_update(deltaTime);
+}
+
+void CityApplication::stepWalk(double dt) {
+    if (InputState::isDown(SDL_SCANCODE_LEFT)) walkYawDeg_ += 115.0f * static_cast<float>(dt);
+    if (InputState::isDown(SDL_SCANCODE_RIGHT)) walkYawDeg_ -= 115.0f * static_cast<float>(dt);
+    walkYawDeg_ = wrapDeg(walkYawDeg_);
+
+    float fwdIn = 0.0f, sideIn = 0.0f;
+    if (InputState::isDown(SDL_SCANCODE_W) || InputState::isDown(SDL_SCANCODE_UP)) fwdIn += 1.0f;
+    if (InputState::isDown(SDL_SCANCODE_S) || InputState::isDown(SDL_SCANCODE_DOWN)) fwdIn -= 1.0f;
+    if (InputState::isDown(SDL_SCANCODE_D)) sideIn += 1.0f;
+    if (InputState::isDown(SDL_SCANCODE_A)) sideIn -= 1.0f;
+
+    const float r = walkYawDeg_ * PI_F / 180.0f;
+    const glm::vec2 fwd(-std::sin(r), -std::cos(r));
+    const glm::vec2 right(std::cos(r), -std::sin(r));
+    float mx = fwd.x * fwdIn + right.x * sideIn;
+    float mz = fwd.y * fwdIn + right.y * sideIn;
+    const float mLen = std::sqrt(mx * mx + mz * mz);
+    if (mLen > 1.0f) { mx /= mLen; mz /= mLen; }
+
+    const bool run = InputState::isDown(SDL_SCANCODE_LSHIFT) || InputState::isDown(SDL_SCANCODE_RSHIFT);
+    const float speed = run ? 6.8f : 4.0f;
+    city::WalkerInput in;
+    in.velX = mx * speed;
+    in.velZ = mz * speed;
+    in.jump = InputState::isDown(SDL_SCANCODE_SPACE);
+
+    refreshWalkCollisionCache(false);
+    const float groundY = city::groundHeightAtCity(walker_.x, walker_.z);
+    city::stepWalker(walker_, in, dt, walkSupportCache_, walkRampCache_, walkBlockerCache_, groundY);
+    // 固定城有明确边界，防止步行走出外环路护栏掉进虚空
+    walker_.x = std::clamp(walker_.x, -227.5f, 227.5f);
+    walker_.z = std::clamp(walker_.z, -227.5f, 227.5f);
+    pushWalkerOutOfCar();
+}
+
+void CityApplication::pushWalkerOutOfCar() {
+    // 车 OBB（半宽 1.08、半长 2.38）推出步行角色，防止人走进车壳
+    const float r = car_.yawDeg * PI_F / 180.0f;
+    const glm::vec2 fwd(-std::sin(r), -std::cos(r));
+    const glm::vec2 right(std::cos(r), -std::sin(r));
+    const float dx = walker_.x - car_.x, dz = walker_.z - car_.z;
+    const float u = dx * right.x + dz * right.y; // 右向局部坐标
+    const float v = dx * fwd.x + dz * fwd.y;     // 前向局部坐标
+    if (std::fabs(walker_.y - carGroundY_) > 1.7f) return;
+
+    const float hw = 1.10f, hl = 2.40f;
+    const float cu = std::clamp(u, -hw, hw), cv = std::clamp(v, -hl, hl);
+    float du = u - cu, dv = v - cv;
+    const float d2 = du * du + dv * dv;
+    const float rad = city::WALKER_RADIUS + 0.05f;
+    if (d2 >= rad * rad) return;
+
+    float nu = 0.0f, nv = 0.0f;
+    if (d2 > 1e-10f) {
+        const float d = std::sqrt(d2);
+        nu = u + (du / d) * (rad - d + 0.01f);
+        nv = v + (dv / d) * (rad - d + 0.01f);
+    } else {
+        // 圆心在车盒内部：沿最近面推出
+        const float dl = hw + u, dr = hw - u, db = hl + v, df = hl - v;
+        const float m = std::min({dl, dr, db, df});
+        nu = u; nv = v;
+        if (m == dl) nu = -hw - rad; else if (m == dr) nu = hw + rad;
+        else if (m == db) nv = -hl - rad; else nv = hl + rad;
+    }
+    walker_.x = car_.x + right.x * nu + fwd.x * nv;
+    walker_.z = car_.z + right.y * nu + fwd.y * nv;
+    resolveWalkerCircle(walker_.x, walker_.z, walker_.y, walkBlockerCache_);
+}
+
+void CityApplication::updateCarPropsImpulse(double dt) {
+    const city::Vec2 fwd = city::carForward(car_.yawDeg);
+    for (auto& kv : chunks_) {
+        auto& props = kv.second.propEntities;
+        auto& cds = kv.second.propCooldowns;
+        for (size_t i = 0; i < props.size(); ++i) {
+            cds[i] = std::max(0.0f, cds[i] - static_cast<float>(dt));
+            if (cds[i] > 0.0f || std::fabs(car_.speed) < 1.2f) continue;
+            if (!ecs::isEntityAlive(scene_.get(), props[i])) continue;
+            const auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), props[i]);
+            if (!tc) continue;
+            const float dx = tc->transform.position.x - car_.x;
+            const float dz = tc->transform.position.z - car_.z;
+            if (dx * dx + dz * dz > 3.2f * 3.2f) continue;
+            const float proj = dx * fwd.x + dz * fwd.z;
+            if (proj < -0.8f) continue;
+            const float m = 3.5f;
+            const float push = std::fabs(car_.speed) * 0.85f * (car_.speed >= 0.0f ? 1.0f : -1.0f) + 5.0f;
+            glm::vec3 impulse(fwd.x * push * m, m * 3.8f, fwd.z * push * m);
+            impulse.x += dx * 2.5f; impulse.z += dz * 2.5f;
+            physics_->applyImpulse(props[i], impulse);
+            physics_->setAngularVelocity(props[i], glm::vec3(dz * 0.5f, 3.0f, -dx * 0.5f));
+            cds[i] = 0.35f;
+        }
+    }
+}
+
+void CityApplication::placeWalkerBesideCar() {
+    refreshWalkCollisionCache(true);
+    const city::Vec2 right = city::carRight(car_.yawDeg);
+    walker_.x = car_.x + right.x * 2.75f;
+    walker_.z = car_.z + right.z * 2.75f;
+    walker_.y = city::groundHeightAtCity(walker_.x, walker_.z);
+    walker_.vy = 0.0f;
+    walker_.grounded = true;
+    resolveWalkerCircle(walker_.x, walker_.z, walker_.y, walkBlockerCache_);
+    pushWalkerOutOfCar();
+    walker_.y = city::sampleWalkSupport(walker_.x, walker_.z, walker_.y, 0.5f,
+                                        walkSupportCache_, walkRampCache_, city::groundHeightAtCity(walker_.x, walker_.z));
+    walkYawDeg_ = car_.yawDeg;
+    walkPitchDeg_ = -4.0f;
+    camInitialized_ = false;
+}
+
+void CityApplication::loadShowcaseCharacters() {
+    ModelData model;
+    std::string err;
+    if (!loadObjModel("assets/model/anime_girl.obj", model, &err)) {
+        std::cerr << "加载二次元角色模型失败: " << err << std::endl;
+        return;
+    }
+    const auto subs = splitModelByMaterial(model);
+    struct Part { Material mat; Mesh mesh; };
+    std::vector<Part> parts;
+    parts.reserve(subs.size());
+    for (const auto& sm : subs) {
+        const ModelMaterial* mm = (sm.materialId >= 0 && sm.materialId < static_cast<int>(model.materials.size()))
+                                      ? &model.materials[static_cast<size_t>(sm.materialId)] : nullptr;
+        SDL_Surface* tex = nullptr;
+        if (mm != nullptr && !mm->diffuseTexPath.empty()) {
+            tex = surfaceutil::loadImageSurfaceRGBA(mm->diffuseTexPath, 2048);
+        }
+        if (tex != nullptr) {
+            trackSurface(tex); // 登记进本类 ownedSurfaces_，析构统一 SDL_DestroySurface
+        }
+        const glm::vec4 vcol = (tex != nullptr)
+            ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f)
+            : glm::vec4(mm ? mm->diffuse.r : 0.8f, mm ? mm->diffuse.g : 0.8f, mm ? mm->diffuse.b : 0.8f, 1.0f);
+        Mesh mesh;
+        mesh.vertices.reserve(sm.vertices.size());
+        for (const auto& v : sm.vertices) {
+            mesh.vertices.emplace_back(Vertex3D{v.position, vcol, v.normal, v.uv});
+        }
+        for (const auto& t : sm.triangles) {
+            mesh.indices.emplace_back(static_cast<int>(t.x), static_cast<int>(t.y), static_cast<int>(t.z));
+        }
+        Material mat = makeFogLitMaterial(tex); // 与城市同一套多光源 Lambert + 距离雾，方便直接比较画风契合度
+        parts.push_back(Part{mat, std::move(mesh)});
+    }
+
+    auto yawForLocalPlusX = [](float fromX, float fromZ, float toX, float toZ) {
+        const float dx = toX - fromX, dz = toZ - fromZ;
+        // Ry(yaw) 作用在本地 +X 得到世界方向 (cos yaw, -sin yaw)
+        return std::atan2(-dz, dx) * 180.0f / PI_F;
+    };
+    charSpawns_.clear();
+    charSpawns_.push_back({heroCharPos_, yawForLocalPlusX(heroCharPos_.x, heroCharPos_.z, car_.x + 0.6f, car_.z - 0.8f)});
+    charSpawns_.push_back({{-11.4f, 0.14f, 16.5f}, yawForLocalPlusX(-11.4f, 16.5f, 0.0f, 18.0f)});
+    charSpawns_.push_back({{11.8f, 0.14f, -6.5f}, yawForLocalPlusX(11.8f, -6.5f, 2.0f, -6.0f)});
+    heroCharPos_ = charSpawns_[0].pos;
+    // 角色本地 +X 为正面：世界正面方向 = (cos hy, -sin hy)，环绕相机偏移为 (sin a, cos a)，正对正面时 a = atan2(cos hy, -sin hy)
+    const float hyRad = charSpawns_[0].yawDeg * PI_F / 180.0f;
+    heroCamFrontAngleDeg_ = std::atan2(std::cos(hyRad), -std::sin(hyRad)) * 180.0f / PI_F;
+
+    charEntities_.clear();
+    for (const auto& cs : charSpawns_) {
+        const float gy = city::groundHeightAtCity(cs.pos.x, cs.pos.z);
+        for (const auto& p : parts) {
+            const Entity e = addStaticMesh(p.mesh, p.mat, {cs.pos.x, gy, cs.pos.z});
+            if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), e)) {
+                tc->transform.rotation = {0.0f, cs.yawDeg, 0.0f};
+            }
+            charEntities_.push_back(e);
+        }
+    }
+}
+
+void CityApplication::teleportToHeroCharacter() {
+    if (charSpawns_.empty()) return;
+    charInspectMode_ = false;
+    mouseLocked_ = false;
+    if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+    if (!onFoot_) {
+        car_.speed = 0.0f;
+        onFoot_ = true;
+    }
+    // 站在主角右前方约 2.2m 处、面向她的脸
+    walker_.x = heroCharPos_.x - 1.7f;
+    walker_.z = heroCharPos_.z + 1.5f;
+    refreshWalkCollisionCache(true);
+    pushWalkerOutOfCar();
+    walker_.y = city::groundHeightAtCity(walker_.x, walker_.z);
+    walker_.vy = 0.0f;
+    walker_.grounded = true;
+    const float dx = heroCharPos_.x - walker_.x, dz = heroCharPos_.z - walker_.z;
+    walkYawDeg_ = wrapDeg(std::atan2(-dx, -dz) * 180.0f / PI_F);
+    walkPitchDeg_ = -2.0f;
+    camInitialized_ = false;
+    setToast("已站到二次元角色身旁（左键锁鼠标环看，G 环绕近景）", 3.0f);
+}
+
+void CityApplication::toggleCarFoot() {
+    if (!onFoot_) {
+        if (std::fabs(car_.speed) > 5.0f) {
+            setToast("车速太快，先刹停（S 或 Space）再下车", 2.0f);
+            return;
+        }
+        car_.speed = 0.0f;
+        onFoot_ = true;
+        placeWalkerBesideCar();
+        if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+        mouseLocked_ = false;
+        setToast("已下车：左键点画面开启鼠标视角，←→也能转向；走进门洞探索房间", 3.2f);
+    } else {
+        const float dx = walker_.x - car_.x, dz = walker_.z - car_.z;
+        const float dy = std::fabs(walker_.y - carGroundY_);
+        if (std::sqrt(dx * dx + dz * dz) <= 4.8f && dy < 2.5f) {
+            onFoot_ = false;
+            mouseLocked_ = false;
+            if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+            car_.speed = 0.0f;
+            camInitialized_ = false;
+            setToast("已上车", 1.8f);
+        } else {
+            setToast("离车太远（4.8m 内才能上车），按 T 可回到车旁", 2.8f);
+        }
+    }
+}
+
+void CityApplication::resetCarToRoad() {
+    const float bestRoadX = std::round(car_.x / city::CHUNK_PITCH) * city::CHUNK_PITCH;
+    const float bestRoadZ = std::round(car_.z / city::CHUNK_PITCH) * city::CHUNK_PITCH;
+    const city::Vec2 fwd = city::carForward(car_.yawDeg);
+    if (std::abs(car_.x - bestRoadX) <= std::abs(car_.z - bestRoadZ)) {
+        car_.x = bestRoadX + 4.5f;
+        car_.yawDeg = (fwd.z < 0.0f) ? 0.0f : 180.0f;
+    } else {
+        car_.z = bestRoadZ + 4.5f;
+        car_.yawDeg = (fwd.x < 0.0f) ? -90.0f : 90.0f;
+    }
+    car_.speed = 0.0f;
+    setToast("车辆已复位到最近马路车道", 2.2f);
+}
+
+void CityApplication::handleEvent(const SDL_Event& event) {
+    if (event.type == SDL_EVENT_MOUSE_WHEEL && !onFoot_ && cameraMode_ == 0) {
+        camDist_ = std::clamp(camDist_ - static_cast<float>(event.wheel.y) * 1.2f, 6.5f, 26.0f);
+    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && onFoot_ &&
+               event.button.button == SDL_BUTTON_LEFT && !mouseLocked_) {
+        mouseLocked_ = true;
+        if (window_) SDL_SetWindowRelativeMouseMode(window_, true);
+        setToast("已锁定鼠标视角：按 Esc 释放鼠标（再按一次退出）", 2.2f);
+    } else if (event.type == SDL_EVENT_MOUSE_MOTION && onFoot_ && mouseLocked_) {
+        walkYawDeg_ = wrapDeg(walkYawDeg_ - static_cast<float>(event.motion.xrel) * 0.14f);
+        walkPitchDeg_ = std::clamp(walkPitchDeg_ - static_cast<float>(event.motion.yrel) * 0.12f, -75.0f, 75.0f);
+    } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && mouseLocked_) {
+        mouseLocked_ = false;
+        if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+    }
+}
+
+void CityApplication::update(double deltaTime) {
+    if (quitFlag_ || !scene_) return;
+    totalTime_ += deltaTime;
+    if (toastTimer_ > 0.0f) toastTimer_ = std::max(0.0f, toastTimer_ - static_cast<float>(deltaTime));
+
+    if (InputState::isPressed(SDL_SCANCODE_ESCAPE)) {
+        if (mouseLocked_) {
+            mouseLocked_ = false;
+            if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+            setToast("已释放鼠标，再按一次 Esc 退出游戏", 2.2f);
+        } else {
+            quitFlag_ = true;
+        }
+        return;
+    }
+    if (InputState::isPressed(SDL_SCANCODE_V)) {
+        if (!onFoot_) {
+            cameraMode_ = (cameraMode_ + 1) % 4;
+            const char* names[4] = {"追尾视角", "车头视角", "高位俯瞰视角", "全城鸟瞰视角"};
+            setToast(std::string("切换：") + names[cameraMode_], 2.0f);
+            camInitialized_ = false;
+        } else {
+            setToast("步行模式为第一人称视角；按 F 上车后可用 V 切换车载视角", 2.4f);
+        }
+    }
+    if (InputState::isPressed(SDL_SCANCODE_F)) toggleCarFoot();
+    if (InputState::isPressed(SDL_SCANCODE_R)) {
+        if (!onFoot_) resetCarToRoad();
+        else setToast("步行中按 T 回到自己车旁，按 F 上车", 2.2f);
+    }
+    if (InputState::isPressed(SDL_SCANCODE_T) && onFoot_) {
+        placeWalkerBesideCar();
+        setToast("已回到车旁（靠近按 F 上车）", 2.2f);
+    }
+    if (InputState::isPressed(SDL_SCANCODE_H)) helpVisible_ = !helpVisible_;
+    if (InputState::isPressed(SDL_SCANCODE_G) && !charEntities_.empty()) {
+        charInspectMode_ = !charInspectMode_;
+        if (charInspectMode_) {
+            mouseLocked_ = false;
+            if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
+            charCamAngleDeg_ = heroCamFrontAngleDeg_ - 18.0f;
+            charCamDist_ = 2.5f;
+            setToast("角色近景观赏：←→ 环绕  ↑↓ 远近  再按 G 返回", 2.8f);
+        }
+    }
+    if (InputState::isPressed(SDL_SCANCODE_C) && !charEntities_.empty()) {
+        teleportToHeroCharacter();
+    }
+    if (charInspectMode_) {
+        if (InputState::isDown(SDL_SCANCODE_LEFT)) charCamAngleDeg_ -= 85.0f * static_cast<float>(deltaTime);
+        if (InputState::isDown(SDL_SCANCODE_RIGHT)) charCamAngleDeg_ += 85.0f * static_cast<float>(deltaTime);
+        if (InputState::isDown(SDL_SCANCODE_UP)) charCamDist_ = std::max(1.25f, charCamDist_ - 1.8f * static_cast<float>(deltaTime));
+        if (InputState::isDown(SDL_SCANCODE_DOWN)) charCamDist_ = std::min(6.5f, charCamDist_ + 1.8f * static_cast<float>(deltaTime));
+    }
+
+    // 同步小车显示位置（停车时也保持可见，可从楼里透过门洞看见自己的车）
+    if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), carEntity_)) {
+        tc->transform.position = glm::vec3(car_.x, carGroundY_ + 0.01f, car_.z);
+        tc->transform.rotation = glm::vec3(0.0f, car_.yawDeg, 0.0f);
+    }
+
+    if (InputState::isPressed(SDL_SCANCODE_F3)) debugHudVisible_ = !debugHudVisible_;
+    if (InputState::isPressed(SDL_SCANCODE_P)) updateDebugStats(deltaTime, true);
+    updateDebugStats(deltaTime);
+
+    const glm::vec2 actorPos = activeActorXZ();
+    const auto ev = mission_.update(deltaTime, {actorPos.x, actorPos.y}, nearbyWaypoints_);
+    if (ev.pickedUp) setToast("已取货！送往绿色光柱", 3.5f);
+    if (ev.delivered) setToast("交付成功！ +" + std::to_string(ev.reward) + " 元，已派发下一单", 3.8f);
+    if (ev.timedOut) setToast("订单超时，已自动更换新订单", 3.0f);
+
+    updateCamera(deltaTime);
+    if (auto* camTc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), camera3d_)) {
+        updateSky(camTc->transform.position);
+        updateInteriorsAndLights(static_cast<float>(deltaTime), camTc->transform.position);
+    }
+    updateBeacon();
+    updateHud();
+    updateMinimap();
+
+    // 可选自动化遥测：设置环境变量 CITY_TELEMETRY=<csv路径> 时按 0.12s 追加玩家位置/朝向/楼层，便于脚本闭环验证进楼爬楼
+    if (const char* tp = SDL_getenv("CITY_TELEMETRY"); tp != nullptr && tp[0] != '\0') {
+        telemetryTimer_ -= static_cast<float>(deltaTime);
+        if (telemetryTimer_ <= 0.0f) {
+            telemetryTimer_ = 0.12f;
+            int storey = 0;
+            if (onFoot_) {
+                for (const auto& kv : chunks_) {
+                    bool hit = false;
+                    for (const auto& lb : kv.second.buildings) {
+                        const auto& fp = lb.data.footprint;
+                        if (walker_.x > fp.minX + 0.2f && walker_.x < fp.maxX - 0.2f &&
+                            walker_.z > fp.minZ + 0.2f && walker_.z < fp.maxZ - 0.2f && walker_.y > 0.05f) {
+                            storey = std::clamp(static_cast<int>((walker_.y - city::INTERIOR_FLOOR_Y0 + 0.5f) / city::FLOOR_H), 0, lb.data.floors - 1) + 1;
+                            hit = true;
+                            break;
+                        }
+                    }
+                    if (hit) break;
+                }
+            }
+            if (FILE* f = std::fopen(tp, "ab")) {
+                std::fprintf(f, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%.4f\n",
+                             totalTime_, onFoot_ ? walker_.x : car_.x, onFoot_ ? walker_.y : carGroundY_,
+                             onFoot_ ? walker_.z : car_.z, onFoot_ ? walkYawDeg_ : car_.yawDeg,
+                             car_.speed, onFoot_ ? 1 : 0, storey, deltaTime);
+                std::fclose(f);
+            }
+        }
+    }
+
+    scene_->update(deltaTime);
+}
+
+void CityApplication::updateCamera(double dt) {
+    auto* camTc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), camera3d_);
+    if (!camTc) return;
+
+    if (charInspectMode_) {
+        const float a = charCamAngleDeg_ * PI_F / 180.0f;
+        const glm::vec3 target(heroCharPos_.x, heroCharPos_.y + 0.84f, heroCharPos_.z);
+        const glm::vec3 pos = target + glm::vec3(std::sin(a) * charCamDist_, 0.32f, std::cos(a) * charCamDist_);
+        camTc->transform.position = pos;
+        const glm::vec3 d = target - pos;
+        const float hDist = std::sqrt(d.x * d.x + d.z * d.z);
+        camTc->transform.rotation = glm::vec3(std::atan2(d.y, std::max(hDist, 0.01f)) * 180.0f / PI_F,
+                                              std::atan2(-d.x, -d.z) * 180.0f / PI_F, 0.0f);
+        smoothCamPos_ = pos;
+        camInitialized_ = true;
+        return;
+    }
+
+    if (onFoot_) {
+        camTc->transform.position = glm::vec3(walker_.x, walker_.y + 1.60f, walker_.z);
+        camTc->transform.rotation = glm::vec3(walkPitchDeg_, walkYawDeg_, 0.0f);
+        smoothCamPos_ = camTc->transform.position;
+        camInitialized_ = true;
+        return;
+    }
+
+    const city::Vec2 fwd = city::carForward(car_.yawDeg);
+    if (cameraMode_ == 1) {
+        const glm::vec3 eye(car_.x + fwd.x * 1.45f, carGroundY_ + 1.48f, car_.z + fwd.z * 1.45f);
+        camTc->transform.position = eye;
+        camTc->transform.rotation = glm::vec3(-4.0f, car_.yawDeg, 0.0f);
+        smoothCamPos_ = eye;
+        camInitialized_ = true;
+        return;
+    }
+
+    glm::vec3 desiredPos, target;
+    if (cameraMode_ == 3) {
+        desiredPos = glm::vec3(car_.x - fwd.x * 48.0f, 70.0f, car_.z - fwd.z * 48.0f);
+        target = glm::vec3(car_.x + fwd.x * 150.0f, 2.0f, car_.z + fwd.z * 150.0f);
+    } else if (cameraMode_ == 2) {
+        desiredPos = glm::vec3(car_.x - fwd.x * 20.0f, 34.0f, car_.z - fwd.z * 20.0f);
+        target = glm::vec3(car_.x, 1.0f, car_.z);
+    } else {
+        desiredPos = glm::vec3(car_.x - fwd.x * camDist_, carGroundY_ + 5.6f + camDist_ * 0.08f, car_.z - fwd.z * camDist_);
+        target = glm::vec3(car_.x + fwd.x * 5.0f, carGroundY_ + 1.6f, car_.z + fwd.z * 5.0f);
+    }
+
+    if (!camInitialized_ || dt <= 0.0) {
+        smoothCamPos_ = desiredPos;
+        camInitialized_ = true;
+    } else {
+        const float alpha = 1.0f - std::exp(-static_cast<float>(dt) * 8.0f);
+        smoothCamPos_ = smoothCamPos_ + (desiredPos - smoothCamPos_) * alpha;
+    }
+
+    const glm::vec3 d = target - smoothCamPos_;
+    const float hDist = std::sqrt(d.x * d.x + d.z * d.z);
+    const float pitchDeg = std::atan2(d.y, std::max(hDist, 0.01f)) * 180.0f / PI_F;
+    const float yawDeg = std::atan2(-d.x, -d.z) * 180.0f / PI_F;
+    camTc->transform.position = smoothCamPos_;
+    camTc->transform.rotation = glm::vec3(pitchDeg, yawDeg, 0.0f);
+}
+
+void CityApplication::updateSky(const glm::vec3& camPos) {
+    if (auto* skyTc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), skyEntity_)) {
+        skyTc->transform.position = glm::vec3(camPos.x, 0.0f, camPos.z);
+    }
+}
+
+void CityApplication::setUnlitColor(Entity e, const glm::vec4& color) {
+    if (auto* d = ecs::getComponentPtr<Drawable3DFlag>(scene_.get(), e)) {
+        auto it = d->material.passRecipeMap.find("frag_params");
+        if (it != d->material.passRecipeMap.end()) {
+            auto params = std::any_cast<std::array<float, 16>>(it->second);
+            params[0] = color.r; params[1] = color.g; params[2] = color.b; params[3] = color.a;
+            it->second = params;
+        }
+    }
+}
+
+void CityApplication::updateBeacon() {
+    const city::Vec2 t = mission_.activeTarget();
+    const glm::vec4 col = mission_.carrying ? glm::vec4(0.22f, 1.0f, 0.50f, 1.0f) : glm::vec4(1.0f, 0.54f, 0.12f, 1.0f);
+    if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), beaconPillar_)) {
+        tc->transform.position = glm::vec3(t.x, 0.0f, t.z);
+    }
+    if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), beaconRing_)) {
+        tc->transform.position = glm::vec3(t.x, city::groundHeightAtCity(t.x, t.z) + 0.06f, t.z);
+    }
+    if (auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), beaconMarker_)) {
+        tc->transform.position = glm::vec3(t.x, 3.8f + static_cast<float>(std::sin(totalTime_ * 3.0)) * 0.5f, t.z);
+        tc->transform.rotation = glm::vec3(0.0f, static_cast<float>(totalTime_ * 85.0), 0.0f);
+    }
+    setUnlitColor(beaconPillar_, col);
+    setUnlitColor(beaconRing_, col);
+    setUnlitColor(beaconMarker_, col * 1.15f);
+}
+
+void CityApplication::setLabelText(Entity e, const std::string& text) {
+    if (auto* lbl = ecs::getComponentPtr<TextLabelComp>(scene_.get(), e)) {
+        if (lbl->text != text) lbl->text = text;
+    }
+}
+
+void CityApplication::setLabelLeft(Entity e, const std::string& text, float leftPx, float centerYPx, int fontSize) {
+    setLabelText(e, text);
+    if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), e)) {
+        tc->transform.position = hudWorldPos(leftPx + approxTextWidth(text, fontSize) * 0.5f, centerYPx);
+    }
+}
+
+void CityApplication::setLabelColor(Entity e, SDL_Color color) {
+    if (auto* lbl = ecs::getComponentPtr<TextLabelComp>(scene_.get(), e)) {
+        if (lbl->color.r != color.r || lbl->color.g != color.g || lbl->color.b != color.b || lbl->color.a != color.a) {
+            lbl->color = color;
+        }
+    }
+}
+
+void CityApplication::setLabelVisible(Entity e, bool visible) {
+    setEntityEnabled(e, visible);
+}
+
+void CityApplication::setEntityEnabled(Entity e, bool enabled) {
+    if (!ecs::isEntityAlive(scene_.get(), e)) return;
+    const auto* en = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), e);
+    if (en == nullptr || en->value != enabled) {
+        ecs::setComponent<ecs::Enabled>(scene_.get(), e, ecs::Enabled{enabled});
+    }
+}
+
+void CityApplication::setToast(const std::string& text, float duration) {
+    toastText_ = text;
+    toastTimer_ = duration;
+}
+
+void CityApplication::updateHud() {
+    setLabelVisible(debugPanel_, debugHudVisible_);
+    for (Entity lbl : debugLabels_) setLabelVisible(lbl, debugHudVisible_);
+
+    const std::string moneyStr ="收入 " + std::to_string(mission_.money) + " 元  |  已送 " + std::to_string(mission_.deliveredCount) + " 单";
+    setLabelLeft(moneyLabel_, moneyStr, 32.0f, 78.0f, 21);
+
+    const glm::vec2 actorPos = activeActorXZ();
+    const city::Vec2 t = mission_.activeTarget();
+    const float dx = t.x - actorPos.x, dz = t.z - actorPos.y;
+    const float dist = std::sqrt(dx * dx + dz * dz);
+    const float yaw = onFoot_ ? walkYawDeg_ : car_.yawDeg;
+    const std::string dir = relativeDirectionLabel(yaw, dx, dz);
+    char buf[128];
+    std::snprintf(buf, sizeof(buf), "剩余 %ds · 目标在%s %.0fm",
+                  static_cast<int>(std::max(0.0f, mission_.timeLeft)), dir.c_str(), dist);
+    setLabelLeft(taskLabel_, mission_.carrying ? "目标：送往绿色光柱" : "目标：前往橙色光柱取货", 32.0f, 112.0f, 20);
+    setLabelColor(taskLabel_, mission_.carrying ? C(130, 255, 170) : C(255, 178, 96));
+    setLabelLeft(distLabel_, std::string(buf), 32.0f, 144.0f, 19);
+    setLabelColor(distLabel_, mission_.timeLeft < 20.0f ? C(255, 120, 110) : C(210, 222, 236));
+
+    if (charInspectMode_) {
+        setLabelLeft(titleLabel_, "角色近景观赏 · 二次元少女", 32.0f, 40.0f, 23);
+        setLabelLeft(locLabel_, "环绕查看画风契合度 · 高度 1.62m", 32.0f, 178.0f, 18);
+        setLabelVisible(hudSpeedPanel_, false);
+        setLabelVisible(speedLabel_, false);
+        setLabelText(hintLabel_, "←→ 环绕视角   ↑↓ 拉近拉远   再按 G 返回街区");
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), hintLabel_)) {
+            tc->transform.position = hudWorldPos(640.0f, 688.0f);
+        }
+        setLabelVisible(hudHelpPanel_, helpVisible_);
+        setLabelVisible(helpLabel_, helpVisible_);
+        const bool showToastC = toastTimer_ > 0.0f;
+        setLabelVisible(hudToastPanel_, showToastC);
+        setLabelVisible(toastLabel_, showToastC);
+        if (showToastC) {
+            setLabelText(toastLabel_, toastText_);
+            if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), toastLabel_)) {
+                tc->transform.position = hudWorldPos(640.0f, 206.0f);
+            }
+        }
+        return;
+    }
+
+    if (!onFoot_) {
+        setLabelLeft(titleLabel_, "夕坂街区 · 开放快递", 32.0f, 40.0f, 23);
+        const float dCar = 0.0f;
+        (void)dCar;
+        setLabelLeft(locLabel_, "驾驶中 · " + std::string(city::curatedDistrictName(car_.x, car_.z)) + " · 按 F 下车",
+                     32.0f, 178.0f, 18);
+        setLabelVisible(hudSpeedPanel_, true);
+        setLabelVisible(speedLabel_, true);
+        const int kmh = static_cast<int>(std::round(std::fabs(car_.speed) * 3.6f));
+        setLabelText(speedLabel_, std::to_string(kmh) + " km/h");
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), speedLabel_)) {
+            tc->transform.position = hudWorldPos(1155.0f, 58.0f);
+        }
+        setLabelText(hintLabel_, "W/↑油门  S/↓刹车倒车  A D 转向  Space手刹  V视角  滚轮调距  F下车  R复位  H说明  Esc退出");
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), hintLabel_)) {
+            tc->transform.position = hudWorldPos(640.0f, 688.0f);
+        }
+    } else {
+        setLabelLeft(titleLabel_, "步行探索 · 自由进入建筑", 32.0f, 40.0f, 23);
+        std::string loc = std::string(city::curatedDistrictName(walker_.x, walker_.z)) + "（户外）";
+        int storeyNum = 0;
+        bool found = false;
+        for (const auto& kv : chunks_) {
+            for (const auto& lb : kv.second.buildings) {
+                const auto& fp = lb.data.footprint;
+                if (walker_.x > fp.minX + 0.2f && walker_.x < fp.maxX - 0.2f &&
+                    walker_.z > fp.minZ + 0.2f && walker_.z < fp.maxZ - 0.2f && walker_.y > 0.05f) {
+                    storeyNum = std::clamp(static_cast<int>((walker_.y - city::INTERIOR_FLOOR_Y0 + 0.5f) / city::FLOOR_H), 0, lb.data.floors - 1) + 1;
+                    loc = std::string(city::buildingKindName(lb.data.groundKind)) + "内 · " + std::to_string(storeyNum) + "F";
+                    found = true;
+                    break;
+                }
+            }
+            if (found) break;
+        }
+        const float dCar = std::sqrt((walker_.x - car_.x) * (walker_.x - car_.x) + (walker_.z - car_.z) * (walker_.z - car_.z));
+        setLabelLeft(locLabel_, loc + " · 距车 " + std::to_string(static_cast<int>(dCar)) + "m（F上车/T回车）", 32.0f, 178.0f, 18);
+        setLabelVisible(hudSpeedPanel_, true);
+        setLabelVisible(speedLabel_, true);
+        setLabelText(speedLabel_, "步行");
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), speedLabel_)) {
+            tc->transform.position = hudWorldPos(1155.0f, 58.0f);
+        }
+        setLabelText(hintLabel_, std::string("WASD 移动  ") + (mouseLocked_ ? "鼠标转向(Esc释放鼠标)" : "←→转向/左键锁鼠标") + "  Shift奔跑  Space跳跃  F上车  T回车旁");
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), hintLabel_)) {
+            tc->transform.position = hudWorldPos(640.0f, 688.0f);
+        }
+    }
+
+    const bool showToast = toastTimer_ > 0.0f;
+    setLabelVisible(hudToastPanel_, showToast);
+    setLabelVisible(toastLabel_, showToast);
+    if (showToast) {
+        setLabelText(toastLabel_, toastText_);
+        if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), toastLabel_)) {
+            tc->transform.position = hudWorldPos(640.0f, 206.0f);
+        }
+    }
+    setLabelVisible(hudHelpPanel_, helpVisible_);
+    setLabelVisible(helpLabel_, helpVisible_);
+}
+
+void CityApplication::updateMinimap() {
+    const glm::vec2 focus = activeActorXZ();
+    const float scale = 0.78f; // 像素/米，192px 视野覆盖约 ±123m（约两个街区跨度，主题街区轮廓清晰可读）
+    const float mapLeft = 16.0f, mapTop = 210.0f, mapRight = 208.0f, mapBottom = 402.0f;
+    const float centerPxX = 112.0f, centerPxY = 306.0f;
+    size_t slot = 0;
+
+    auto emit = [&](float cxPx, float cyPx, float wPx, float hPx, float r, float g, float b, float a, bool clip = true) {
+        if (slot >= minimapPool_.size()) return;
+        if (clip) {
+            const float x0 = std::max(cxPx - wPx * 0.5f, mapLeft);
+            const float x1 = std::min(cxPx + wPx * 0.5f, mapRight);
+            const float y0 = std::max(cyPx - hPx * 0.5f, mapTop);
+            const float y1 = std::min(cyPx + hPx * 0.5f, mapBottom);
+            if (x1 - x0 < 0.6f || y1 - y0 < 0.6f) return;
+            wPx = x1 - x0; hPx = y1 - y0;
+            cxPx = (x0 + x1) * 0.5f; cyPx = (y0 + y1) * 0.5f;
+        }
+        ecs2d::applyQuad2D(scene_.get(), minimapPool_[slot], nullptr,
+                           glm::vec4(-wPx * 0.5f, -hPx * 0.5f, wPx, hPx), glm::vec4(0, 0, 1, 1),
+                           hudWorldPos(cxPx, cyPx), 0.0f, glm::vec4(r, g, b, a), static_cast<int>(30 + slot), true);
+        ++slot;
+    };
+
+    // 道路条带（世界 k*PITCH 的 18m 宽马路，固定城只有 k = -2..2 共 5×5 条路）
+    const int kxMin = std::max(-2, static_cast<int>(std::floor((focus.x - 190.0f) / city::CHUNK_PITCH)));
+    const int kxMax = std::min(2, static_cast<int>(std::floor((focus.x + 190.0f) / city::CHUNK_PITCH)));
+    const int kzMin = std::max(-2, static_cast<int>(std::floor((focus.y - 190.0f) / city::CHUNK_PITCH)));
+    const int kzMax = std::min(2, static_cast<int>(std::floor((focus.y + 190.0f) / city::CHUNK_PITCH)));
+    for (int k = kxMin; k <= kxMax; ++k) {
+        const float sx = centerPxX + (k * city::CHUNK_PITCH - focus.x) * scale;
+        emit(sx, centerPxY, city::ROAD_HALF_WIDTH * 2.0f * scale, 192.0f, 0.42f, 0.46f, 0.53f, 1.0f);
+    }
+    for (int k = kzMin; k <= kzMax; ++k) {
+        const float sy = centerPxY + (k * city::CHUNK_PITCH - focus.y) * scale;
+        emit(centerPxX, sy, 192.0f, city::ROAD_HALF_WIDTH * 2.0f * scale, 0.42f, 0.46f, 0.53f, 1.0f);
+    }
+
+    // 已加载区块内的楼块外轮廓（暖棕填充，和冷灰道路明确区分）
+    for (const auto& kv : chunks_) {
+        for (const auto& lb : kv.second.buildings) {
+            const auto& fp = lb.data.footprint;
+            const float mx = centerPxX + ((fp.minX + fp.maxX) * 0.5f - focus.x) * scale;
+            const float my = centerPxY + ((fp.minZ + fp.maxZ) * 0.5f - focus.y) * scale;
+            const float w = (fp.maxX - fp.minX) * scale;
+            const float h = (fp.maxZ - fp.minZ) * scale;
+            if (lb.interiorEnabled) emit(mx, my, w, h, 0.66f, 0.51f, 0.36f, 1.0f);
+            else emit(mx, my, w, h, 0.45f, 0.36f, 0.28f, 1.0f);
+        }
+    }
+
+    // 任务目标光柱标记（超出小地图范围时夹在边缘指示方向）
+    {
+        const city::Vec2 t = mission_.activeTarget();
+        float mx = centerPxX + (t.x - focus.x) * scale;
+        float my = centerPxY + (t.z - focus.y) * scale;
+        mx = std::clamp(mx, mapLeft + 5.0f, mapRight - 5.0f);
+        my = std::clamp(my, mapTop + 5.0f, mapBottom - 5.0f);
+        if (mission_.carrying) emit(mx, my, 8.0f, 8.0f, 0.25f, 1.0f, 0.45f, 1.0f, false);
+        else emit(mx, my, 8.0f, 8.0f, 1.0f, 0.55f, 0.12f, 1.0f, false);
+    }
+
+    // 步行时画出停放的自己的车位置（青色点）
+    if (onFoot_) {
+        const float mx = std::clamp(centerPxX + (car_.x - focus.x) * scale, mapLeft + 4.0f, mapRight - 4.0f);
+        const float my = std::clamp(centerPxY + (car_.z - focus.y) * scale, mapTop + 4.0f, mapBottom - 4.0f);
+        emit(mx, my, 6.0f, 6.0f, 0.2f, 0.85f, 0.95f, 1.0f, false);
+    }
+
+    for (size_t i = slot; i < minimapPool_.size(); ++i) setLabelVisible(minimapPool_[i], false);
+
+    // 中心玩家朝向：黄色方身 + 前向亮黄鼻点（世界 x -> 屏幕 x、世界 z -> 屏幕向下 y，映射直观）
+    if (minimapPool_.size() > slot + 1) {
+        const float yaw = (onFoot_ ? walkYawDeg_ : car_.yawDeg) * PI_F / 180.0f;
+        const glm::vec2 fwd(-std::sin(yaw), -std::cos(yaw));
+        ecs2d::applyQuad2D(scene_.get(), minimapPool_[slot], nullptr,
+                           glm::vec4(-3.0f, -3.0f, 6.0f, 6.0f), glm::vec4(0, 0, 1, 1),
+                           hudWorldPos(centerPxX, centerPxY), 0.0f,
+                           glm::vec4(1.0f, 0.86f, 0.2f, 1.0f), static_cast<int>(30 + slot), true);
+        ecs2d::applyQuad2D(scene_.get(), minimapPool_[slot + 1], nullptr,
+                           glm::vec4(-2.0f, -2.0f, 4.0f, 4.0f), glm::vec4(0, 0, 1, 1),
+                           hudWorldPos(centerPxX + fwd.x * 5.6f, centerPxY + fwd.y * 5.6f), 0.0f,
+                           glm::vec4(1.0f, 0.98f, 0.65f, 1.0f), static_cast<int>(31 + slot), true);
+    }
+}
+
+void CityApplication::draw() {
+    if (scene_) scene_->draw();
+}

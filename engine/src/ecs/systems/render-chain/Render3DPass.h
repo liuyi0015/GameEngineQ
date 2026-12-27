@@ -30,6 +30,8 @@ private:
         int width = 0;
         int height = 0;
         uint64_t pixelHash = 0;
+        uint64_t revision = 0;           // 显式版本号（revision != 0 时生效）
+        bool usesExplicitRevision = false;
     };
 
     SDL_GPUDevice* device;
@@ -44,7 +46,7 @@ private:
     Uint32 depthTextureHeight = 0;
     bool ensureDepthTexture(Uint32 width, Uint32 height);
     SDL_GPUGraphicsPipeline* getOrCreatePipeline(const std::string& name);
-    SDL_GPUTexture* ensureTexture(SDL_Surface* surface);
+    SDL_GPUTexture* ensureTexture(SDL_Surface* surface, uint64_t revision = 0);
 
 public:
     Render3DPass(SDL_GPUDevice* device, SDL_Window* window);

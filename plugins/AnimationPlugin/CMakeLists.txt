@@ -34,6 +34,7 @@ if(BUILD_TESTING)
             tests/AnimationClipTests.cpp
             tests/FrameTimelineTests.cpp
             tests/EasingTimelineTests.cpp
+            tests/TweenTests.cpp
             "${CMAKE_SOURCE_DIR}/engine/tests/TestFramework.cpp"
             "${CMAKE_SOURCE_DIR}/engine/tests/TestMain.cpp"
     )

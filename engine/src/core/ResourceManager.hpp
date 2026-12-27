@@ -14,6 +14,10 @@ public:
 };
 
 // 单个类型的资源缓存；资源类型与释放策略完全由使用方决定，核心不绑定具体资源类型。
+// 【手动释放约定】缓存不自动释放裸指针（erase/clear/析构均只移除索引，不 delete / SDL_DestroySurface / TTF_CloseFont）。
+// - 裸指针资源：由“创建该资源的文件/模块”在确认无人引用后手动释放。
+// - std::shared_ptr 资源：可用 trash(key)（只把值复制进延迟箱、不移出缓存）+ erase(key) 后，在合适的时机显式调用
+//   clearTrashBox() 释放引用计数；调用时机完全由业务手动决定，引擎不自动 flush。
 template<typename T>
 class ResourceCache : public ResourceCacheBase {
 private:
@@ -37,8 +41,10 @@ public:
     void erase(const std::string& key) {
         m_cache.erase(key);
     }
+    // 把 key 当前对应的值复制到延迟箱（不移出缓存；key 不存在时什么都不做，不插入空项）
     void trash(const std::string& key) {
-        _trashBox.push_back(m_cache[key]);
+        const auto it = m_cache.find(key);
+        if (it != m_cache.end()) _trashBox.push_back(it->second);
     }
     void clearTrashBox() {
         _trashBox.clear();

@@ -44,6 +44,8 @@ struct Camera3DComp {
     float nearZ;
     float farZ;
     std::string targetName;
+    // 3D 场景清屏背景色（RGBA 0..1），默认保持引擎旧值；放在末尾保持既有 5 字段聚合初始化兼容
+    glm::vec4 clearColor{0.16f, 0.18f, 0.22f, 1.0f};
 };
 
 // 2D 材质贴图配方（纯数据结构：GPU Render2DPass、TextLabelSystem 与软渲染插件共用读取；不包含任何软渲染器类）

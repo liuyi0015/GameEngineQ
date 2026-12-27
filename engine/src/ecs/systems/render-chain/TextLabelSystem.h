@@ -29,6 +29,7 @@ private:
         std::string fontPath;
         int fontSize = 0;
         SDL_Color color{0, 0, 0, 0};
+        int wrapWidth = -1; // 上次渲染的换行宽度（初值 -1 保证首次强制 dirty）
     };
 
     std::unordered_map<Entity, LabelState> states;

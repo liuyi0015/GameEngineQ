@@ -442,10 +442,20 @@ SDL_GPUTexture* Render2DPass::ensureTexture(SDL_Surface* surface) {
     return entry.texture;
 }
 
-void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer) {
+void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer,
+                        bool clearTarget) {
     if (scene == nullptr || sampler == nullptr || targetTexture == nullptr ||
         unitVertexBuffer == nullptr || unitIndexBuffer == nullptr) {
         return;
+    }
+    if (!clearTarget) {
+        // 叠加模式下若没有任何启用的 2D 精灵，直接返回（不开 RenderPass，保留 3D 画面）
+        const auto drawable2dList = ecs::getEntities<Drawable2DFlag>(scene);
+        bool anyVisible = false;
+        for (Entity e : drawable2dList) {
+            if (isDrawableEnabled(scene, e)) { anyVisible = true; break; }
+        }
+        if (!anyVisible) return;
     }
 
     // 1) 收集当前所有活体实体引用的源贴图（包括本帧 Enabled=false 闪烁隐藏的，避免贴图在闪烁期间反复销毁重建）。
@@ -520,7 +530,7 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
     SDL_GPUColorTargetInfo colorTarget = {
         .texture = targetTexture,
         .clear_color = {0.0f, 0.0f, 0.0f, 1.0f},
-        .load_op = SDL_GPU_LOADOP_CLEAR,
+        .load_op = clearTarget ? SDL_GPU_LOADOP_CLEAR : SDL_GPU_LOADOP_LOAD,
         .store_op = SDL_GPU_STOREOP_STORE
     };
     SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &colorTarget, 1, nullptr);
@@ -570,7 +580,21 @@ void Render2DPass::draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GP
         mvp4[0][0] = mvp3[0][0]; mvp4[0][1] = mvp3[0][1];
         mvp4[1][0] = mvp3[1][0]; mvp4[1][1] = mvp3[1][1];
         mvp4[3][0] = mvp3[2][0]; mvp4[3][1] = mvp3[2][1];
-        SDL_PushGPUVertexUniformData(commandBuffer, 0, &mvp4, sizeof(mvp4));
+
+        // 可选 UV 裁剪矩形（归一化 u0, v0, du, dv），默认整张图；供 srcrect 裁剪/历史记录滚动裁剪等实体复用。
+        glm::vec4 uvRect(0.0f, 0.0f, 1.0f, 1.0f);
+        if (const auto uvIt = drawable->material.passRecipeMap.find("uv_rect");
+            uvIt != drawable->material.passRecipeMap.end()) {
+            if (const auto* uv = std::any_cast<glm::vec4>(&uvIt->second)) {
+                uvRect = *uv;
+            }
+        }
+        struct Vertex2DUniform {
+            glm::mat4 mvp;
+            glm::vec4 uvRect;
+        };
+        const Vertex2DUniform vu{mvp4, uvRect};
+        SDL_PushGPUVertexUniformData(commandBuffer, 0, &vu, sizeof(vu));
 
         if (const Pipeline2DSpec* spec = findPipeline2DSpec(pipelineName);
             spec != nullptr && spec->numFragUniforms > 0) {

@@ -3,6 +3,7 @@
 
 #include <cstddef>
 
+#include "glm/vec3.hpp"
 #include "glm/vec4.hpp"
 
 namespace ecs {
@@ -38,6 +39,14 @@ static_assert(sizeof(SceneLightsUniform) == 4 * 16 + kMaxSceneLights * 64,
 // - 同一实体挂多种光源组件、灯数超过 16、负光强、非正 range、零方向、聚光锥角非法、
 //   点/聚光缺少 Transform3DComp 时均直接抛异常（该报错报错，不静默忽略错误配置）。
 SceneLightsUniform collectSceneLightsUniform(ecs::Scene* scene);
+
+// 面向开放世界/多灯场景的相机优先级光源收集：
+// - 平行光始终优先（按实体 id 升序；平行光本身超过 16 盏仍直接抛 runtime_error）；
+// - 点光源/聚光灯按到 cameraPos 的距离平方升序排列（同距离按实体 id 升序保证确定性），
+//   只取剩余槽位内的最近局部光源，局部灯总数超过 16 盏时不抛异常而是按距离裁剪；
+// - cameraPosCount.xyz 同时写入 cameraPos；
+// - 光源参数校验规则与 collectSceneLightsUniform 完全一致（非法配置照样抛异常，不静默忽略）。
+SceneLightsUniform collectSceneLightsForCamera(ecs::Scene* scene, const glm::vec3& cameraPos);
 
 // 场景未配置任何光源实体时的兜底平行光（保持旧材质参数方向光行为，避免全黑）。
 GpuLightData makeFallbackDirectionalLight();

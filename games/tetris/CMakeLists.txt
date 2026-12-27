@@ -24,12 +24,15 @@ if(WIN32)
     target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app_icon.rc")
 endif()
 
-# 链接引擎与动画插件（驱动消行压实后先快后慢的 ease-out 插值动画等）。
-# 根 CMakeLists 已 add_subdirectory(plugins/AnimationPlugin)，此处显式依赖目标，缺失时报错不静默降级。
+# 链接引擎、动画插件（TweenComp/TweenSystem 纯数据补间）与 UI 插件（UiButtonComp/UiSystem 按钮交互）。
+# 根 CMakeLists 需显式 add_subdirectory 这两个插件，缺失时报错不静默降级。
 if(NOT TARGET AnimationPlugin)
     message(FATAL_ERROR "TetrisGame 需要 AnimationPlugin 目标，请在根 CMakeLists.txt 中保留 add_subdirectory(plugins/AnimationPlugin)")
 endif()
-target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ AnimationPlugin)
+if(NOT TARGET UiPlugin)
+    message(FATAL_ERROR "TetrisGame 需要 UiPlugin 目标，请在根 CMakeLists.txt 中添加 add_subdirectory(plugins/UiPlugin)")
+endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ AnimationPlugin UiPlugin)
 
 # 开发期直接输出到构建根目录并同步 DLL/着色器；打包目标 TetrisGame_Package 由本文件声明。
 gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")

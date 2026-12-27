@@ -13,7 +13,7 @@
 #include "ecs/System.h"
 #include "glm/vec3.hpp"
 
-class RigidBody3DComp;
+struct RigidBody3DComp;
 
 // 注意必须为 public 继承 ecs::System，才能作为 System 挂载到 Scene。
 // 显式同步语义：

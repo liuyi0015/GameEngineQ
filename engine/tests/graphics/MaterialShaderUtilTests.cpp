@@ -57,6 +57,15 @@ TEST_CASE("graphics/material frag_params uses explicit 16-float array and reject
     CHECK_THROWS_AS(resolveFragParams(material, kDefaults), std::bad_any_cast);
 }
 
+TEST_CASE("graphics/resolveMaterialTextureRevision defaults to zero and reads explicit uint64_t") {
+    Material material;
+    CHECK_EQ(resolveMaterialTextureRevision(material), uint64_t(0));
+    material.passRecipeMap["texture_revision"] = uint64_t(7);
+    CHECK_EQ(resolveMaterialTextureRevision(material), uint64_t(7));
+    material.passRecipeMap["texture_revision"] = 7; // 错误类型（int 而非 uint64_t）直接抛 bad_any_cast
+    CHECK_THROWS_AS(resolveMaterialTextureRevision(material), std::bad_any_cast);
+}
+
 TEST_CASE("graphics/resolveMaterialSurface resolves SoftRecipe or direct SDL_Surface and validates types") {
     Material material;
     CHECK_TRUE(resolveMaterialSurface(material) == nullptr);

@@ -38,12 +38,19 @@ if(NOT TARGET Physics3DPlugin)
             "请在根 CMakeLists.txt 中通过 add_subdirectory(plugins/Physics3DPlugin) 添加它。")
 endif()
 
+if(NOT TARGET RayTracePlugin)
+    message(FATAL_ERROR
+            "GameEngineQDemo 依赖插件 RayTracePlugin，但目标未生成。"
+            "请在根 CMakeLists.txt 中通过 add_subdirectory(plugins/RayTracePlugin) 添加它。")
+endif()
+
 target_link_libraries(${PROJECT_NAME} PRIVATE
         GameEngineQ
         AnimationPlugin
         ModelPlugin
         Physics3DPlugin
         SoftRenderPlugin
+        RayTracePlugin
 )
 
 # 开发期运行与打包都由本游戏自己的 CMakeLists 声明。

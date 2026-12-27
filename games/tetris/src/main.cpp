@@ -19,8 +19,8 @@
 #include <windows.h>
 #endif
 
-static Uint32 lastTick = 0;
-static Uint32 lastSecondTick = 0;
+static Uint64 lastTick = 0;
+static Uint64 lastSecondTick = 0;
 static int frameCount = 0;
 static double frameTimeAccumulator = 0.0;
 
@@ -111,7 +111,7 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     EventBus::getInstance().consumeEvents();
 
     const auto config = ApplicationContext::getInstance().get<TetrisConfig>("tetris.config");
-    const Uint32 now = SDL_GetTicks();
+    const Uint64 now = SDL_GetTicks();
     double deltaTime = static_cast<double>(now - lastTick) / 1000.0;
     lastTick = now;
 

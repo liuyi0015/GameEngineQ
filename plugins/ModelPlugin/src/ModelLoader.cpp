@@ -3,14 +3,79 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
+#include <vector>
 
 #include "glm/common.hpp"
 #include "glm/geometric.hpp"
 #include "tiny_obj_c.h"
 
 namespace {
+    std::string normalizeSlashes(std::string s) {
+        std::replace(s.begin(), s.end(), '\\', '/');
+        return s;
+    }
+
+    std::string resolveRelativePath(const std::filesystem::path& baseDir, const char* relName) {
+        if (relName == nullptr || relName[0] == '\0') return "";
+        std::string rel = normalizeSlashes(relName);
+        std::filesystem::path p(rel);
+        if (p.is_relative()) p = baseDir / p;
+        return p.lexically_normal().generic_string();
+    }
+
+    ModelMaterial toModelMaterial(const tobj_material_f& m, const std::filesystem::path& texBaseDir) {
+        ModelMaterial out;
+        out.name = m.name != nullptr ? m.name : "";
+        out.ambient = {m.ambient[0], m.ambient[1], m.ambient[2]};
+        out.diffuse = {m.diffuse[0], m.diffuse[1], m.diffuse[2]};
+        out.specular = {m.specular[0], m.specular[1], m.specular[2]};
+        out.emission = {m.emission[0], m.emission[1], m.emission[2]};
+        out.shininess = static_cast<float>(m.shininess);
+        out.dissolve = static_cast<float>(m.dissolve);
+        out.diffuseTexName = m.diffuse_texname != nullptr ? m.diffuse_texname : "";
+        out.diffuseTexPath = resolveRelativePath(texBaseDir, m.diffuse_texname);
+        out.bumpTexName = m.bump_texname != nullptr ? m.bump_texname : "";
+        return out;
+    }
+
+    void freeMtlSourceBytes(void*, const uint8_t* data, size_t) {
+        std::free(const_cast<uint8_t*>(data));
+    }
+
+    struct MtlResolverContext {
+        std::filesystem::path objDir;
+    };
+
+    // tinyobj mtl_resolver：把 OBJ 中的 mtllib 名解析到 OBJ 所在目录下的文件字节，由 release 回调释放。
+    tobj_result resolveMtlFromObjDir(void* ud, const char* mtllibName, tobj_mtl_source* out) {
+        if (ud == nullptr || mtllibName == nullptr || out == nullptr) return TOBJ_ERR_INVALID_ARG;
+        out->data = nullptr; out->len = 0; out->release = nullptr; out->release_ud = nullptr;
+        const auto* ctx = static_cast<const MtlResolverContext*>(ud);
+        const std::string rel = normalizeSlashes(mtllibName);
+        const std::filesystem::path full = ctx->objDir / std::filesystem::path(rel);
+        std::ifstream file(full, std::ios::binary | std::ios::ate);
+        if (!file.is_open()) return TOBJ_ERR_NOT_FOUND; // tinyobj 将缺失 MTL 视为警告而非致命错误
+        const std::streamsize n = file.tellg();
+        if (n < 0) return TOBJ_ERR_IO;
+        void* raw = std::malloc(static_cast<size_t>(n) > 0 ? static_cast<size_t>(n) : 1);
+        if (raw == nullptr) return TOBJ_ERR_ALLOC;
+        file.seekg(0, std::ios::beg);
+        if (n > 0 && !file.read(static_cast<char*>(raw), n)) {
+            std::free(raw);
+            return TOBJ_ERR_IO;
+        }
+        out->data = static_cast<const uint8_t*>(raw);
+        out->len = static_cast<size_t>(n);
+        out->release = freeMtlSourceBytes;
+        out->release_ud = nullptr;
+        return TOBJ_OK;
+    }
+
     // 只读取纯 OBJ 几何数据（开启 triangulate 后每个 face 被三角化为 3 角点）。
     void appendShapeMesh(const tobj_mesh_f& mesh, const tobj_attrib_f& attrib, ModelSubmesh& target) {
         if (mesh.indices == nullptr || mesh.num_indices == 0) {
@@ -126,6 +191,9 @@ bool loadObjModel(const std::string& path, ModelData& out, std::string* errorMes
     tobj_scene_f scene{};
     tobj_load_config cfg = tobj_default_config();
     cfg.triangulate = true;
+    MtlResolverContext mtlCtx{std::filesystem::absolute(std::filesystem::path(path)).parent_path()};
+    cfg.mtl_resolver = resolveMtlFromObjDir;
+    cfg.mtl_resolver_user_data = &mtlCtx;
     tobj_diag diag{};
 
     const tobj_result rc = tobj_load_obj_from_memory(&scene, bytes.data(), bytes.size(), &cfg, &diag);
@@ -143,6 +211,11 @@ bool loadObjModel(const std::string& path, ModelData& out, std::string* errorMes
         tobj_diag_free(&diag, &alloc);
         tobj_scene_free(&scene);
         return false;
+    }
+
+    out.materials.reserve(scene.num_materials);
+    for (size_t i = 0; i < scene.num_materials; ++i) {
+        out.materials.push_back(toModelMaterial(scene.materials[i], mtlCtx.objDir));
     }
 
     out.submeshes.reserve(scene.num_shapes);
@@ -248,4 +321,73 @@ size_t ensureModelUVs(ModelData& model, ModelUVProjection projection) {
         }
     }
     return patched;
+}
+
+bool loadMtlFile(const std::string& mtlPath, std::vector<ModelMaterial>& out, std::string* errorMessage) {
+    out.clear();
+    std::ifstream file(mtlPath, std::ios::binary | std::ios::ate);
+    if (!file.is_open()) {
+        if (errorMessage) *errorMessage = "无法打开 MTL 文件: " + mtlPath;
+        return false;
+    }
+    const std::streamsize n = file.tellg();
+    if (n <= 0) {
+        if (errorMessage) *errorMessage = "MTL 文件为空: " + mtlPath;
+        return false;
+    }
+    std::vector<uint8_t> bytes(static_cast<size_t>(n));
+    file.seekg(0, std::ios::beg);
+    if (!file.read(reinterpret_cast<char*>(bytes.data()), n)) {
+        if (errorMessage) *errorMessage = "读取 MTL 文件失败: " + mtlPath;
+        return false;
+    }
+
+    tobj_material_list_f list{};
+    tobj_load_config cfg = tobj_default_config();
+    tobj_diag diag{};
+    const tobj_result rc = tobj_parse_mtl_from_memory(&list, bytes.data(), bytes.size(), &cfg, &diag);
+    const tobj_allocator alloc = tobj_default_allocator();
+    if (rc != TOBJ_OK) {
+        if (errorMessage) *errorMessage = std::string("MTL 解析失败: ") + tobj_result_string(rc);
+        tobj_material_list_free(&list);
+        tobj_diag_free(&diag, &alloc);
+        return false;
+    }
+    const std::filesystem::path mtlDir = std::filesystem::absolute(std::filesystem::path(mtlPath)).parent_path();
+    out.reserve(list.count);
+    for (size_t i = 0; i < list.count; ++i) {
+        out.push_back(toModelMaterial(list.items[i], mtlDir));
+    }
+    tobj_material_list_free(&list);
+    tobj_diag_free(&diag, &alloc);
+    return true;
+}
+
+std::vector<ModelSubmesh> splitModelByMaterial(const ModelData& model) {
+    std::map<int, ModelSubmesh> buckets;
+    for (const auto& sub : model.submeshes) {
+        for (size_t t = 0; t < sub.triangles.size(); ++t) {
+            const int matId = t < sub.faceMaterialIds.size() ? sub.faceMaterialIds[t] : -1;
+            auto& dst = buckets[matId];
+            const glm::uvec3 tri = sub.triangles[t];
+            const auto i0 = static_cast<size_t>(tri.x);
+            const auto i1 = static_cast<size_t>(tri.y);
+            const auto i2 = static_cast<size_t>(tri.z);
+            if (i0 >= sub.vertices.size() || i1 >= sub.vertices.size() || i2 >= sub.vertices.size()) continue;
+            const uint32_t base = static_cast<uint32_t>(dst.vertices.size());
+            dst.vertices.push_back(sub.vertices[i0]);
+            dst.vertices.push_back(sub.vertices[i1]);
+            dst.vertices.push_back(sub.vertices[i2]);
+            dst.triangles.emplace_back(base, base + 1, base + 2);
+            dst.faceMaterialIds.push_back(matId);
+        }
+    }
+    std::vector<ModelSubmesh> out;
+    out.reserve(buckets.size());
+    for (auto& [matId, sub] : buckets) {
+        sub.materialId = matId;
+        sub.name = "material_" + std::to_string(matId);
+        out.push_back(std::move(sub));
+    }
+    return out;
 }

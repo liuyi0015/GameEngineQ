@@ -1,0 +1,67 @@
+cmake_minimum_required(VERSION 4.0)
+project("CityBlockGame")
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(${PROJECT_NAME}
+        src/main.cpp
+        src/CityApplication.cpp
+        src/core/CityRules.cpp
+        src/core/WalkPhysics.cpp
+        src/core/CityWorldGen.cpp
+        src/core/TownPlan.cpp
+        src/world/MeshBuilder.cpp
+        src/world/ChunkMeshBuilder.cpp
+        src/world/TownExterior.cpp
+)
+target_include_directories(${PROJECT_NAME} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/world"
+)
+if(MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8)
+endif()
+
+if(WIN32)
+    enable_language(RC)
+    target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app_icon.rc")
+endif()
+
+# 显式依赖：引擎本体与 3D 物理插件（路边纸箱/垃圾桶动态刚体）。需要哪些插件就在根 CMakeLists 保留对应 add_subdirectory。
+if(NOT TARGET Physics3DPlugin)
+    message(FATAL_ERROR "CityBlockGame 需要 Physics3DPlugin，请在根 CMakeLists.txt 保留 add_subdirectory(plugins/Physics3DPlugin)")
+endif()
+if(NOT TARGET ModelPlugin)
+    message(FATAL_ERROR "CityBlockGame 需要 ModelPlugin 加载角色模型，请在根 CMakeLists.txt 保留 add_subdirectory(plugins/ModelPlugin)")
+endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ Physics3DPlugin ModelPlugin)
+
+# 开发期 exe 输出到构建根目录并同步 DLL/着色器/字体；打包目标由引擎根 CMake 提供。
+gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
+
+# 纯逻辑核心单测（不链接引擎与 SDL，秒级编译运行）。
+if(BUILD_TESTING)
+    add_executable(CityBlockCoreTests
+            tests/CityBlockCoreTests.cpp
+            src/core/CityRules.cpp
+            src/core/WalkPhysics.cpp
+            src/core/CityWorldGen.cpp
+            src/core/TownPlan.cpp
+            "${CMAKE_SOURCE_DIR}/engine/tests/TestFramework.cpp"
+            "${CMAKE_SOURCE_DIR}/engine/tests/TestMain.cpp"
+    )
+    target_include_directories(CityBlockCoreTests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
+            "${CMAKE_SOURCE_DIR}/engine/tests"
+    )
+    if(MSVC)
+        target_compile_options(CityBlockCoreTests PRIVATE /utf-8)
+    endif()
+    add_test(NAME CityBlock.core COMMAND CityBlockCoreTests)
+    set_tests_properties(CityBlock.core PROPERTIES
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:CityBlockCoreTests>"
+    )
+endif()

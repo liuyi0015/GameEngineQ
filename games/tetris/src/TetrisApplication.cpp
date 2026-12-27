@@ -19,9 +19,10 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 
-#include "AnimationClip.h"
-#include "Easing.h"
-#include "ValueTimeline.h"
+#include "TweenComponents.h"
+#include "TweenSystem.h"
+#include "UiComponents.h"
+#include "UiSystem.h"
 
 #include "Config.h"
 #include "core/BattleJudge.h"
@@ -130,16 +131,20 @@ struct TetrisApplication::Impl {
         std::string text;
         float x = 0, y = 0, w = 0, h = 0;
         int fontSize = 20;
+        ecs::Scene* scene = nullptr;
         Entity borderE = 0, fillE = 0, labelE = 0;
-
-        bool contains(float px, float py) const {
-            return px >= x - 5 && px <= x + w + 5 && py >= y - 5 && py <= y + h + 5;
-        }
 
         void build(Impl& app, ecs::Scene* s, const std::string& textValue, float left, float top,
                    float width, float height, int size, bool visible = true, int zBase = 5);
 
+        // onclick 为业务选中高亮（如正在监听的改键项）；悬停与点击命中由 UiButtonComp 提供
         void sync(Impl& app, ecs::Scene* s, bool onclick, bool visible, const std::string& newText = "");
+
+        bool clicked() const {
+            if (scene == nullptr || fillE == 0 || !ecs::isEntityAlive(scene, fillE)) return false;
+            const auto* b = ecs::getComponentPtr<UiButtonComp>(scene, fillE);
+            return b != nullptr && b->enabled && b->clicked;
+        }
     };
 
     struct FixedView {
@@ -157,8 +162,6 @@ struct TetrisApplication::Impl {
         std::array<bool, 2> activeAlive{false, false};
         std::array<int, 2> activeColor{-1, -1};
         std::array<bool, 2> activeArmed{false, false};
-        AnimationClip compactClip;
-        bool compactAnimating = false;
 
         void destroyDynamic(ecs::Scene* s);
     };
@@ -205,6 +208,9 @@ struct TetrisApplication::Impl {
     // 资源与引擎对象（声明顺序保证析构函数体内先清理场景/系统，再释放 SDL_Surface）
     SDL_Window* window = nullptr;
     std::vector<std::unique_ptr<ecs::System>> ownedSystems;
+    // UI 交互与纯数据补间：作为 Impl 成员手动在当前活跃场景驱动（不注册进各场景，避免跨场景重复推进）
+    UiSystem uiSystem;
+    TweenSystem tweenSystem;
     ecs::SceneManager sceneManager;
     std::map<std::string, std::unique_ptr<ecs::Scene>> scenes;
     std::map<std::string, Entity> sceneCameras;
@@ -345,23 +351,31 @@ void TetrisApplication::Impl::ButtonWidgets::build(Impl& app, ecs::Scene* s, con
                                                   int size, bool visible, int zBase) {
     text = textValue;
     x = left; y = top; w = width; h = height; fontSize = size;
+    scene = s;
     borderE = app.makeRect(s, x - 5, y - 5, w + 10, h + 10, C(0, 150, 70), zBase, visible);
     fillE = app.makeRect(s, x, y, w, h, C(140, 255, 255), zBase + 1, visible);
     labelE = app.makeLabel(s, text, x + w * 0.5f, y + h * 0.5f, fontSize, C(0, 0, 0), zBase + 2, visible);
+
+    // 挂 UiButtonComp 到填充矩形上：命中热区沿用原 ±5px 外扩（与边框同大），颜色仍由 setRectColor 管理
+    UiButtonComp btn;
+    btn.rect = {x - 5.0f, y - 5.0f, w + 10.0f, h + 10.0f};
+    btn.enabled = visible;
+    btn.syncVisualColor = false;
+    ecs::setComponent<UiButtonComp>(s, fillE, btn);
 }
 
 void TetrisApplication::Impl::ButtonWidgets::sync(Impl& app, ecs::Scene* s, bool onclick,
                                                  bool visible, const std::string& newText) {
     if (!newText.empty() && newText != text) text = newText;
-    float mx = 0, my = 0;
-    app.getMousePixel(mx, my);
-    const bool hovered = visible && contains(mx, my);
+    auto* btn = ecs::getComponentPtr<UiButtonComp>(s, fillE);
+    const bool hovered = visible && btn != nullptr && btn->hovered;
     const SDL_Color fill = onclick ? C(40, 120, 255) : (hovered ? C(170, 255, 255) : C(140, 255, 255));
     app.setRectColor(s, fillE, fill);
     app.setLabelText(s, labelE, text);
     app.setEnabled(s, borderE, visible);
     app.setEnabled(s, fillE, visible);
     app.setEnabled(s, labelE, visible);
+    if (btn != nullptr) btn->enabled = visible;
 }
 
 ecs::Scene* TetrisApplication::Impl::ensureScene(const std::string& name, float captureW, float captureH) {
@@ -571,8 +585,6 @@ void TetrisApplication::Impl::BoardView::destroyDynamic(ecs::Scene* s) {
         activeColor[slot] = -1;
         activeArmed[slot] = false;
     }
-    compactAnimating = false;
-    compactClip.timelines.clear();
 }
 
 Entity TetrisApplication::Impl::spawnBlockEntity(ecs::Scene* s, const BoardView& bv, int row, int col, int color, bool useWhite) {
@@ -597,10 +609,6 @@ void TetrisApplication::Impl::syncBoardView(ecs::Scene* s, BoardView& bv,
         std::map<int, int> oldToNew;
         for (const auto& m : moves) oldToNew[m.fromRow * COLS + m.col] = m.toRow * COLS + m.col;
 
-        AnimationClip newClip;
-        newClip.loop = false;
-        newClip.duration = 0.0; // 自动取各 ValueTimeline 的 naturalDuration（0.22s）
-
         std::vector<FixedView> survivors;
         survivors.reserve(bv.fixedViews.size());
         for (const FixedView& v : bv.fixedViews) {
@@ -618,26 +626,33 @@ void TetrisApplication::Impl::syncBoardView(ecs::Scene* s, BoardView& bv,
             survivors.push_back(nv);
 
             if (oldKey != newKey) {
-                const Entity movingEntity = v.entity;
+                // 纯数据 TweenComp（无闭包）：压实后下落方块按 easeOutCubic 先快后慢滑到目标行
                 const float fromY = worldForCell(bv, v.row, v.col).y;
                 const float toY = worldForCell(bv, nr, nc).y;
-                newClip.timelines.push_back(std::make_shared<ValueTimeline<float>>(
-                    0.0f, 1.0f, COMPACT_SLIDE_SECONDS,
-                    [this, s, movingEntity, fromY, toY](const float& k) {
-                        if (ecs::isEntityAlive(s, movingEntity)) {
-                            if (auto* tc = ecs::getComponentPtr<Transform2DComp>(s, movingEntity)) {
-                                tc->transform.position.y = fromY + (toY - fromY) * k;
-                            }
+                TweenTrack tr;
+                tr.property = TweenProperty::PosY;
+                tr.easing = TweenEasing::EaseOutCubic;
+                tr.from = fromY;
+                tr.to = toY;
+                tr.duration = static_cast<float>(COMPACT_SLIDE_SECONDS);
+                tr.loop = false;
+                TweenComp tw{{tr}, true};
+                // 若落地缩放补间尚未播完，保留其 ScaleX/ScaleY 轨道，避免 scale 停在放大值
+                if (const auto* prev = ecs::getComponentPtr<TweenComp>(s, v.entity)) {
+                    for (const auto& oldTr : prev->tracks) {
+                        if (!oldTr.finished && (oldTr.property == TweenProperty::ScaleX ||
+                                                oldTr.property == TweenProperty::ScaleY)) {
+                            tw.tracks.push_back(oldTr);
                         }
-                    },
-                    anim::easeOutCubic)); // 先快后慢缓出插值函数
+                    }
+                }
+                ecs::setComponent<TweenComp>(s, v.entity, std::move(tw));
+                if (auto* tc = ecs::getComponentPtr<Transform2DComp>(s, v.entity)) {
+                    tc->transform.position.y = fromY; // 从旧行位置起步滑动
+                }
             }
         }
         bv.fixedViews = std::move(survivors);
-        if (!newClip.timelines.empty()) {
-            bv.compactClip = std::move(newClip);
-            bv.compactAnimating = true;
-        }
     }
 
     // 2) 通用对账：移除已不在固定棋盘上的视图，为新增固定格创建视图（立即创建/销毁，无隐藏池）。
@@ -656,16 +671,43 @@ void TetrisApplication::Impl::syncBoardView(ecs::Scene* s, BoardView& bv,
             for (const auto& v : bv.fixedViews) {
                 if (v.row == r && v.col == c) { found = true; break; }
             }
-            if (!found) bv.fixedViews.push_back(FixedView{r, c, color, spawnBlockEntity(s, bv, r, c, color, false)});
+            if (!found) {
+                Entity e = spawnBlockEntity(s, bv, r, c, color, false);
+                // 落块落地缩放补间（纯数据 TweenComp，作用于 ScaleX/ScaleY，不与 PosY 滑落冲突）
+                const SDL_Surface* surf = blockSurfaces[color % 5];
+                const float baseSX = BLOCK_PX / static_cast<float>(surf->w);
+                const float baseSY = BLOCK_PX / static_cast<float>(surf->h);
+                TweenTrack sx;
+                sx.property = TweenProperty::ScaleX;
+                sx.easing = TweenEasing::EaseOutQuad;
+                sx.from = baseSX * 1.28f; sx.to = baseSX; sx.duration = 0.15f;
+                TweenTrack sy = sx;
+                sy.property = TweenProperty::ScaleY;
+                sy.from = baseSY * 1.28f; sy.to = baseSY;
+                ecs::setComponent<TweenComp>(s, e, TweenComp{{sx, sy}, true});
+                if (auto* tc = ecs::getComponentPtr<Transform2DComp>(s, e)) {
+                    tc->transform.scale = glm::vec2(sx.from, sy.from);
+                }
+                bv.fixedViews.push_back(FixedView{r, c, color, e});
+            }
         }
     }
 
-    // 固定格位置与闪烁显隐（isCellVisible 由核心按 blinkElapsed // 100ms 奇偶计算，与修后版 block.draw 一致）
+    // 固定格位置与闪烁显隐：正在做 PosY 压实补间的格子只同步 X，Y 交给 TweenSystem 写入（避免互相覆盖）
     for (const auto& v : bv.fixedViews) {
         if (auto* tc = ecs::getComponentPtr<Transform2DComp>(s, v.entity)) {
             const glm::vec2 target = worldForCell(bv, v.row, v.col);
             tc->transform.position.x = target.x;
-            tc->transform.position.y = target.y;
+            bool posYTweenActive = false;
+            if (const auto* tw = ecs::getComponentPtr<TweenComp>(s, v.entity)) {
+                for (const auto& tr : tw->tracks) {
+                    if (tr.property == TweenProperty::PosY && !tr.finished) {
+                        posYTweenActive = true;
+                        break;
+                    }
+                }
+            }
+            if (!posYTweenActive) tc->transform.position.y = target.y;
         }
         setEnabled(s, v.entity, core.isCellVisible(v.row, v.col));
     }
@@ -708,13 +750,7 @@ void TetrisApplication::Impl::syncBoardView(ecs::Scene* s, BoardView& bv,
         }
     }
 
-    // 3) 推进动画插件片段：先快后慢插值覆盖压实块的世界 Y（对已销毁实体自动安全跳过）。
-    if (bv.compactAnimating) {
-        bv.compactClip.update(dtMs / 1000.0);
-        if (bv.compactClip.timer >= COMPACT_SLIDE_SECONDS - 1e-6) {
-            bv.compactAnimating = false;
-        }
-    }
+    // 压实 PosY 与落地 Scale 补间统一由 Impl::update 中的 tweenSystem 每帧推进一次（支持对战双棋盘）。
 }
 
 // ================= 屏幕切换与菜单/设置/帮助实现 =================
@@ -786,20 +822,15 @@ void TetrisApplication::Impl::updateMenu() {
     for (auto& b : menuButtons) b.sync(*this, s, false, true);
     if (allowBack) backButton.sync(*this, s, false, true);
 
-    for (const auto& pos : mouseClicks) {
-        bool handled = false;
-        for (size_t i = 0; i < menuButtons.size(); ++i) {
-            if (menuButtons[i].contains(pos.x, pos.y)) {
-                selectMenuChoice(static_cast<int>(i));
-                handled = true;
-                break;
-            }
-        }
-        if (handled) return;
-        if (allowBack && backButton.contains(pos.x, pos.y)) {
-            backFromMenu();
+    for (size_t i = 0; i < menuButtons.size(); ++i) {
+        if (menuButtons[i].clicked()) {
+            selectMenuChoice(static_cast<int>(i));
             return;
         }
+    }
+    if (allowBack && backButton.clicked()) {
+        backFromMenu();
+        return;
     }
     for (SDL_Scancode sc : keyDownEvents) {
         if (sc == SDL_SCANCODE_ESCAPE) {
@@ -913,14 +944,15 @@ void TetrisApplication::Impl::updateTimeInput() {
         }
     }
 
-    for (const auto& pos : mouseClicks) {
-        if (timeStartBtn.contains(pos.x, pos.y)) {
-            if (trySubmit()) return;
-        } else if (timeBackBtn.contains(pos.x, pos.y)) {
-            enterMenuStage(MenuStage::Relation);
-            return;
+    if (timeStartBtn.clicked()) {
+        if (trySubmit()) return;
+    } else if (timeBackBtn.clicked()) {
+        enterMenuStage(MenuStage::Relation);
+        return;
+    } else {
+        for (const auto& pos : mouseClicks) {
+            timeBoxFocused = (pos.x >= 195.0f && pos.x <= 445.0f && pos.y >= 195.0f && pos.y <= 269.0f);
         }
-        timeBoxFocused = (pos.x >= 195.0f && pos.x <= 445.0f && pos.y >= 195.0f && pos.y <= 269.0f);
     }
 
     timeStartBtn.sync(*this, s, false, true);
@@ -1006,17 +1038,15 @@ void TetrisApplication::Impl::updateSettings() {
         }
     }
 
-    for (const auto& pos : mouseClicks) {
-        if (settingReturnBtn.contains(pos.x, pos.y)) {
-            enterMenuStage(MenuStage::MainMenu);
-            return;
-        }
-        for (int i = 0; i < tetris::BINDING_COUNT; ++i) {
-            if (settingBtns[i].contains(pos.x, pos.y)) {
-                listenIdx = i;
-                settingTip = "请按下「" + actionName(i) + "」的新按键（Esc 取消）";
-                break;
-            }
+    if (settingReturnBtn.clicked()) {
+        enterMenuStage(MenuStage::MainMenu);
+        return;
+    }
+    for (int i = 0; i < tetris::BINDING_COUNT; ++i) {
+        if (settingBtns[i].clicked()) {
+            listenIdx = i;
+            settingTip = "请按下「" + actionName(i) + "」的新按键（Esc 取消）";
+            break;
         }
     }
 
@@ -1062,11 +1092,9 @@ void TetrisApplication::Impl::updateHelp() {
             return;
         }
     }
-    for (const auto& pos : mouseClicks) {
-        if (helpReturnBtn.contains(pos.x, pos.y)) {
-            enterMenuStage(MenuStage::MainMenu);
-            return;
-        }
+    if (helpReturnBtn.clicked()) {
+        enterMenuStage(MenuStage::MainMenu);
+        return;
     }
 }
 
@@ -1232,10 +1260,8 @@ void TetrisApplication::Impl::updateSingleSession(double dtMs) {
             if (isRestartKey(sc)) doRestart = true;
             else if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_M) toMenu = true;
         }
-        for (const auto& pos : mouseClicks) {
-            if (sess.restartBtn.contains(pos.x, pos.y)) doRestart = true;
-            else if (sess.menuBtn.contains(pos.x, pos.y)) toMenu = true;
-        }
+        if (sess.restartBtn.clicked()) doRestart = true;
+        else if (sess.menuBtn.clicked()) toMenu = true;
         if (toMenu) { leaveSessionToMenu(); return; }
         if (doRestart) {
             enterSingleSession(sess.core->playerCount(), sess.core->skillMode());
@@ -1412,10 +1438,8 @@ void TetrisApplication::Impl::updateBattleSession(double dtMs) {
             if (isRestartKey(sc)) doRestart = true;
             else if (sc == SDL_SCANCODE_ESCAPE || sc == SDL_SCANCODE_M) toMenu = true;
         }
-        for (const auto& pos : mouseClicks) {
-            if (sess.restartBtn.contains(pos.x, pos.y)) doRestart = true;
-            else if (sess.menuBtn.contains(pos.x, pos.y)) toMenu = true;
-        }
+        if (sess.restartBtn.clicked()) doRestart = true;
+        else if (sess.menuBtn.clicked()) toMenu = true;
         if (toMenu) { leaveSessionToMenu(); return; }
         if (doRestart) {
             enterBattleSession(sess.mode, sess.keeptime);
@@ -1549,6 +1573,7 @@ void TetrisApplication::init() {
     SDL_Window* window = ApplicationContext::getInstance().get<SDL_Window*>("window");
     const auto config = ApplicationContext::getInstance().get<TetrisConfig>("tetris.config");
     m_impl->window = window;
+    m_impl->uiSystem.window = window;
     SDL_SetWindowSurfaceVSync(window, config.VSYNC);
 
     const char* paths[5] = {
@@ -1591,6 +1616,19 @@ void TetrisApplication::update(double deltaTime) {
     // 每帧只驱动“当前”屏幕逻辑：若本帧触发切屏，旧屏幕消费完事件后立即完成切换，新屏幕从下一帧开始响应，
     // 与修后版各界面独立 while 循环消费 pygame.event.get() 的隔离语义一致。
     const std::string screenAtFrameStart = m_impl->currentScreen;
+    ecs::Scene* activeScene = nullptr;
+    if (const auto it = m_impl->scenes.find(screenAtFrameStart); it != m_impl->scenes.end()) {
+        activeScene = it->second.get();
+    }
+
+    // 先刷新 UiButtonComp 的 hovered/clicked（供本帧业务点击判断消费；update 末尾自动清 input 瞬时量）
+    if (activeScene != nullptr) {
+        m_impl->uiSystem.scene = activeScene;
+        m_impl->uiSystem.logicalWidth = m_impl->screenW;
+        m_impl->uiSystem.logicalHeight = m_impl->screenH;
+        m_impl->uiSystem.update(dtMs / 1000.0);
+    }
+
     if (screenAtFrameStart == "logo") m_impl->updateLogo(dtMs);
     else if (screenAtFrameStart == "menu") m_impl->updateMenu();
     else if (screenAtFrameStart == "time") m_impl->updateTimeInput();
@@ -1598,6 +1636,12 @@ void TetrisApplication::update(double deltaTime) {
     else if (screenAtFrameStart == "help") m_impl->updateHelp();
     else if (screenAtFrameStart == "game" && m_impl->single) m_impl->updateSingleSession(dtMs);
     else if (screenAtFrameStart == "battle" && m_impl->battle) m_impl->updateBattleSession(dtMs);
+
+    // 推进当前活跃场景的纯数据补间（压实滑落 / 落块缩放）
+    if (activeScene != nullptr) {
+        m_impl->tweenSystem.scene = activeScene;
+        m_impl->tweenSystem.update(dtMs / 1000.0);
+    }
 
     // 驱动当前场景的 ECS 系统（TextLabelSystem 把 TextLabelComp 同步为可渲染文字 surface）
     m_impl->sceneManager.update(dtMs / 1000.0);
@@ -1613,6 +1657,7 @@ void TetrisApplication::draw() {
 
 void TetrisApplication::handleEvent(const SDL_Event& event) {
     if (!m_impl) return;
+    m_impl->uiSystem.input().handleEvent(event);
     if (event.type == SDL_EVENT_KEY_DOWN) {
         if (!event.key.repeat) m_impl->keyDownEvents.push_back(event.key.scancode);
     } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {

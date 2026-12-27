@@ -30,6 +30,7 @@
 #include "core/Context.hpp"
 #include "ModelLoader.h"
 #include "PhysicsSandboxScene.h"
+#include "RayTraceGalleryScene.h"
 #include "Physics3DSystem.h"
 #include "ecs/comps/LightComponents.h"
 #include <cmath>
@@ -469,7 +470,10 @@ void DemogameApplication::init() {
     auto* scene1=new Scene1(print_system1,print_system2,changeTransformSystem,animationSystem,softRenderSystem);
     auto* scene2=new Scene2(changeTransform3dSystem,sdlgpuRenderSystem,cameraControlSystem);
     auto* scene3=new PhysicsSandboxScene(physicsCannonSystem,physics3dSystem,sdlgpuRenderSystem,cameraControlSystem,physicsCameraEntity);
-    // RAII 统一持有系统与场景；Scene 不拥有 System，两个场景共享的 sdlgpuRenderSystem 只会由本 Application 释放一次。
+    // 光追预览显示系统为 Scene4 专用（持有常驻预览 surface），生命周期仍由 Application 统一持有
+    auto* rayTraceDisplaySystem=new RayTraceDisplaySystem(0, 640, 480);
+    auto* scene4=new RayTraceGalleryScene(rayTraceDisplaySystem,sdlgpuRenderSystem,cameraControlSystem);
+    // RAII 统一持有系统与场景；Scene 不拥有 System，多个场景共享的 sdlgpuRenderSystem 只会由本 Application 释放一次。
     ownedSystems.emplace_back(print_system1);
     ownedSystems.emplace_back(print_system2);
     ownedSystems.emplace_back(changeTransformSystem);
@@ -480,17 +484,21 @@ void DemogameApplication::init() {
     ownedSystems.emplace_back(cameraControlSystem);
     ownedSystems.emplace_back(physics3dSystem);
     ownedSystems.emplace_back(physicsCannonSystem);
+    ownedSystems.emplace_back(rayTraceDisplaySystem);
     ownedScenes.emplace_back(scene1);
     ownedScenes.emplace_back(scene2);
     ownedScenes.emplace_back(scene3);
+    ownedScenes.emplace_back(scene4);
 
     // 场景注册与初始激活统一交给 SceneManager（switchTo 内部走 Scene::start 完成排序与 System 启动）。
     sceneManager.registerScene("scene1", scene1);
     sceneManager.registerScene("scene2", scene2);
     sceneManager.registerScene("scene3", scene3);
-    sceneManager.switchTo("scene3"); // 默认直接进入 3D 物理试验场
+    sceneManager.registerScene("scene4", scene4);
+    sceneManager.switchTo("scene4"); // 默认直接进入光追画廊预览
 	AudioPlayer::loadAndPlay("assets/sound/2.mp3");
-    std::cout << "场景控制：按 1=2D 软渲染，2=3D 兔子多光源，3=3D 物理试验场（默认）" << std::endl;
+    std::cout << "场景控制：按 1=2D 软渲染，2=3D 兔子多光源，3=3D 物理试验场，4=CPU 光追画廊（默认）" << std::endl;
+    std::cout << "光追画廊：移动相机实时重渲预览，按 P 导出 1280x960 高清光追 PNG（约 15 秒）到运行目录" << std::endl;
     std::cout << "物理试验场操作：鼠标左键或空格发射弹力球砸积木塔，R 键立即重建塔" << std::endl;
     std::cout << "3D 相机：按住鼠标右键拖动旋转，滚轮推拉距离，WASD 平移" << std::endl;
 }
@@ -503,6 +511,8 @@ void DemogameApplication::update(double deltaTime) {
         sceneManager.switchTo("scene2");
     } else if (InputState::isPressed(SDL_SCANCODE_3)) {
         sceneManager.switchTo("scene3");
+    } else if (InputState::isPressed(SDL_SCANCODE_4)) {
+        sceneManager.switchTo("scene4");
     }
     sceneManager.update(deltaTime);
 }

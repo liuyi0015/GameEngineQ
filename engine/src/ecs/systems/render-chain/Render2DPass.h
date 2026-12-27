@@ -46,7 +46,9 @@ public:
     Render2DPass(SDL_GPUDevice* device, SDL_Window* window);
     ~Render2DPass();
 
-    void draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer);
+    // clearTarget=false 时保留目标上已有像素（用于在 3D 场景之后叠加 2D HUD）；无可绘制实体时直接早退不清屏。
+    void draw(ecs::Scene* scene, SDL_GPUTexture* targetTexture, SDL_GPUCommandBuffer* commandBuffer,
+              bool clearTarget = true);
 };
 
 #endif // GAMEENGINEQ_RENDER2DPASS_H
