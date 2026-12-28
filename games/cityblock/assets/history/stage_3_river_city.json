@@ -1,0 +1,10298 @@
+{
+  "additionalBridges": [
+    {
+      "archRise": 3.2000000476837158,
+      "deckY": 3.5499999523162842,
+      "halfLength": 62,
+      "id": "bridge_2",
+      "kind": 1,
+      "width": 9.5,
+      "x": -180,
+      "z": 1192
+    }
+  ],
+  "bridge": {
+    "deckY": 3.5499999523162842,
+    "halfLength": 62,
+    "id": "bridge_1",
+    "kind": 0,
+    "width": 7,
+    "x": -124,
+    "z": 1072
+  },
+  "center": {
+    "x": -80,
+    "z": 1072
+  },
+  "clearanceZones": [
+    {
+      "id": "urban_clear_west",
+      "maxX": -158,
+      "maxZ": 1364,
+      "minX": -604,
+      "minZ": 780
+    },
+    {
+      "id": "urban_clear_east",
+      "maxX": 356,
+      "maxZ": 1364,
+      "minX": -90,
+      "minZ": 780
+    }
+  ],
+  "fields": [
+    {
+      "center": {
+        "x": -526,
+        "z": 952
+      },
+      "halfLength": 32,
+      "halfWidth": 22,
+      "id": "field_1"
+    },
+    {
+      "center": {
+        "x": 102,
+        "z": 1382
+      },
+      "halfLength": 28,
+      "halfWidth": 20,
+      "id": "field_2"
+    }
+  ],
+  "format": "GameEngineQ.SettlementStage/v1",
+  "historyEvents": [
+    "stage_0：自然河谷形成",
+    "stage_1：沿土路与木桥形成十户临河村落",
+    "field_1 / field_2：村落保留两岸农田",
+    "well_1：桥头井台成为公共中心",
+    "road_main：中心河段土路升级为碎石路并拓宽",
+    "house_3：农舍改为杂货铺；house_7：农舍改为木工坊",
+    "well_1：井台周边形成集市广场，木桥与原井保留",
+    "house_11 ~ house_18：新增八户商铺与住宅，集镇扩至十八户",
+    "field_1：西侧农田向外迁移；field_2：东侧农田继续保留",
+    "road_main：双岸主街铺装化；bridge_1：旧木桥继续通行；bridge_2：北侧新选线建设石拱桥",
+    "road_stage3_grid：两岸新增第二圈纵路与五组横街，老街、外环与桥头引道连成网格",
+    "field_1 / field_2：建设区扩张，农田继续向城外迁移，旧村中心保持连续",
+    "road_stage3_outer：两岸外环路与横向支路建成；house_19 ~ house_50：新增三十二户商铺与住宅，形成五十户集市镇",
+    "house_51 ~ house_200：街区沿街填充至两百户，商铺与住宅混居，新增后排仍面向道路",
+    "urban_clear_west / urban_clear_east：两岸建设区集中清林，外围山林与河岸保留",
+    "market_1：井边老集市扩建；stall_5 ~ stall_28：新增二十四摊，西岸形成农产品市街、东岸形成手工业与杂货市街"
+  ],
+  "houses": [
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_1",
+      "position": {
+        "x": -85,
+        "z": 832
+      },
+      "road": {
+        "x": -34,
+        "z": 832
+      },
+      "scale": 0.89999997615814209,
+      "usage": "农舍",
+      "variant": 0,
+      "y": 3.4682157039642334,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_2",
+      "position": {
+        "x": -137,
+        "z": 902
+      },
+      "road": {
+        "x": -74,
+        "z": 902
+      },
+      "scale": 0.97999995946884155,
+      "usage": "农舍",
+      "variant": 1,
+      "y": 3.4774930477142334,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_3",
+      "position": {
+        "x": -173,
+        "z": 977
+      },
+      "road": {
+        "x": -122,
+        "z": 977
+      },
+      "scale": 1.059999942779541,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.0104062557220459,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_4",
+      "position": {
+        "x": -281,
+        "z": 1150
+      },
+      "road": {
+        "x": -218,
+        "z": 1150
+      },
+      "scale": 1.1399999856948853,
+      "usage": "农舍",
+      "variant": 3,
+      "y": 3.0852887630462646,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_5",
+      "position": {
+        "x": -293,
+        "z": 1220
+      },
+      "road": {
+        "x": -242,
+        "z": 1220
+      },
+      "scale": 0.89999997615814209,
+      "usage": "农舍",
+      "variant": 0,
+      "y": 3.3196103572845459,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 1,
+      "id": "house_6",
+      "position": {
+        "x": -313,
+        "z": 1294
+      },
+      "road": {
+        "x": -250,
+        "z": 1294
+      },
+      "scale": 0.97999995946884155,
+      "usage": "农舍",
+      "variant": 1,
+      "y": 3.3280103206634521,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 1,
+      "id": "house_7",
+      "position": {
+        "x": 109,
+        "z": 860
+      },
+      "road": {
+        "x": 58,
+        "z": 860
+      },
+      "scale": 1.059999942779541,
+      "usage": "木工坊",
+      "variant": 2,
+      "y": 3.9638593196868896,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 1,
+      "id": "house_8",
+      "position": {
+        "x": 65,
+        "z": 956
+      },
+      "road": {
+        "x": 2,
+        "z": 956
+      },
+      "scale": 1.1399999856948853,
+      "usage": "农舍",
+      "variant": 3,
+      "y": 3.4371716976165771,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 1,
+      "id": "house_9",
+      "position": {
+        "x": -67,
+        "z": 1174
+      },
+      "road": {
+        "x": -118,
+        "z": 1174
+      },
+      "scale": 0.89999997615814209,
+      "usage": "农舍",
+      "variant": 0,
+      "y": 3.4704434871673584,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 1,
+      "id": "house_10",
+      "position": {
+        "x": -79,
+        "z": 1256
+      },
+      "road": {
+        "x": -142,
+        "z": 1256
+      },
+      "scale": 0.97999995946884155,
+      "usage": "农舍",
+      "variant": 1,
+      "y": 3.2146070003509521,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 2,
+      "id": "house_11",
+      "position": {
+        "x": -174,
+        "z": 1014
+      },
+      "road": {
+        "x": -146,
+        "z": 1014
+      },
+      "scale": 1,
+      "usage": "茶馆",
+      "variant": 0,
+      "y": 3.083606481552124,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 2,
+      "id": "house_12",
+      "position": {
+        "x": -190,
+        "z": 1044
+      },
+      "road": {
+        "x": -162,
+        "z": 1044
+      },
+      "scale": 1.059999942779541,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.0091016292572021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 2,
+      "id": "house_13",
+      "position": {
+        "x": -230,
+        "z": 1120
+      },
+      "road": {
+        "x": -202,
+        "z": 1120
+      },
+      "scale": 1.1200000047683716,
+      "usage": "粮仓",
+      "variant": 2,
+      "y": 2.6780469417572021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 2,
+      "id": "house_14",
+      "position": {
+        "x": -262,
+        "z": 1198
+      },
+      "road": {
+        "x": -234,
+        "z": 1198
+      },
+      "scale": 1,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1947019100189209,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 2,
+      "id": "house_15",
+      "position": {
+        "x": -10,
+        "z": 1018
+      },
+      "road": {
+        "x": -38,
+        "z": 1018
+      },
+      "scale": 1.059999942779541,
+      "usage": "诊所",
+      "variant": 0,
+      "y": 2.9490201473236084,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 2,
+      "id": "house_16",
+      "position": {
+        "x": -26,
+        "z": 1048
+      },
+      "road": {
+        "x": -54,
+        "z": 1048
+      },
+      "scale": 1.1200000047683716,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.0979306697845459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 2,
+      "id": "house_17",
+      "position": {
+        "x": -74,
+        "z": 1124
+      },
+      "road": {
+        "x": -102,
+        "z": 1124
+      },
+      "scale": 1,
+      "usage": "铁匠铺",
+      "variant": 2,
+      "y": 3.3398969173431396,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 2,
+      "id": "house_18",
+      "position": {
+        "x": -106,
+        "z": 1214
+      },
+      "road": {
+        "x": -134,
+        "z": 1214
+      },
+      "scale": 1.059999942779541,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1929013729095459,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_19",
+      "position": {
+        "x": -168,
+        "z": 890
+      },
+      "road": {
+        "x": -142,
+        "z": 890
+      },
+      "scale": 1.0199999809265137,
+      "usage": "布庄",
+      "variant": 2,
+      "y": 3.3689801692962646,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_20",
+      "position": {
+        "x": -224,
+        "z": 984
+      },
+      "road": {
+        "x": -198,
+        "z": 984
+      },
+      "scale": 1.0799999237060547,
+      "usage": "客栈",
+      "variant": 3,
+      "y": 2.9888989925384521,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_21",
+      "position": {
+        "x": -288,
+        "z": 1090
+      },
+      "road": {
+        "x": -262,
+        "z": 1090
+      },
+      "scale": 1.1399999856948853,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 2.9801404476165771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_22",
+      "position": {
+        "x": -320,
+        "z": 1160
+      },
+      "road": {
+        "x": -294,
+        "z": 1160
+      },
+      "scale": 1.0199999809265137,
+      "usage": "餐馆",
+      "variant": 1,
+      "y": 3.2090222835540771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_23",
+      "position": {
+        "x": -344,
+        "z": 1244
+      },
+      "road": {
+        "x": -318,
+        "z": 1244
+      },
+      "scale": 1.0799999237060547,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.5364148616790771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_24",
+      "position": {
+        "x": -352,
+        "z": 1310
+      },
+      "road": {
+        "x": -326,
+        "z": 1310
+      },
+      "scale": 1.1399999856948853,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.4716260433197021,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_25",
+      "position": {
+        "x": 144,
+        "z": 890
+      },
+      "road": {
+        "x": 118,
+        "z": 890
+      },
+      "scale": 1.0199999809265137,
+      "usage": "货行",
+      "variant": 0,
+      "y": 3.9142758846282959,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_26",
+      "position": {
+        "x": 88,
+        "z": 984
+      },
+      "road": {
+        "x": 62,
+        "z": 984
+      },
+      "scale": 1.0799999237060547,
+      "usage": "纸笔铺",
+      "variant": 1,
+      "y": 3.5642240047454834,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_27",
+      "position": {
+        "x": 24,
+        "z": 1090
+      },
+      "road": {
+        "x": -2,
+        "z": 1090
+      },
+      "scale": 1.1399999856948853,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.5016705989837646,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_28",
+      "position": {
+        "x": -8,
+        "z": 1160
+      },
+      "road": {
+        "x": -34,
+        "z": 1160
+      },
+      "scale": 1.0199999809265137,
+      "usage": "仓库",
+      "variant": 3,
+      "y": 3.7487256526947021,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_29",
+      "position": {
+        "x": -32,
+        "z": 1244
+      },
+      "road": {
+        "x": -58,
+        "z": 1244
+      },
+      "scale": 1.0799999237060547,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.4433362483978271,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_30",
+      "position": {
+        "x": -40,
+        "z": 1310
+      },
+      "road": {
+        "x": -66,
+        "z": 1310
+      },
+      "scale": 1.1399999856948853,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.2375562191009521,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_31",
+      "position": {
+        "x": -144,
+        "z": 850
+      },
+      "road": {
+        "x": -118,
+        "z": 850
+      },
+      "scale": 0.95999997854232788,
+      "usage": "布庄",
+      "variant": 2,
+      "y": 3.4447858333587646,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_32",
+      "position": {
+        "x": -200,
+        "z": 934
+      },
+      "road": {
+        "x": -174,
+        "z": 934
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1734387874603271,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_33",
+      "position": {
+        "x": -256,
+        "z": 1030
+      },
+      "road": {
+        "x": -230,
+        "z": 1030
+      },
+      "scale": 1.1200000047683716,
+      "usage": "货行",
+      "variant": 0,
+      "y": 3.0277631282806396,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_34",
+      "position": {
+        "x": -312,
+        "z": 1126
+      },
+      "road": {
+        "x": -286,
+        "z": 1126
+      },
+      "scale": 1.1999999284744263,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.0290906429290771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_35",
+      "position": {
+        "x": -336,
+        "z": 1204
+      },
+      "road": {
+        "x": -310,
+        "z": 1204
+      },
+      "scale": 0.95999997854232788,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.4713666439056396,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_36",
+      "position": {
+        "x": -352,
+        "z": 1282
+      },
+      "road": {
+        "x": -326,
+        "z": 1282
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.5553662776947021,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_37",
+      "position": {
+        "x": 168,
+        "z": 850
+      },
+      "road": {
+        "x": 142,
+        "z": 850
+      },
+      "scale": 1.1200000047683716,
+      "usage": "纸笔铺",
+      "variant": 0,
+      "y": 4.0414118766784668,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_38",
+      "position": {
+        "x": 112,
+        "z": 934
+      },
+      "road": {
+        "x": 86,
+        "z": 934
+      },
+      "scale": 1.1999999284744263,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.6082227230072021,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_39",
+      "position": {
+        "x": 56,
+        "z": 1030
+      },
+      "road": {
+        "x": 30,
+        "z": 1030
+      },
+      "scale": 0.95999997854232788,
+      "usage": "仓库",
+      "variant": 2,
+      "y": 3.3515393733978271,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_40",
+      "position": {
+        "x": 0,
+        "z": 1126
+      },
+      "road": {
+        "x": -26,
+        "z": 1126
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.6291425228118896,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_41",
+      "position": {
+        "x": -24,
+        "z": 1204
+      },
+      "road": {
+        "x": -50,
+        "z": 1204
+      },
+      "scale": 1.1200000047683716,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.6671521663665771,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_42",
+      "position": {
+        "x": -40,
+        "z": 1282
+      },
+      "road": {
+        "x": -66,
+        "z": 1282
+      },
+      "scale": 1.1999999284744263,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.2392041683197021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_43",
+      "position": {
+        "x": -134,
+        "z": 916
+      },
+      "road": {
+        "x": -82,
+        "z": 916
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.4543836116790771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_44",
+      "position": {
+        "x": -230,
+        "z": 1066
+      },
+      "road": {
+        "x": -178,
+        "z": 1066
+      },
+      "scale": 0.98000001907348633,
+      "usage": "杂货铺",
+      "variant": 3,
+      "y": 2.8523328304290771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_45",
+      "position": {
+        "x": -286,
+        "z": 1188
+      },
+      "road": {
+        "x": -234,
+        "z": 1188
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.2889478206634521,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_46",
+      "position": {
+        "x": -302,
+        "z": 1276
+      },
+      "road": {
+        "x": -250,
+        "z": 1276
+      },
+      "scale": 0.92000001668930054,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.3680112361907959,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_47",
+      "position": {
+        "x": 78,
+        "z": 916
+      },
+      "road": {
+        "x": 26,
+        "z": 916
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.6513288021087646,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_48",
+      "position": {
+        "x": -18,
+        "z": 1066
+      },
+      "road": {
+        "x": -70,
+        "z": 1066
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 3,
+      "y": 3.2323377132415771,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_49",
+      "position": {
+        "x": -74,
+        "z": 1188
+      },
+      "road": {
+        "x": -126,
+        "z": 1188
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.4200742244720459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_50",
+      "position": {
+        "x": -90,
+        "z": 1276
+      },
+      "road": {
+        "x": -142,
+        "z": 1276
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.1386716365814209,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_51",
+      "position": {
+        "x": -122,
+        "z": 938
+      },
+      "road": {
+        "x": -98,
+        "z": 938
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.3090207576751709,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_52",
+      "position": {
+        "x": -130,
+        "z": 954
+      },
+      "road": {
+        "x": -106,
+        "z": 954
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1423337459564209,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_53",
+      "position": {
+        "x": -146,
+        "z": 972
+      },
+      "road": {
+        "x": -122,
+        "z": 972
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.0193555355072021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_54",
+      "position": {
+        "x": -154,
+        "z": 988
+      },
+      "road": {
+        "x": -130,
+        "z": 988
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.058215856552124,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_55",
+      "position": {
+        "x": -150,
+        "z": 938
+      },
+      "road": {
+        "x": -174,
+        "z": 938
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.2408483028411865,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_56",
+      "position": {
+        "x": -158,
+        "z": 954
+      },
+      "road": {
+        "x": -182,
+        "z": 954
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.0892255306243896,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_57",
+      "position": {
+        "x": -162,
+        "z": 1010
+      },
+      "road": {
+        "x": -138,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.0931203365325928,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_58",
+      "position": {
+        "x": -178,
+        "z": 1026
+      },
+      "road": {
+        "x": -154,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.083606481552124,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_59",
+      "position": {
+        "x": -190,
+        "z": 1010
+      },
+      "road": {
+        "x": -214,
+        "z": 1010
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.035175085067749,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_60",
+      "position": {
+        "x": -206,
+        "z": 1026
+      },
+      "road": {
+        "x": -230,
+        "z": 1026
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 2.9699780941009521,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_61",
+      "position": {
+        "x": -214,
+        "z": 1044
+      },
+      "road": {
+        "x": -238,
+        "z": 1044
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 2.8921658992767334,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_62",
+      "position": {
+        "x": -246,
+        "z": 1098
+      },
+      "road": {
+        "x": -270,
+        "z": 1098
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 2.8206441402435303,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_63",
+      "position": {
+        "x": -254,
+        "z": 1116
+      },
+      "road": {
+        "x": -278,
+        "z": 1116
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 2.8082273006439209,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_64",
+      "position": {
+        "x": -262,
+        "z": 1132
+      },
+      "road": {
+        "x": -286,
+        "z": 1132
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 2.9017484188079834,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_65",
+      "position": {
+        "x": -242,
+        "z": 1154
+      },
+      "road": {
+        "x": -218,
+        "z": 1154
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 2.7979886531829834,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_66",
+      "position": {
+        "x": -250,
+        "z": 1170
+      },
+      "road": {
+        "x": -226,
+        "z": 1170
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 2.9735181331634521,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_67",
+      "position": {
+        "x": -278,
+        "z": 1170
+      },
+      "road": {
+        "x": -302,
+        "z": 1170
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.1756589412689209,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_68",
+      "position": {
+        "x": -206,
+        "z": 954
+      },
+      "road": {
+        "x": -182,
+        "z": 954
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.073718786239624,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_69",
+      "position": {
+        "x": -222,
+        "z": 972
+      },
+      "road": {
+        "x": -198,
+        "z": 972
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 2.9959561824798584,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_70",
+      "position": {
+        "x": -214,
+        "z": 938
+      },
+      "road": {
+        "x": -238,
+        "z": 938
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.1874806880950928,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_71",
+      "position": {
+        "x": -222,
+        "z": 954
+      },
+      "road": {
+        "x": -246,
+        "z": 954
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.0913732051849365,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_72",
+      "position": {
+        "x": -238,
+        "z": 972
+      },
+      "road": {
+        "x": -262,
+        "z": 972
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.0713498592376709,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_73",
+      "position": {
+        "x": -246,
+        "z": 988
+      },
+      "road": {
+        "x": -270,
+        "z": 988
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.1095044612884521,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_74",
+      "position": {
+        "x": -238,
+        "z": 1010
+      },
+      "road": {
+        "x": -214,
+        "z": 1010
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.0661237239837646,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_75",
+      "position": {
+        "x": -262,
+        "z": 1044
+      },
+      "road": {
+        "x": -238,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 2.996692419052124,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_76",
+      "position": {
+        "x": -278,
+        "z": 1060
+      },
+      "road": {
+        "x": -254,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 2.9913899898529053,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_77",
+      "position": {
+        "x": -254,
+        "z": 1010
+      },
+      "road": {
+        "x": -278,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.1422727108001709,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_78",
+      "position": {
+        "x": -270,
+        "z": 1026
+      },
+      "road": {
+        "x": -294,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.1070477962493896,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_79",
+      "position": {
+        "x": -278,
+        "z": 1044
+      },
+      "road": {
+        "x": -302,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.0435025691986084,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_80",
+      "position": {
+        "x": -294,
+        "z": 1060
+      },
+      "road": {
+        "x": -318,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.0816342830657959,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_81",
+      "position": {
+        "x": -302,
+        "z": 1082
+      },
+      "road": {
+        "x": -326,
+        "z": 1082
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.0863187313079834,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_82",
+      "position": {
+        "x": -310,
+        "z": 1098
+      },
+      "road": {
+        "x": -334,
+        "z": 1098
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.0836179256439209,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_83",
+      "position": {
+        "x": -326,
+        "z": 1132
+      },
+      "road": {
+        "x": -350,
+        "z": 1132
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.0751645565032959,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_84",
+      "position": {
+        "x": -334,
+        "z": 1188
+      },
+      "road": {
+        "x": -310,
+        "z": 1188
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.4668042659759521,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_85",
+      "position": {
+        "x": -334,
+        "z": 1154
+      },
+      "road": {
+        "x": -358,
+        "z": 1154
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.2072217464447021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_86",
+      "position": {
+        "x": -342,
+        "z": 1170
+      },
+      "road": {
+        "x": -366,
+        "z": 1170
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.3991467952728271,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_87",
+      "position": {
+        "x": -350,
+        "z": 1188
+      },
+      "road": {
+        "x": -374,
+        "z": 1188
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.5895001888275146,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_88",
+      "position": {
+        "x": -350,
+        "z": 1204
+      },
+      "road": {
+        "x": -374,
+        "z": 1204
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.5895001888275146,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_89",
+      "position": {
+        "x": -262,
+        "z": 938
+      },
+      "road": {
+        "x": -238,
+        "z": 938
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.3303258419036865,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_90",
+      "position": {
+        "x": -270,
+        "z": 954
+      },
+      "road": {
+        "x": -246,
+        "z": 954
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.3267285823822021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_91",
+      "position": {
+        "x": -286,
+        "z": 972
+      },
+      "road": {
+        "x": -262,
+        "z": 972
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.3042371273040771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_92",
+      "position": {
+        "x": -294,
+        "z": 988
+      },
+      "road": {
+        "x": -270,
+        "z": 988
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.2390553951263428,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_93",
+      "position": {
+        "x": -278,
+        "z": 938
+      },
+      "road": {
+        "x": -302,
+        "z": 938
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.3951680660247803,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_94",
+      "position": {
+        "x": -286,
+        "z": 954
+      },
+      "road": {
+        "x": -310,
+        "z": 954
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.3761403560638428,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_95",
+      "position": {
+        "x": -302,
+        "z": 972
+      },
+      "road": {
+        "x": -326,
+        "z": 972
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.3188931941986084,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_96",
+      "position": {
+        "x": -310,
+        "z": 988
+      },
+      "road": {
+        "x": -334,
+        "z": 988
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.258777379989624,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_97",
+      "position": {
+        "x": -302,
+        "z": 1010
+      },
+      "road": {
+        "x": -278,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.1889569759368896,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_98",
+      "position": {
+        "x": -318,
+        "z": 1026
+      },
+      "road": {
+        "x": -294,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.2008588314056396,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_99",
+      "position": {
+        "x": -326,
+        "z": 1044
+      },
+      "road": {
+        "x": -302,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.1979672908782959,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_100",
+      "position": {
+        "x": -342,
+        "z": 1060
+      },
+      "road": {
+        "x": -318,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.1820218563079834,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_101",
+      "position": {
+        "x": -318,
+        "z": 1010
+      },
+      "road": {
+        "x": -342,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.2330167293548584,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_102",
+      "position": {
+        "x": -334,
+        "z": 1026
+      },
+      "road": {
+        "x": -358,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.2557904720306396,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_103",
+      "position": {
+        "x": -342,
+        "z": 1044
+      },
+      "road": {
+        "x": -366,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.2102506160736084,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_104",
+      "position": {
+        "x": -358,
+        "z": 1060
+      },
+      "road": {
+        "x": -382,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1807096004486084,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_105",
+      "position": {
+        "x": -350,
+        "z": 1082
+      },
+      "road": {
+        "x": -326,
+        "z": 1082
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.1512906551361084,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_106",
+      "position": {
+        "x": -358,
+        "z": 1098
+      },
+      "road": {
+        "x": -334,
+        "z": 1098
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.1734769344329834,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_107",
+      "position": {
+        "x": -366,
+        "z": 1116
+      },
+      "road": {
+        "x": -342,
+        "z": 1116
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.2378995418548584,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_108",
+      "position": {
+        "x": -374,
+        "z": 1132
+      },
+      "road": {
+        "x": -350,
+        "z": 1132
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.3485639095306396,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_109",
+      "position": {
+        "x": -366,
+        "z": 1082
+      },
+      "road": {
+        "x": -390,
+        "z": 1082
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.1978375911712646,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_110",
+      "position": {
+        "x": -374,
+        "z": 1098
+      },
+      "road": {
+        "x": -398,
+        "z": 1098
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.2409131526947021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_111",
+      "position": {
+        "x": -382,
+        "z": 1116
+      },
+      "road": {
+        "x": -406,
+        "z": 1116
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.3133008480072021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_112",
+      "position": {
+        "x": -390,
+        "z": 1132
+      },
+      "road": {
+        "x": -414,
+        "z": 1132
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.4304425716400146,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_113",
+      "position": {
+        "x": -382,
+        "z": 1154
+      },
+      "road": {
+        "x": -358,
+        "z": 1154
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.5072705745697021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_114",
+      "position": {
+        "x": -390,
+        "z": 1170
+      },
+      "road": {
+        "x": -366,
+        "z": 1170
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.6604840755462646,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_115",
+      "position": {
+        "x": -398,
+        "z": 1188
+      },
+      "road": {
+        "x": -374,
+        "z": 1188
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.7422635555267334,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_116",
+      "position": {
+        "x": -398,
+        "z": 1204
+      },
+      "road": {
+        "x": -374,
+        "z": 1204
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.7422635555267334,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_117",
+      "position": {
+        "x": -398,
+        "z": 1154
+      },
+      "road": {
+        "x": -422,
+        "z": 1154
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.5778272151947021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_118",
+      "position": {
+        "x": -406,
+        "z": 1170
+      },
+      "road": {
+        "x": -430,
+        "z": 1170
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.6809766292572021,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_119",
+      "position": {
+        "x": -414,
+        "z": 1188
+      },
+      "road": {
+        "x": -438,
+        "z": 1188
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.7402188777923584,
+      "yawDeg": -90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_120",
+      "position": {
+        "x": -414,
+        "z": 1204
+      },
+      "road": {
+        "x": -438,
+        "z": 1204
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.7493512630462646,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_121",
+      "position": {
+        "x": 34,
+        "z": 938
+      },
+      "road": {
+        "x": 10,
+        "z": 938
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.4387967586517334,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_122",
+      "position": {
+        "x": 26,
+        "z": 954
+      },
+      "road": {
+        "x": 2,
+        "z": 954
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.3623502254486084,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_123",
+      "position": {
+        "x": 10,
+        "z": 972
+      },
+      "road": {
+        "x": -14,
+        "z": 972
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.2839963436126709,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_124",
+      "position": {
+        "x": 2,
+        "z": 988
+      },
+      "road": {
+        "x": -22,
+        "z": 988
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.1632611751556396,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_125",
+      "position": {
+        "x": 62,
+        "z": 938
+      },
+      "road": {
+        "x": 86,
+        "z": 938
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.5018842220306396,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_126",
+      "position": {
+        "x": 38,
+        "z": 972
+      },
+      "road": {
+        "x": 62,
+        "z": 972
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.2955396175384521,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_127",
+      "position": {
+        "x": 30,
+        "z": 988
+      },
+      "road": {
+        "x": 54,
+        "z": 988
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.2145841121673584,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_128",
+      "position": {
+        "x": -46,
+        "z": 1060
+      },
+      "road": {
+        "x": -70,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.2037656307220459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_129",
+      "position": {
+        "x": 22,
+        "z": 1010
+      },
+      "road": {
+        "x": 46,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.0898511409759521,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_130",
+      "position": {
+        "x": 6,
+        "z": 1026
+      },
+      "road": {
+        "x": 30,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.0720593929290771,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_131",
+      "position": {
+        "x": -2,
+        "z": 1044
+      },
+      "road": {
+        "x": 22,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.2101819515228271,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_132",
+      "position": {
+        "x": -54,
+        "z": 1082
+      },
+      "road": {
+        "x": -78,
+        "z": 1082
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.2926785945892334,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_133",
+      "position": {
+        "x": -62,
+        "z": 1098
+      },
+      "road": {
+        "x": -86,
+        "z": 1098
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.3450925350189209,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_134",
+      "position": {
+        "x": -26,
+        "z": 1082
+      },
+      "road": {
+        "x": -2,
+        "z": 1082
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.3021161556243896,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_135",
+      "position": {
+        "x": -34,
+        "z": 1098
+      },
+      "road": {
+        "x": -10,
+        "z": 1098
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.3974759578704834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_136",
+      "position": {
+        "x": -42,
+        "z": 1116
+      },
+      "road": {
+        "x": -18,
+        "z": 1116
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.5258939266204834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_137",
+      "position": {
+        "x": -50,
+        "z": 1132
+      },
+      "road": {
+        "x": -26,
+        "z": 1132
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.5398099422454834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_138",
+      "position": {
+        "x": -86,
+        "z": 1154
+      },
+      "road": {
+        "x": -110,
+        "z": 1154
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.2335126399993896,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_139",
+      "position": {
+        "x": -94,
+        "z": 1170
+      },
+      "road": {
+        "x": -118,
+        "z": 1170
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.1718060970306396,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_140",
+      "position": {
+        "x": -58,
+        "z": 1154
+      },
+      "road": {
+        "x": -34,
+        "z": 1154
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.5011899471282959,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_141",
+      "position": {
+        "x": -74,
+        "z": 1204
+      },
+      "road": {
+        "x": -50,
+        "z": 1204
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.4200742244720459,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_142",
+      "position": {
+        "x": 102,
+        "z": 954
+      },
+      "road": {
+        "x": 78,
+        "z": 954
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.6171491146087646,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_143",
+      "position": {
+        "x": 126,
+        "z": 938
+      },
+      "road": {
+        "x": 150,
+        "z": 938
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.6153714656829834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_144",
+      "position": {
+        "x": 118,
+        "z": 954
+      },
+      "road": {
+        "x": 142,
+        "z": 954
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.6526105403900146,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_145",
+      "position": {
+        "x": 102,
+        "z": 972
+      },
+      "road": {
+        "x": 126,
+        "z": 972
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.6443402767181396,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_146",
+      "position": {
+        "x": 70,
+        "z": 1010
+      },
+      "road": {
+        "x": 46,
+        "z": 1010
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.4291226863861084,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_147",
+      "position": {
+        "x": 46,
+        "z": 1044
+      },
+      "road": {
+        "x": 22,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.4260404109954834,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_148",
+      "position": {
+        "x": 30,
+        "z": 1060
+      },
+      "road": {
+        "x": 6,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.4892880916595459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_149",
+      "position": {
+        "x": 86,
+        "z": 1010
+      },
+      "road": {
+        "x": 110,
+        "z": 1010
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.5650556087493896,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_150",
+      "position": {
+        "x": 70,
+        "z": 1026
+      },
+      "road": {
+        "x": 94,
+        "z": 1026
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.4142072200775146,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_151",
+      "position": {
+        "x": 62,
+        "z": 1044
+      },
+      "road": {
+        "x": 86,
+        "z": 1044
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.4674832820892334,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_152",
+      "position": {
+        "x": 46,
+        "z": 1060
+      },
+      "road": {
+        "x": 70,
+        "z": 1060
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.5265729427337646,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_153",
+      "position": {
+        "x": 38,
+        "z": 1082
+      },
+      "road": {
+        "x": 62,
+        "z": 1082
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.5591046810150146,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_154",
+      "position": {
+        "x": 22,
+        "z": 1116
+      },
+      "road": {
+        "x": 46,
+        "z": 1116
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.5632092952728271,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_155",
+      "position": {
+        "x": 14,
+        "z": 1132
+      },
+      "road": {
+        "x": 38,
+        "z": 1132
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.6695783138275146,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_156",
+      "position": {
+        "x": -26,
+        "z": 1188
+      },
+      "road": {
+        "x": -50,
+        "z": 1188
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.7334973812103271,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_157",
+      "position": {
+        "x": 6,
+        "z": 1154
+      },
+      "road": {
+        "x": 30,
+        "z": 1154
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.7379376888275146,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_158",
+      "position": {
+        "x": -10,
+        "z": 1188
+      },
+      "road": {
+        "x": 14,
+        "z": 1188
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.7387158870697021,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_159",
+      "position": {
+        "x": -10,
+        "z": 1204
+      },
+      "road": {
+        "x": 14,
+        "z": 1204
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.6671521663665771,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_160",
+      "position": {
+        "x": 174,
+        "z": 938
+      },
+      "road": {
+        "x": 150,
+        "z": 938
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.7540128231048584,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_161",
+      "position": {
+        "x": 166,
+        "z": 954
+      },
+      "road": {
+        "x": 142,
+        "z": 954
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.7547910213470459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_162",
+      "position": {
+        "x": 150,
+        "z": 972
+      },
+      "road": {
+        "x": 126,
+        "z": 972
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.7200238704681396,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_163",
+      "position": {
+        "x": 142,
+        "z": 988
+      },
+      "road": {
+        "x": 118,
+        "z": 988
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.7035367488861084,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_164",
+      "position": {
+        "x": 190,
+        "z": 938
+      },
+      "road": {
+        "x": 214,
+        "z": 938
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.7713391780853271,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_165",
+      "position": {
+        "x": 182,
+        "z": 954
+      },
+      "road": {
+        "x": 206,
+        "z": 954
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.7863385677337646,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_166",
+      "position": {
+        "x": 166,
+        "z": 972
+      },
+      "road": {
+        "x": 190,
+        "z": 972
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.7584683895111084,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_167",
+      "position": {
+        "x": 158,
+        "z": 988
+      },
+      "road": {
+        "x": 182,
+        "z": 988
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.7313153743743896,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_168",
+      "position": {
+        "x": 134,
+        "z": 1010
+      },
+      "road": {
+        "x": 110,
+        "z": 1010
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.6513059139251709,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_169",
+      "position": {
+        "x": 118,
+        "z": 1026
+      },
+      "road": {
+        "x": 94,
+        "z": 1026
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.6312558650970459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_170",
+      "position": {
+        "x": 110,
+        "z": 1044
+      },
+      "road": {
+        "x": 86,
+        "z": 1044
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.6600415706634521,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_171",
+      "position": {
+        "x": 94,
+        "z": 1060
+      },
+      "road": {
+        "x": 70,
+        "z": 1060
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.6443555355072021,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_172",
+      "position": {
+        "x": 150,
+        "z": 1010
+      },
+      "road": {
+        "x": 174,
+        "z": 1010
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.6434476375579834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_173",
+      "position": {
+        "x": 134,
+        "z": 1026
+      },
+      "road": {
+        "x": 158,
+        "z": 1026
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.6312558650970459,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_174",
+      "position": {
+        "x": 126,
+        "z": 1044
+      },
+      "road": {
+        "x": 150,
+        "z": 1044
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.6732099056243896,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_175",
+      "position": {
+        "x": 110,
+        "z": 1060
+      },
+      "road": {
+        "x": 134,
+        "z": 1060
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.6884381771087646,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_176",
+      "position": {
+        "x": 86,
+        "z": 1082
+      },
+      "road": {
+        "x": 62,
+        "z": 1082
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.6736218929290771,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_177",
+      "position": {
+        "x": 78,
+        "z": 1098
+      },
+      "road": {
+        "x": 54,
+        "z": 1098
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.6794736385345459,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_178",
+      "position": {
+        "x": 70,
+        "z": 1116
+      },
+      "road": {
+        "x": 46,
+        "z": 1116
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.6745145320892334,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_179",
+      "position": {
+        "x": 62,
+        "z": 1132
+      },
+      "road": {
+        "x": 38,
+        "z": 1132
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.6884610652923584,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_180",
+      "position": {
+        "x": 102,
+        "z": 1082
+      },
+      "road": {
+        "x": 126,
+        "z": 1082
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.7206647396087646,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_181",
+      "position": {
+        "x": 94,
+        "z": 1098
+      },
+      "road": {
+        "x": 118,
+        "z": 1098
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.7336423397064209,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_182",
+      "position": {
+        "x": 86,
+        "z": 1116
+      },
+      "road": {
+        "x": 110,
+        "z": 1116
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.7187497615814209,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_183",
+      "position": {
+        "x": 78,
+        "z": 1132
+      },
+      "road": {
+        "x": 102,
+        "z": 1132
+      },
+      "scale": 1.0399999618530273,
+      "usage": "杂货铺",
+      "variant": 2,
+      "y": 3.7133786678314209,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_184",
+      "position": {
+        "x": 54,
+        "z": 1154
+      },
+      "road": {
+        "x": 30,
+        "z": 1154
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.6771314144134521,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_185",
+      "position": {
+        "x": 46,
+        "z": 1170
+      },
+      "road": {
+        "x": 22,
+        "z": 1170
+      },
+      "scale": 0.92000001668930054,
+      "usage": "餐馆",
+      "variant": 0,
+      "y": 3.6556317806243896,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_186",
+      "position": {
+        "x": 38,
+        "z": 1188
+      },
+      "road": {
+        "x": 14,
+        "z": 1188
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.6567914485931396,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_187",
+      "position": {
+        "x": 38,
+        "z": 1204
+      },
+      "road": {
+        "x": 14,
+        "z": 1204
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.5946729183197021,
+      "yawDeg": -90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_188",
+      "position": {
+        "x": 70,
+        "z": 1154
+      },
+      "road": {
+        "x": 94,
+        "z": 1154
+      },
+      "scale": 1.1000000238418579,
+      "usage": "布庄",
+      "variant": 3,
+      "y": 3.6995999813079834,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_189",
+      "position": {
+        "x": 62,
+        "z": 1170
+      },
+      "road": {
+        "x": 86,
+        "z": 1170
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.6747357845306396,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_190",
+      "position": {
+        "x": 54,
+        "z": 1188
+      },
+      "road": {
+        "x": 78,
+        "z": 1188
+      },
+      "scale": 0.98000001907348633,
+      "usage": "货行",
+      "variant": 1,
+      "y": 3.6189496517181396,
+      "yawDeg": 90
+    },
+    {
+      "bank": 1,
+      "builtStage": 3,
+      "id": "house_191",
+      "position": {
+        "x": 54,
+        "z": 1204
+      },
+      "road": {
+        "x": 78,
+        "z": 1204
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.5708692073822021,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_192",
+      "position": {
+        "x": -262,
+        "z": 840
+      },
+      "road": {
+        "x": -238,
+        "z": 840
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.5281484127044678,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_193",
+      "position": {
+        "x": -270,
+        "z": 856
+      },
+      "road": {
+        "x": -246,
+        "z": 856
+      },
+      "scale": 0.92000001668930054,
+      "usage": "杂货铺",
+      "variant": 0,
+      "y": 3.5709187984466553,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_194",
+      "position": {
+        "x": -278,
+        "z": 872
+      },
+      "road": {
+        "x": -254,
+        "z": 872
+      },
+      "scale": 0.98000001907348633,
+      "usage": "住宅",
+      "variant": 1,
+      "y": 3.590961217880249,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_195",
+      "position": {
+        "x": -294,
+        "z": 888
+      },
+      "road": {
+        "x": -270,
+        "z": 888
+      },
+      "scale": 1.0399999618530273,
+      "usage": "餐馆",
+      "variant": 2,
+      "y": 3.5680348873138428,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_196",
+      "position": {
+        "x": -302,
+        "z": 904
+      },
+      "road": {
+        "x": -278,
+        "z": 904
+      },
+      "scale": 1.1000000238418579,
+      "usage": "住宅",
+      "variant": 3,
+      "y": 3.516772985458374,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_197",
+      "position": {
+        "x": -334,
+        "z": 952
+      },
+      "road": {
+        "x": -310,
+        "z": 952
+      },
+      "scale": 0.92000001668930054,
+      "usage": "住宅",
+      "variant": 0,
+      "y": 3.5326001644134521,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_198",
+      "position": {
+        "x": -342,
+        "z": 968
+      },
+      "road": {
+        "x": -318,
+        "z": 968
+      },
+      "scale": 0.98000001907348633,
+      "usage": "布庄",
+      "variant": 1,
+      "y": 3.5132215023040771,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_199",
+      "position": {
+        "x": -350,
+        "z": 984
+      },
+      "road": {
+        "x": -326,
+        "z": 984
+      },
+      "scale": 1.0399999618530273,
+      "usage": "住宅",
+      "variant": 2,
+      "y": 3.476306676864624,
+      "yawDeg": 90
+    },
+    {
+      "bank": -1,
+      "builtStage": 3,
+      "id": "house_200",
+      "position": {
+        "x": -374,
+        "z": 1016
+      },
+      "road": {
+        "x": -350,
+        "z": 1016
+      },
+      "scale": 1.1000000238418579,
+      "usage": "货行",
+      "variant": 3,
+      "y": 3.3498456478118896,
+      "yawDeg": 90
+    }
+  ],
+  "marketStalls": [
+    {
+      "goods": "粮食",
+      "id": "stall_1",
+      "position": {
+        "x": -215,
+        "z": 1086
+      }
+    },
+    {
+      "goods": "果蔬",
+      "id": "stall_2",
+      "position": {
+        "x": -189,
+        "z": 1086
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_3",
+      "position": {
+        "x": -215,
+        "z": 1108
+      }
+    },
+    {
+      "goods": "器具",
+      "id": "stall_4",
+      "position": {
+        "x": -189,
+        "z": 1108
+      }
+    },
+    {
+      "goods": "粮食",
+      "id": "stall_5",
+      "position": {
+        "x": -226,
+        "z": 1080
+      }
+    },
+    {
+      "goods": "果蔬",
+      "id": "stall_6",
+      "position": {
+        "x": -214,
+        "z": 1080
+      }
+    },
+    {
+      "goods": "布匹",
+      "id": "stall_7",
+      "position": {
+        "x": -202,
+        "z": 1080
+      }
+    },
+    {
+      "goods": "器具",
+      "id": "stall_8",
+      "position": {
+        "x": -190,
+        "z": 1080
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_9",
+      "position": {
+        "x": -178,
+        "z": 1080
+      }
+    },
+    {
+      "goods": "粮食",
+      "id": "stall_10",
+      "position": {
+        "x": -226,
+        "z": 1114
+      }
+    },
+    {
+      "goods": "果蔬",
+      "id": "stall_11",
+      "position": {
+        "x": -214,
+        "z": 1114
+      }
+    },
+    {
+      "goods": "布匹",
+      "id": "stall_12",
+      "position": {
+        "x": -202,
+        "z": 1114
+      }
+    },
+    {
+      "goods": "器具",
+      "id": "stall_13",
+      "position": {
+        "x": -190,
+        "z": 1114
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_14",
+      "position": {
+        "x": -178,
+        "z": 1114
+      }
+    },
+    {
+      "goods": "粮食",
+      "id": "stall_15",
+      "position": {
+        "x": -72,
+        "z": 912
+      }
+    },
+    {
+      "goods": "果蔬",
+      "id": "stall_16",
+      "position": {
+        "x": -88,
+        "z": 940
+      }
+    },
+    {
+      "goods": "木材",
+      "id": "stall_17",
+      "position": {
+        "x": -104,
+        "z": 968
+      }
+    },
+    {
+      "goods": "粮食",
+      "id": "stall_18",
+      "position": {
+        "x": -152,
+        "z": 1036
+      }
+    },
+    {
+      "goods": "果蔬",
+      "id": "stall_19",
+      "position": {
+        "x": -192,
+        "z": 1108
+      }
+    },
+    {
+      "goods": "布匹",
+      "id": "stall_20",
+      "position": {
+        "x": -216,
+        "z": 1176
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_21",
+      "position": {
+        "x": -232,
+        "z": 1232
+      }
+    },
+    {
+      "goods": "铁器",
+      "id": "stall_22",
+      "position": {
+        "x": 16,
+        "z": 912
+      }
+    },
+    {
+      "goods": "木器",
+      "id": "stall_23",
+      "position": {
+        "x": 0,
+        "z": 940
+      }
+    },
+    {
+      "goods": "布匹",
+      "id": "stall_24",
+      "position": {
+        "x": -16,
+        "z": 968
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_25",
+      "position": {
+        "x": -64,
+        "z": 1036
+      }
+    },
+    {
+      "goods": "纸笔",
+      "id": "stall_26",
+      "position": {
+        "x": -104,
+        "z": 1108
+      }
+    },
+    {
+      "goods": "器具",
+      "id": "stall_27",
+      "position": {
+        "x": -128,
+        "z": 1176
+      }
+    },
+    {
+      "goods": "杂货",
+      "id": "stall_28",
+      "position": {
+        "x": -144,
+        "z": 1232
+      }
+    }
+  ],
+  "roads": [
+    {
+      "a": {
+        "x": -2,
+        "z": 784
+      },
+      "b": {
+        "x": -10,
+        "z": 796
+      },
+      "bank": -1,
+      "id": "road_west_0",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -10,
+        "z": 796
+      },
+      "b": {
+        "x": -18,
+        "z": 808
+      },
+      "bank": -1,
+      "id": "road_west_1",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -18,
+        "z": 808
+      },
+      "b": {
+        "x": -26,
+        "z": 820
+      },
+      "bank": -1,
+      "id": "road_west_2",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -26,
+        "z": 820
+      },
+      "b": {
+        "x": -34,
+        "z": 832
+      },
+      "bank": -1,
+      "id": "road_west_3",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -34,
+        "z": 832
+      },
+      "b": {
+        "x": -42,
+        "z": 844
+      },
+      "bank": -1,
+      "id": "road_west_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -42,
+        "z": 844
+      },
+      "b": {
+        "x": -42,
+        "z": 856
+      },
+      "bank": -1,
+      "id": "road_west_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -42,
+        "z": 856
+      },
+      "b": {
+        "x": -50,
+        "z": 868
+      },
+      "bank": -1,
+      "id": "road_west_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -50,
+        "z": 868
+      },
+      "b": {
+        "x": -58,
+        "z": 880
+      },
+      "bank": -1,
+      "id": "road_west_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -58,
+        "z": 880
+      },
+      "b": {
+        "x": -66,
+        "z": 892
+      },
+      "bank": -1,
+      "id": "road_west_8",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 892
+      },
+      "b": {
+        "x": -74,
+        "z": 904
+      },
+      "bank": -1,
+      "id": "road_west_9",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -74,
+        "z": 904
+      },
+      "b": {
+        "x": -82,
+        "z": 916
+      },
+      "bank": -1,
+      "id": "road_west_10",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -82,
+        "z": 916
+      },
+      "b": {
+        "x": -90,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_west_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -90,
+        "z": 928
+      },
+      "b": {
+        "x": -98,
+        "z": 940
+      },
+      "bank": -1,
+      "id": "road_west_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -98,
+        "z": 940
+      },
+      "b": {
+        "x": -106,
+        "z": 952
+      },
+      "bank": -1,
+      "id": "road_west_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -106,
+        "z": 952
+      },
+      "b": {
+        "x": -114,
+        "z": 964
+      },
+      "bank": -1,
+      "id": "road_west_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -114,
+        "z": 964
+      },
+      "b": {
+        "x": -122,
+        "z": 976
+      },
+      "bank": -1,
+      "id": "road_west_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -122,
+        "z": 976
+      },
+      "b": {
+        "x": -130,
+        "z": 988
+      },
+      "bank": -1,
+      "id": "road_west_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -130,
+        "z": 988
+      },
+      "b": {
+        "x": -138,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_west_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -138,
+        "z": 1000
+      },
+      "b": {
+        "x": -146,
+        "z": 1012
+      },
+      "bank": -1,
+      "id": "road_west_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -146,
+        "z": 1012
+      },
+      "b": {
+        "x": -154,
+        "z": 1024
+      },
+      "bank": -1,
+      "id": "road_west_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -154,
+        "z": 1024
+      },
+      "b": {
+        "x": -162,
+        "z": 1036
+      },
+      "bank": -1,
+      "id": "road_west_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -162,
+        "z": 1036
+      },
+      "b": {
+        "x": -162,
+        "z": 1048
+      },
+      "bank": -1,
+      "id": "road_west_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -162,
+        "z": 1048
+      },
+      "b": {
+        "x": -178,
+        "z": 1060
+      },
+      "bank": -1,
+      "id": "road_west_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -178,
+        "z": 1060
+      },
+      "b": {
+        "x": -178,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_west_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -178,
+        "z": 1072
+      },
+      "b": {
+        "x": -186,
+        "z": 1084
+      },
+      "bank": -1,
+      "id": "road_west_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -186,
+        "z": 1084
+      },
+      "b": {
+        "x": -194,
+        "z": 1096
+      },
+      "bank": -1,
+      "id": "road_west_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -194,
+        "z": 1096
+      },
+      "b": {
+        "x": -202,
+        "z": 1108
+      },
+      "bank": -1,
+      "id": "road_west_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -202,
+        "z": 1108
+      },
+      "b": {
+        "x": -202,
+        "z": 1120
+      },
+      "bank": -1,
+      "id": "road_west_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -202,
+        "z": 1120
+      },
+      "b": {
+        "x": -210,
+        "z": 1132
+      },
+      "bank": -1,
+      "id": "road_west_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -210,
+        "z": 1132
+      },
+      "b": {
+        "x": -218,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_west_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -218,
+        "z": 1144
+      },
+      "b": {
+        "x": -218,
+        "z": 1156
+      },
+      "bank": -1,
+      "id": "road_west_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -218,
+        "z": 1156
+      },
+      "b": {
+        "x": -226,
+        "z": 1168
+      },
+      "bank": -1,
+      "id": "road_west_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -226,
+        "z": 1168
+      },
+      "b": {
+        "x": -234,
+        "z": 1180
+      },
+      "bank": -1,
+      "id": "road_west_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -234,
+        "z": 1180
+      },
+      "b": {
+        "x": -234,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_west_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -234,
+        "z": 1192
+      },
+      "b": {
+        "x": -234,
+        "z": 1204
+      },
+      "bank": -1,
+      "id": "road_west_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -234,
+        "z": 1204
+      },
+      "b": {
+        "x": -242,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_west_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1216
+      },
+      "b": {
+        "x": -242,
+        "z": 1228
+      },
+      "bank": -1,
+      "id": "road_west_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1228
+      },
+      "b": {
+        "x": -242,
+        "z": 1240
+      },
+      "bank": -1,
+      "id": "road_west_37",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1240
+      },
+      "b": {
+        "x": -250,
+        "z": 1252
+      },
+      "bank": -1,
+      "id": "road_west_38",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1252
+      },
+      "b": {
+        "x": -250,
+        "z": 1264
+      },
+      "bank": -1,
+      "id": "road_west_39",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1264
+      },
+      "b": {
+        "x": -250,
+        "z": 1276
+      },
+      "bank": -1,
+      "id": "road_west_40",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1276
+      },
+      "b": {
+        "x": -250,
+        "z": 1288
+      },
+      "bank": -1,
+      "id": "road_west_41",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1288
+      },
+      "b": {
+        "x": -250,
+        "z": 1300
+      },
+      "bank": -1,
+      "id": "road_west_42",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1300
+      },
+      "b": {
+        "x": -250,
+        "z": 1312
+      },
+      "bank": -1,
+      "id": "road_west_43",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -250,
+        "z": 1312
+      },
+      "b": {
+        "x": -242,
+        "z": 1324
+      },
+      "bank": -1,
+      "id": "road_west_44",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1324
+      },
+      "b": {
+        "x": -242,
+        "z": 1336
+      },
+      "bank": -1,
+      "id": "road_west_45",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1336
+      },
+      "b": {
+        "x": -242,
+        "z": 1348
+      },
+      "bank": -1,
+      "id": "road_west_46",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1348
+      },
+      "b": {
+        "x": -242,
+        "z": 1360
+      },
+      "bank": -1,
+      "id": "road_west_47",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 106,
+        "z": 784
+      },
+      "b": {
+        "x": 98,
+        "z": 796
+      },
+      "bank": 1,
+      "id": "road_east_0",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 98,
+        "z": 796
+      },
+      "b": {
+        "x": 90,
+        "z": 808
+      },
+      "bank": 1,
+      "id": "road_east_1",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 90,
+        "z": 808
+      },
+      "b": {
+        "x": 82,
+        "z": 820
+      },
+      "bank": 1,
+      "id": "road_east_2",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 82,
+        "z": 820
+      },
+      "b": {
+        "x": 74,
+        "z": 832
+      },
+      "bank": 1,
+      "id": "road_east_3",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 74,
+        "z": 832
+      },
+      "b": {
+        "x": 66,
+        "z": 844
+      },
+      "bank": 1,
+      "id": "road_east_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 66,
+        "z": 844
+      },
+      "b": {
+        "x": 66,
+        "z": 856
+      },
+      "bank": 1,
+      "id": "road_east_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 66,
+        "z": 856
+      },
+      "b": {
+        "x": 58,
+        "z": 868
+      },
+      "bank": 1,
+      "id": "road_east_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 58,
+        "z": 868
+      },
+      "b": {
+        "x": 50,
+        "z": 880
+      },
+      "bank": 1,
+      "id": "road_east_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 50,
+        "z": 880
+      },
+      "b": {
+        "x": 42,
+        "z": 892
+      },
+      "bank": 1,
+      "id": "road_east_8",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 42,
+        "z": 892
+      },
+      "b": {
+        "x": 34,
+        "z": 904
+      },
+      "bank": 1,
+      "id": "road_east_9",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 34,
+        "z": 904
+      },
+      "b": {
+        "x": 26,
+        "z": 916
+      },
+      "bank": 1,
+      "id": "road_east_10",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 26,
+        "z": 916
+      },
+      "b": {
+        "x": 18,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_east_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 18,
+        "z": 928
+      },
+      "b": {
+        "x": 10,
+        "z": 940
+      },
+      "bank": 1,
+      "id": "road_east_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 10,
+        "z": 940
+      },
+      "b": {
+        "x": 2,
+        "z": 952
+      },
+      "bank": 1,
+      "id": "road_east_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 2,
+        "z": 952
+      },
+      "b": {
+        "x": -6,
+        "z": 964
+      },
+      "bank": 1,
+      "id": "road_east_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -6,
+        "z": 964
+      },
+      "b": {
+        "x": -14,
+        "z": 976
+      },
+      "bank": 1,
+      "id": "road_east_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -14,
+        "z": 976
+      },
+      "b": {
+        "x": -22,
+        "z": 988
+      },
+      "bank": 1,
+      "id": "road_east_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -22,
+        "z": 988
+      },
+      "b": {
+        "x": -30,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_east_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -30,
+        "z": 1000
+      },
+      "b": {
+        "x": -38,
+        "z": 1012
+      },
+      "bank": 1,
+      "id": "road_east_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -38,
+        "z": 1012
+      },
+      "b": {
+        "x": -46,
+        "z": 1024
+      },
+      "bank": 1,
+      "id": "road_east_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -46,
+        "z": 1024
+      },
+      "b": {
+        "x": -54,
+        "z": 1036
+      },
+      "bank": 1,
+      "id": "road_east_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -54,
+        "z": 1036
+      },
+      "b": {
+        "x": -54,
+        "z": 1048
+      },
+      "bank": 1,
+      "id": "road_east_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -54,
+        "z": 1048
+      },
+      "b": {
+        "x": -70,
+        "z": 1060
+      },
+      "bank": 1,
+      "id": "road_east_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -70,
+        "z": 1060
+      },
+      "b": {
+        "x": -70,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_east_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -70,
+        "z": 1072
+      },
+      "b": {
+        "x": -78,
+        "z": 1084
+      },
+      "bank": 1,
+      "id": "road_east_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -78,
+        "z": 1084
+      },
+      "b": {
+        "x": -86,
+        "z": 1096
+      },
+      "bank": 1,
+      "id": "road_east_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -86,
+        "z": 1096
+      },
+      "b": {
+        "x": -94,
+        "z": 1108
+      },
+      "bank": 1,
+      "id": "road_east_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -94,
+        "z": 1108
+      },
+      "b": {
+        "x": -94,
+        "z": 1120
+      },
+      "bank": 1,
+      "id": "road_east_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -94,
+        "z": 1120
+      },
+      "b": {
+        "x": -102,
+        "z": 1132
+      },
+      "bank": 1,
+      "id": "road_east_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -102,
+        "z": 1132
+      },
+      "b": {
+        "x": -110,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_east_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -110,
+        "z": 1144
+      },
+      "b": {
+        "x": -110,
+        "z": 1156
+      },
+      "bank": 1,
+      "id": "road_east_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -110,
+        "z": 1156
+      },
+      "b": {
+        "x": -118,
+        "z": 1168
+      },
+      "bank": 1,
+      "id": "road_east_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -118,
+        "z": 1168
+      },
+      "b": {
+        "x": -126,
+        "z": 1180
+      },
+      "bank": 1,
+      "id": "road_east_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -126,
+        "z": 1180
+      },
+      "b": {
+        "x": -126,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_east_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -126,
+        "z": 1192
+      },
+      "b": {
+        "x": -126,
+        "z": 1204
+      },
+      "bank": 1,
+      "id": "road_east_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -126,
+        "z": 1204
+      },
+      "b": {
+        "x": -134,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_east_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1216
+      },
+      "b": {
+        "x": -134,
+        "z": 1228
+      },
+      "bank": 1,
+      "id": "road_east_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1228
+      },
+      "b": {
+        "x": -134,
+        "z": 1240
+      },
+      "bank": 1,
+      "id": "road_east_37",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1240
+      },
+      "b": {
+        "x": -142,
+        "z": 1252
+      },
+      "bank": 1,
+      "id": "road_east_38",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1252
+      },
+      "b": {
+        "x": -142,
+        "z": 1264
+      },
+      "bank": 1,
+      "id": "road_east_39",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1264
+      },
+      "b": {
+        "x": -142,
+        "z": 1276
+      },
+      "bank": 1,
+      "id": "road_east_40",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1276
+      },
+      "b": {
+        "x": -142,
+        "z": 1288
+      },
+      "bank": 1,
+      "id": "road_east_41",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1288
+      },
+      "b": {
+        "x": -142,
+        "z": 1300
+      },
+      "bank": 1,
+      "id": "road_east_42",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1300
+      },
+      "b": {
+        "x": -142,
+        "z": 1312
+      },
+      "bank": 1,
+      "id": "road_east_43",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 1312
+      },
+      "b": {
+        "x": -134,
+        "z": 1324
+      },
+      "bank": 1,
+      "id": "road_east_44",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1324
+      },
+      "b": {
+        "x": -134,
+        "z": 1336
+      },
+      "bank": 1,
+      "id": "road_east_45",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1336
+      },
+      "b": {
+        "x": -134,
+        "z": 1348
+      },
+      "bank": 1,
+      "id": "road_east_46",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1348
+      },
+      "b": {
+        "x": -134,
+        "z": 1360
+      },
+      "bank": 1,
+      "id": "road_east_47",
+      "surface": 0,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -110,
+        "z": 832
+      },
+      "b": {
+        "x": -118,
+        "z": 844
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -118,
+        "z": 844
+      },
+      "b": {
+        "x": -118,
+        "z": 856
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -118,
+        "z": 856
+      },
+      "b": {
+        "x": -126,
+        "z": 868
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -126,
+        "z": 868
+      },
+      "b": {
+        "x": -134,
+        "z": 880
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 880
+      },
+      "b": {
+        "x": -142,
+        "z": 892
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 892
+      },
+      "b": {
+        "x": -150,
+        "z": 904
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -150,
+        "z": 904
+      },
+      "b": {
+        "x": -158,
+        "z": 916
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -158,
+        "z": 916
+      },
+      "b": {
+        "x": -166,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -166,
+        "z": 928
+      },
+      "b": {
+        "x": -174,
+        "z": 940
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -174,
+        "z": 940
+      },
+      "b": {
+        "x": -182,
+        "z": 952
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -182,
+        "z": 952
+      },
+      "b": {
+        "x": -190,
+        "z": 964
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -190,
+        "z": 964
+      },
+      "b": {
+        "x": -198,
+        "z": 976
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -198,
+        "z": 976
+      },
+      "b": {
+        "x": -206,
+        "z": 988
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -206,
+        "z": 988
+      },
+      "b": {
+        "x": -214,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -214,
+        "z": 1000
+      },
+      "b": {
+        "x": -222,
+        "z": 1012
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -222,
+        "z": 1012
+      },
+      "b": {
+        "x": -230,
+        "z": 1024
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -230,
+        "z": 1024
+      },
+      "b": {
+        "x": -238,
+        "z": 1036
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -238,
+        "z": 1036
+      },
+      "b": {
+        "x": -238,
+        "z": 1048
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -238,
+        "z": 1048
+      },
+      "b": {
+        "x": -254,
+        "z": 1060
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -254,
+        "z": 1060
+      },
+      "b": {
+        "x": -254,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -254,
+        "z": 1072
+      },
+      "b": {
+        "x": -262,
+        "z": 1084
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -262,
+        "z": 1084
+      },
+      "b": {
+        "x": -270,
+        "z": 1096
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -270,
+        "z": 1096
+      },
+      "b": {
+        "x": -278,
+        "z": 1108
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -278,
+        "z": 1108
+      },
+      "b": {
+        "x": -278,
+        "z": 1120
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -278,
+        "z": 1120
+      },
+      "b": {
+        "x": -286,
+        "z": 1132
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -286,
+        "z": 1132
+      },
+      "b": {
+        "x": -294,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -294,
+        "z": 1144
+      },
+      "b": {
+        "x": -294,
+        "z": 1156
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -294,
+        "z": 1156
+      },
+      "b": {
+        "x": -302,
+        "z": 1168
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -302,
+        "z": 1168
+      },
+      "b": {
+        "x": -310,
+        "z": 1180
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -310,
+        "z": 1180
+      },
+      "b": {
+        "x": -310,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -310,
+        "z": 1192
+      },
+      "b": {
+        "x": -310,
+        "z": 1204
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -310,
+        "z": 1204
+      },
+      "b": {
+        "x": -318,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 1216
+      },
+      "b": {
+        "x": -318,
+        "z": 1228
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 1228
+      },
+      "b": {
+        "x": -318,
+        "z": 1240
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 1240
+      },
+      "b": {
+        "x": -326,
+        "z": 1252
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1252
+      },
+      "b": {
+        "x": -326,
+        "z": 1264
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1264
+      },
+      "b": {
+        "x": -326,
+        "z": 1276
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1276
+      },
+      "b": {
+        "x": -326,
+        "z": 1288
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1288
+      },
+      "b": {
+        "x": -326,
+        "z": 1300
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1300
+      },
+      "b": {
+        "x": -326,
+        "z": 1312
+      },
+      "bank": -1,
+      "id": "road_stage3_outer_west_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -138,
+        "z": 1000
+      },
+      "b": {
+        "x": -157,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_0_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -157,
+        "z": 1000
+      },
+      "b": {
+        "x": -176,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_0_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -176,
+        "z": 1000
+      },
+      "b": {
+        "x": -195,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_0_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -195,
+        "z": 1000
+      },
+      "b": {
+        "x": -214,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_0_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -218,
+        "z": 1144
+      },
+      "b": {
+        "x": -237,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_1_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -237,
+        "z": 1144
+      },
+      "b": {
+        "x": -256,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_1_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -256,
+        "z": 1144
+      },
+      "b": {
+        "x": -275,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_1_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -275,
+        "z": 1144
+      },
+      "b": {
+        "x": -294,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_cross_-1_1_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -234,
+        "z": 1192
+      },
+      "b": {
+        "x": -253,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_bridge2_-1_0",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -253,
+        "z": 1192
+      },
+      "b": {
+        "x": -272,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_bridge2_-1_1",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -272,
+        "z": 1192
+      },
+      "b": {
+        "x": -291,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_bridge2_-1_2",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -291,
+        "z": 1192
+      },
+      "b": {
+        "x": -310,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_bridge2_-1_3",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": 150,
+        "z": 832
+      },
+      "b": {
+        "x": 142,
+        "z": 844
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 142,
+        "z": 844
+      },
+      "b": {
+        "x": 142,
+        "z": 856
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 142,
+        "z": 856
+      },
+      "b": {
+        "x": 134,
+        "z": 868
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 134,
+        "z": 868
+      },
+      "b": {
+        "x": 126,
+        "z": 880
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 126,
+        "z": 880
+      },
+      "b": {
+        "x": 118,
+        "z": 892
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 118,
+        "z": 892
+      },
+      "b": {
+        "x": 110,
+        "z": 904
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 110,
+        "z": 904
+      },
+      "b": {
+        "x": 102,
+        "z": 916
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 102,
+        "z": 916
+      },
+      "b": {
+        "x": 94,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 94,
+        "z": 928
+      },
+      "b": {
+        "x": 86,
+        "z": 940
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 86,
+        "z": 940
+      },
+      "b": {
+        "x": 78,
+        "z": 952
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 78,
+        "z": 952
+      },
+      "b": {
+        "x": 70,
+        "z": 964
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 964
+      },
+      "b": {
+        "x": 62,
+        "z": 976
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 976
+      },
+      "b": {
+        "x": 54,
+        "z": 988
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 54,
+        "z": 988
+      },
+      "b": {
+        "x": 46,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 46,
+        "z": 1000
+      },
+      "b": {
+        "x": 38,
+        "z": 1012
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 38,
+        "z": 1012
+      },
+      "b": {
+        "x": 30,
+        "z": 1024
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 30,
+        "z": 1024
+      },
+      "b": {
+        "x": 22,
+        "z": 1036
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 22,
+        "z": 1036
+      },
+      "b": {
+        "x": 22,
+        "z": 1048
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 22,
+        "z": 1048
+      },
+      "b": {
+        "x": 6,
+        "z": 1060
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1060
+      },
+      "b": {
+        "x": 6,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1072
+      },
+      "b": {
+        "x": -2,
+        "z": 1084
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1084
+      },
+      "b": {
+        "x": -10,
+        "z": 1096
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -10,
+        "z": 1096
+      },
+      "b": {
+        "x": -18,
+        "z": 1108
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -18,
+        "z": 1108
+      },
+      "b": {
+        "x": -18,
+        "z": 1120
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -18,
+        "z": 1120
+      },
+      "b": {
+        "x": -26,
+        "z": 1132
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -26,
+        "z": 1132
+      },
+      "b": {
+        "x": -34,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -34,
+        "z": 1144
+      },
+      "b": {
+        "x": -34,
+        "z": 1156
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -34,
+        "z": 1156
+      },
+      "b": {
+        "x": -42,
+        "z": 1168
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -42,
+        "z": 1168
+      },
+      "b": {
+        "x": -50,
+        "z": 1180
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -50,
+        "z": 1180
+      },
+      "b": {
+        "x": -50,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -50,
+        "z": 1192
+      },
+      "b": {
+        "x": -50,
+        "z": 1204
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -50,
+        "z": 1204
+      },
+      "b": {
+        "x": -58,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -58,
+        "z": 1216
+      },
+      "b": {
+        "x": -58,
+        "z": 1228
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -58,
+        "z": 1228
+      },
+      "b": {
+        "x": -58,
+        "z": 1240
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -58,
+        "z": 1240
+      },
+      "b": {
+        "x": -66,
+        "z": 1252
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 1252
+      },
+      "b": {
+        "x": -66,
+        "z": 1264
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 1264
+      },
+      "b": {
+        "x": -66,
+        "z": 1276
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 1276
+      },
+      "b": {
+        "x": -66,
+        "z": 1288
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 1288
+      },
+      "b": {
+        "x": -66,
+        "z": 1300
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -66,
+        "z": 1300
+      },
+      "b": {
+        "x": -66,
+        "z": 1312
+      },
+      "bank": 1,
+      "id": "road_stage3_outer_east_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -30,
+        "z": 1000
+      },
+      "b": {
+        "x": -11,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_0_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -11,
+        "z": 1000
+      },
+      "b": {
+        "x": 8,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_0_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 8,
+        "z": 1000
+      },
+      "b": {
+        "x": 27,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_0_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 27,
+        "z": 1000
+      },
+      "b": {
+        "x": 46,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_0_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -110,
+        "z": 1144
+      },
+      "b": {
+        "x": -91,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_1_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -91,
+        "z": 1144
+      },
+      "b": {
+        "x": -72,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_1_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -72,
+        "z": 1144
+      },
+      "b": {
+        "x": -53,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_1_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -53,
+        "z": 1144
+      },
+      "b": {
+        "x": -34,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_cross_1_1_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -126,
+        "z": 1192
+      },
+      "b": {
+        "x": -107,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_bridge2_1_0",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -107,
+        "z": 1192
+      },
+      "b": {
+        "x": -88,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_bridge2_1_1",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -88,
+        "z": 1192
+      },
+      "b": {
+        "x": -69,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_bridge2_1_2",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -69,
+        "z": 1192
+      },
+      "b": {
+        "x": -50,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_bridge2_1_3",
+      "surface": 2,
+      "width": 9
+    },
+    {
+      "a": {
+        "x": -142,
+        "z": 784
+      },
+      "b": {
+        "x": -150,
+        "z": 796
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -150,
+        "z": 796
+      },
+      "b": {
+        "x": -158,
+        "z": 808
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -158,
+        "z": 808
+      },
+      "b": {
+        "x": -166,
+        "z": 820
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -166,
+        "z": 820
+      },
+      "b": {
+        "x": -174,
+        "z": 832
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -174,
+        "z": 832
+      },
+      "b": {
+        "x": -182,
+        "z": 844
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -182,
+        "z": 844
+      },
+      "b": {
+        "x": -182,
+        "z": 856
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -182,
+        "z": 856
+      },
+      "b": {
+        "x": -190,
+        "z": 868
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -190,
+        "z": 868
+      },
+      "b": {
+        "x": -198,
+        "z": 880
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -198,
+        "z": 880
+      },
+      "b": {
+        "x": -206,
+        "z": 892
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -206,
+        "z": 892
+      },
+      "b": {
+        "x": -214,
+        "z": 904
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -214,
+        "z": 904
+      },
+      "b": {
+        "x": -222,
+        "z": 916
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -222,
+        "z": 916
+      },
+      "b": {
+        "x": -230,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -230,
+        "z": 928
+      },
+      "b": {
+        "x": -238,
+        "z": 940
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -238,
+        "z": 940
+      },
+      "b": {
+        "x": -246,
+        "z": 952
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -246,
+        "z": 952
+      },
+      "b": {
+        "x": -254,
+        "z": 964
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -254,
+        "z": 964
+      },
+      "b": {
+        "x": -262,
+        "z": 976
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -262,
+        "z": 976
+      },
+      "b": {
+        "x": -270,
+        "z": 988
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -270,
+        "z": 988
+      },
+      "b": {
+        "x": -278,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -278,
+        "z": 1000
+      },
+      "b": {
+        "x": -286,
+        "z": 1012
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -286,
+        "z": 1012
+      },
+      "b": {
+        "x": -294,
+        "z": 1024
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -294,
+        "z": 1024
+      },
+      "b": {
+        "x": -302,
+        "z": 1036
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -302,
+        "z": 1036
+      },
+      "b": {
+        "x": -302,
+        "z": 1048
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -302,
+        "z": 1048
+      },
+      "b": {
+        "x": -318,
+        "z": 1060
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 1060
+      },
+      "b": {
+        "x": -318,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 1072
+      },
+      "b": {
+        "x": -326,
+        "z": 1084
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1084
+      },
+      "b": {
+        "x": -334,
+        "z": 1096
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -334,
+        "z": 1096
+      },
+      "b": {
+        "x": -342,
+        "z": 1108
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -342,
+        "z": 1108
+      },
+      "b": {
+        "x": -342,
+        "z": 1120
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -342,
+        "z": 1120
+      },
+      "b": {
+        "x": -350,
+        "z": 1132
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -350,
+        "z": 1132
+      },
+      "b": {
+        "x": -358,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -358,
+        "z": 1144
+      },
+      "b": {
+        "x": -358,
+        "z": 1156
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -358,
+        "z": 1156
+      },
+      "b": {
+        "x": -366,
+        "z": 1168
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -366,
+        "z": 1168
+      },
+      "b": {
+        "x": -374,
+        "z": 1180
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -374,
+        "z": 1180
+      },
+      "b": {
+        "x": -374,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -374,
+        "z": 1192
+      },
+      "b": {
+        "x": -374,
+        "z": 1204
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -374,
+        "z": 1204
+      },
+      "b": {
+        "x": -382,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1216
+      },
+      "b": {
+        "x": -382,
+        "z": 1228
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1228
+      },
+      "b": {
+        "x": -382,
+        "z": 1240
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1240
+      },
+      "b": {
+        "x": -390,
+        "z": 1252
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1252
+      },
+      "b": {
+        "x": -390,
+        "z": 1264
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1264
+      },
+      "b": {
+        "x": -390,
+        "z": 1276
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_40",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1276
+      },
+      "b": {
+        "x": -390,
+        "z": 1288
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_41",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1288
+      },
+      "b": {
+        "x": -390,
+        "z": 1300
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_42",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1300
+      },
+      "b": {
+        "x": -390,
+        "z": 1312
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_43",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1312
+      },
+      "b": {
+        "x": -382,
+        "z": 1324
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_44",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1324
+      },
+      "b": {
+        "x": -382,
+        "z": 1336
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_45",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1336
+      },
+      "b": {
+        "x": -382,
+        "z": 1348
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_46",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1348
+      },
+      "b": {
+        "x": -382,
+        "z": 1360
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_194_47",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -206,
+        "z": 784
+      },
+      "b": {
+        "x": -214,
+        "z": 796
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -214,
+        "z": 796
+      },
+      "b": {
+        "x": -222,
+        "z": 808
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -222,
+        "z": 808
+      },
+      "b": {
+        "x": -230,
+        "z": 820
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -230,
+        "z": 820
+      },
+      "b": {
+        "x": -238,
+        "z": 832
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -238,
+        "z": 832
+      },
+      "b": {
+        "x": -246,
+        "z": 844
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -246,
+        "z": 844
+      },
+      "b": {
+        "x": -246,
+        "z": 856
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -246,
+        "z": 856
+      },
+      "b": {
+        "x": -254,
+        "z": 868
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -254,
+        "z": 868
+      },
+      "b": {
+        "x": -262,
+        "z": 880
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -262,
+        "z": 880
+      },
+      "b": {
+        "x": -270,
+        "z": 892
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -270,
+        "z": 892
+      },
+      "b": {
+        "x": -278,
+        "z": 904
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -278,
+        "z": 904
+      },
+      "b": {
+        "x": -286,
+        "z": 916
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -286,
+        "z": 916
+      },
+      "b": {
+        "x": -294,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -294,
+        "z": 928
+      },
+      "b": {
+        "x": -302,
+        "z": 940
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -302,
+        "z": 940
+      },
+      "b": {
+        "x": -310,
+        "z": 952
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -310,
+        "z": 952
+      },
+      "b": {
+        "x": -318,
+        "z": 964
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -318,
+        "z": 964
+      },
+      "b": {
+        "x": -326,
+        "z": 976
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 976
+      },
+      "b": {
+        "x": -334,
+        "z": 988
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -334,
+        "z": 988
+      },
+      "b": {
+        "x": -342,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -342,
+        "z": 1000
+      },
+      "b": {
+        "x": -350,
+        "z": 1012
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -350,
+        "z": 1012
+      },
+      "b": {
+        "x": -358,
+        "z": 1024
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -358,
+        "z": 1024
+      },
+      "b": {
+        "x": -366,
+        "z": 1036
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -366,
+        "z": 1036
+      },
+      "b": {
+        "x": -366,
+        "z": 1048
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -366,
+        "z": 1048
+      },
+      "b": {
+        "x": -382,
+        "z": 1060
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1060
+      },
+      "b": {
+        "x": -382,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -382,
+        "z": 1072
+      },
+      "b": {
+        "x": -390,
+        "z": 1084
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1084
+      },
+      "b": {
+        "x": -398,
+        "z": 1096
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -398,
+        "z": 1096
+      },
+      "b": {
+        "x": -406,
+        "z": 1108
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -406,
+        "z": 1108
+      },
+      "b": {
+        "x": -406,
+        "z": 1120
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -406,
+        "z": 1120
+      },
+      "b": {
+        "x": -414,
+        "z": 1132
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -414,
+        "z": 1132
+      },
+      "b": {
+        "x": -422,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -422,
+        "z": 1144
+      },
+      "b": {
+        "x": -422,
+        "z": 1156
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -422,
+        "z": 1156
+      },
+      "b": {
+        "x": -430,
+        "z": 1168
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -430,
+        "z": 1168
+      },
+      "b": {
+        "x": -438,
+        "z": 1180
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -438,
+        "z": 1180
+      },
+      "b": {
+        "x": -438,
+        "z": 1192
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -438,
+        "z": 1192
+      },
+      "b": {
+        "x": -438,
+        "z": 1204
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -438,
+        "z": 1204
+      },
+      "b": {
+        "x": -446,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1216
+      },
+      "b": {
+        "x": -446,
+        "z": 1228
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1228
+      },
+      "b": {
+        "x": -446,
+        "z": 1240
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1240
+      },
+      "b": {
+        "x": -454,
+        "z": 1252
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1252
+      },
+      "b": {
+        "x": -454,
+        "z": 1264
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1264
+      },
+      "b": {
+        "x": -454,
+        "z": 1276
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_40",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1276
+      },
+      "b": {
+        "x": -454,
+        "z": 1288
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_41",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1288
+      },
+      "b": {
+        "x": -454,
+        "z": 1300
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_42",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1300
+      },
+      "b": {
+        "x": -454,
+        "z": 1312
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_43",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -454,
+        "z": 1312
+      },
+      "b": {
+        "x": -446,
+        "z": 1324
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_44",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1324
+      },
+      "b": {
+        "x": -446,
+        "z": 1336
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_45",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1336
+      },
+      "b": {
+        "x": -446,
+        "z": 1348
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_46",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -446,
+        "z": 1348
+      },
+      "b": {
+        "x": -446,
+        "z": 1360
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_long_-1_258_47",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -90,
+        "z": 928
+      },
+      "b": {
+        "x": -115.5,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -115.5,
+        "z": 928
+      },
+      "b": {
+        "x": -141,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -141,
+        "z": 928
+      },
+      "b": {
+        "x": -166.5,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -166.5,
+        "z": 928
+      },
+      "b": {
+        "x": -192,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -192,
+        "z": 928
+      },
+      "b": {
+        "x": -217.5,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -217.5,
+        "z": 928
+      },
+      "b": {
+        "x": -243,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -243,
+        "z": 928
+      },
+      "b": {
+        "x": -268.5,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -268.5,
+        "z": 928
+      },
+      "b": {
+        "x": -294,
+        "z": 928
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-144_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -214,
+        "z": 1000
+      },
+      "b": {
+        "x": -246,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-72_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -246,
+        "z": 1000
+      },
+      "b": {
+        "x": -278,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-72_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -278,
+        "z": 1000
+      },
+      "b": {
+        "x": -310,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-72_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -310,
+        "z": 1000
+      },
+      "b": {
+        "x": -342,
+        "z": 1000
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_-72_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -178,
+        "z": 1072
+      },
+      "b": {
+        "x": -203.5,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -203.5,
+        "z": 1072
+      },
+      "b": {
+        "x": -229,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -229,
+        "z": 1072
+      },
+      "b": {
+        "x": -254.5,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -254.5,
+        "z": 1072
+      },
+      "b": {
+        "x": -280,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -280,
+        "z": 1072
+      },
+      "b": {
+        "x": -305.5,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -305.5,
+        "z": 1072
+      },
+      "b": {
+        "x": -331,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -331,
+        "z": 1072
+      },
+      "b": {
+        "x": -356.5,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -356.5,
+        "z": 1072
+      },
+      "b": {
+        "x": -382,
+        "z": 1072
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_0_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -294,
+        "z": 1144
+      },
+      "b": {
+        "x": -326,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_72_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -326,
+        "z": 1144
+      },
+      "b": {
+        "x": -358,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_72_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -358,
+        "z": 1144
+      },
+      "b": {
+        "x": -390,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_72_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -390,
+        "z": 1144
+      },
+      "b": {
+        "x": -422,
+        "z": 1144
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_72_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -242,
+        "z": 1216
+      },
+      "b": {
+        "x": -267.5,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -267.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -293,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -293,
+        "z": 1216
+      },
+      "b": {
+        "x": -318.5,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -318.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -344,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -344,
+        "z": 1216
+      },
+      "b": {
+        "x": -369.5,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -369.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -395,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -395,
+        "z": 1216
+      },
+      "b": {
+        "x": -420.5,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -420.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -446,
+        "z": 1216
+      },
+      "bank": -1,
+      "id": "road_stage3_grid_cross_-1_144_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 246,
+        "z": 784
+      },
+      "b": {
+        "x": 238,
+        "z": 796
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 238,
+        "z": 796
+      },
+      "b": {
+        "x": 230,
+        "z": 808
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 230,
+        "z": 808
+      },
+      "b": {
+        "x": 222,
+        "z": 820
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 222,
+        "z": 820
+      },
+      "b": {
+        "x": 214,
+        "z": 832
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 214,
+        "z": 832
+      },
+      "b": {
+        "x": 206,
+        "z": 844
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 206,
+        "z": 844
+      },
+      "b": {
+        "x": 206,
+        "z": 856
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 206,
+        "z": 856
+      },
+      "b": {
+        "x": 198,
+        "z": 868
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 198,
+        "z": 868
+      },
+      "b": {
+        "x": 190,
+        "z": 880
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 190,
+        "z": 880
+      },
+      "b": {
+        "x": 182,
+        "z": 892
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 182,
+        "z": 892
+      },
+      "b": {
+        "x": 174,
+        "z": 904
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 174,
+        "z": 904
+      },
+      "b": {
+        "x": 166,
+        "z": 916
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 166,
+        "z": 916
+      },
+      "b": {
+        "x": 158,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 158,
+        "z": 928
+      },
+      "b": {
+        "x": 150,
+        "z": 940
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 150,
+        "z": 940
+      },
+      "b": {
+        "x": 142,
+        "z": 952
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 142,
+        "z": 952
+      },
+      "b": {
+        "x": 134,
+        "z": 964
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 134,
+        "z": 964
+      },
+      "b": {
+        "x": 126,
+        "z": 976
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 126,
+        "z": 976
+      },
+      "b": {
+        "x": 118,
+        "z": 988
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 118,
+        "z": 988
+      },
+      "b": {
+        "x": 110,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 110,
+        "z": 1000
+      },
+      "b": {
+        "x": 102,
+        "z": 1012
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 102,
+        "z": 1012
+      },
+      "b": {
+        "x": 94,
+        "z": 1024
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 94,
+        "z": 1024
+      },
+      "b": {
+        "x": 86,
+        "z": 1036
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 86,
+        "z": 1036
+      },
+      "b": {
+        "x": 86,
+        "z": 1048
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 86,
+        "z": 1048
+      },
+      "b": {
+        "x": 70,
+        "z": 1060
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1060
+      },
+      "b": {
+        "x": 70,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1072
+      },
+      "b": {
+        "x": 62,
+        "z": 1084
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1084
+      },
+      "b": {
+        "x": 54,
+        "z": 1096
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 54,
+        "z": 1096
+      },
+      "b": {
+        "x": 46,
+        "z": 1108
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 46,
+        "z": 1108
+      },
+      "b": {
+        "x": 46,
+        "z": 1120
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 46,
+        "z": 1120
+      },
+      "b": {
+        "x": 38,
+        "z": 1132
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 38,
+        "z": 1132
+      },
+      "b": {
+        "x": 30,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 30,
+        "z": 1144
+      },
+      "b": {
+        "x": 30,
+        "z": 1156
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 30,
+        "z": 1156
+      },
+      "b": {
+        "x": 22,
+        "z": 1168
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 22,
+        "z": 1168
+      },
+      "b": {
+        "x": 14,
+        "z": 1180
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 14,
+        "z": 1180
+      },
+      "b": {
+        "x": 14,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 14,
+        "z": 1192
+      },
+      "b": {
+        "x": 14,
+        "z": 1204
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 14,
+        "z": 1204
+      },
+      "b": {
+        "x": 6,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1216
+      },
+      "b": {
+        "x": 6,
+        "z": 1228
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1228
+      },
+      "b": {
+        "x": 6,
+        "z": 1240
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1240
+      },
+      "b": {
+        "x": -2,
+        "z": 1252
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1252
+      },
+      "b": {
+        "x": -2,
+        "z": 1264
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1264
+      },
+      "b": {
+        "x": -2,
+        "z": 1276
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_40",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1276
+      },
+      "b": {
+        "x": -2,
+        "z": 1288
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_41",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1288
+      },
+      "b": {
+        "x": -2,
+        "z": 1300
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_42",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1300
+      },
+      "b": {
+        "x": -2,
+        "z": 1312
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_43",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1312
+      },
+      "b": {
+        "x": 6,
+        "z": 1324
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_44",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1324
+      },
+      "b": {
+        "x": 6,
+        "z": 1336
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_45",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1336
+      },
+      "b": {
+        "x": 6,
+        "z": 1348
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_46",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 6,
+        "z": 1348
+      },
+      "b": {
+        "x": 6,
+        "z": 1360
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_194_47",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 310,
+        "z": 784
+      },
+      "b": {
+        "x": 302,
+        "z": 796
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_0",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 302,
+        "z": 796
+      },
+      "b": {
+        "x": 294,
+        "z": 808
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_1",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 294,
+        "z": 808
+      },
+      "b": {
+        "x": 286,
+        "z": 820
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_2",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 286,
+        "z": 820
+      },
+      "b": {
+        "x": 278,
+        "z": 832
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_3",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 278,
+        "z": 832
+      },
+      "b": {
+        "x": 270,
+        "z": 844
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_4",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 270,
+        "z": 844
+      },
+      "b": {
+        "x": 270,
+        "z": 856
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_5",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 270,
+        "z": 856
+      },
+      "b": {
+        "x": 262,
+        "z": 868
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_6",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 262,
+        "z": 868
+      },
+      "b": {
+        "x": 254,
+        "z": 880
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_7",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 254,
+        "z": 880
+      },
+      "b": {
+        "x": 246,
+        "z": 892
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_8",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 246,
+        "z": 892
+      },
+      "b": {
+        "x": 238,
+        "z": 904
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_9",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 238,
+        "z": 904
+      },
+      "b": {
+        "x": 230,
+        "z": 916
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_10",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 230,
+        "z": 916
+      },
+      "b": {
+        "x": 222,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_11",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 222,
+        "z": 928
+      },
+      "b": {
+        "x": 214,
+        "z": 940
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_12",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 214,
+        "z": 940
+      },
+      "b": {
+        "x": 206,
+        "z": 952
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_13",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 206,
+        "z": 952
+      },
+      "b": {
+        "x": 198,
+        "z": 964
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_14",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 198,
+        "z": 964
+      },
+      "b": {
+        "x": 190,
+        "z": 976
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_15",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 190,
+        "z": 976
+      },
+      "b": {
+        "x": 182,
+        "z": 988
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_16",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 182,
+        "z": 988
+      },
+      "b": {
+        "x": 174,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_17",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 174,
+        "z": 1000
+      },
+      "b": {
+        "x": 166,
+        "z": 1012
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_18",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 166,
+        "z": 1012
+      },
+      "b": {
+        "x": 158,
+        "z": 1024
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_19",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 158,
+        "z": 1024
+      },
+      "b": {
+        "x": 150,
+        "z": 1036
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_20",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 150,
+        "z": 1036
+      },
+      "b": {
+        "x": 150,
+        "z": 1048
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_21",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 150,
+        "z": 1048
+      },
+      "b": {
+        "x": 134,
+        "z": 1060
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_22",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 134,
+        "z": 1060
+      },
+      "b": {
+        "x": 134,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_23",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 134,
+        "z": 1072
+      },
+      "b": {
+        "x": 126,
+        "z": 1084
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_24",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 126,
+        "z": 1084
+      },
+      "b": {
+        "x": 118,
+        "z": 1096
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_25",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 118,
+        "z": 1096
+      },
+      "b": {
+        "x": 110,
+        "z": 1108
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_26",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 110,
+        "z": 1108
+      },
+      "b": {
+        "x": 110,
+        "z": 1120
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_27",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 110,
+        "z": 1120
+      },
+      "b": {
+        "x": 102,
+        "z": 1132
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_28",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 102,
+        "z": 1132
+      },
+      "b": {
+        "x": 94,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_29",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 94,
+        "z": 1144
+      },
+      "b": {
+        "x": 94,
+        "z": 1156
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_30",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 94,
+        "z": 1156
+      },
+      "b": {
+        "x": 86,
+        "z": 1168
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_31",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 86,
+        "z": 1168
+      },
+      "b": {
+        "x": 78,
+        "z": 1180
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_32",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 78,
+        "z": 1180
+      },
+      "b": {
+        "x": 78,
+        "z": 1192
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_33",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 78,
+        "z": 1192
+      },
+      "b": {
+        "x": 78,
+        "z": 1204
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_34",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 78,
+        "z": 1204
+      },
+      "b": {
+        "x": 70,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_35",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1216
+      },
+      "b": {
+        "x": 70,
+        "z": 1228
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_36",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1228
+      },
+      "b": {
+        "x": 70,
+        "z": 1240
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_37",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1240
+      },
+      "b": {
+        "x": 62,
+        "z": 1252
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_38",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1252
+      },
+      "b": {
+        "x": 62,
+        "z": 1264
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_39",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1264
+      },
+      "b": {
+        "x": 62,
+        "z": 1276
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_40",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1276
+      },
+      "b": {
+        "x": 62,
+        "z": 1288
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_41",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1288
+      },
+      "b": {
+        "x": 62,
+        "z": 1300
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_42",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1300
+      },
+      "b": {
+        "x": 62,
+        "z": 1312
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_43",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1312
+      },
+      "b": {
+        "x": 70,
+        "z": 1324
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_44",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1324
+      },
+      "b": {
+        "x": 70,
+        "z": 1336
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_45",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1336
+      },
+      "b": {
+        "x": 70,
+        "z": 1348
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_46",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 70,
+        "z": 1348
+      },
+      "b": {
+        "x": 70,
+        "z": 1360
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_long_1_258_47",
+      "surface": 2,
+      "width": 6.5
+    },
+    {
+      "a": {
+        "x": 18,
+        "z": 928
+      },
+      "b": {
+        "x": 43.5,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 43.5,
+        "z": 928
+      },
+      "b": {
+        "x": 69,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 69,
+        "z": 928
+      },
+      "b": {
+        "x": 94.5,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 94.5,
+        "z": 928
+      },
+      "b": {
+        "x": 120,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 120,
+        "z": 928
+      },
+      "b": {
+        "x": 145.5,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 145.5,
+        "z": 928
+      },
+      "b": {
+        "x": 171,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 171,
+        "z": 928
+      },
+      "b": {
+        "x": 196.5,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 196.5,
+        "z": 928
+      },
+      "b": {
+        "x": 222,
+        "z": 928
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-144_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 46,
+        "z": 1000
+      },
+      "b": {
+        "x": 78,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-72_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 78,
+        "z": 1000
+      },
+      "b": {
+        "x": 110,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-72_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 110,
+        "z": 1000
+      },
+      "b": {
+        "x": 142,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-72_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 142,
+        "z": 1000
+      },
+      "b": {
+        "x": 174,
+        "z": 1000
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_-72_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -70,
+        "z": 1072
+      },
+      "b": {
+        "x": -44.5,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -44.5,
+        "z": 1072
+      },
+      "b": {
+        "x": -19,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -19,
+        "z": 1072
+      },
+      "b": {
+        "x": 6.5,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 6.5,
+        "z": 1072
+      },
+      "b": {
+        "x": 32,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 32,
+        "z": 1072
+      },
+      "b": {
+        "x": 57.5,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 57.5,
+        "z": 1072
+      },
+      "b": {
+        "x": 83,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 83,
+        "z": 1072
+      },
+      "b": {
+        "x": 108.5,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 108.5,
+        "z": 1072
+      },
+      "b": {
+        "x": 134,
+        "z": 1072
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_0_7",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -34,
+        "z": 1144
+      },
+      "b": {
+        "x": -2,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_72_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -2,
+        "z": 1144
+      },
+      "b": {
+        "x": 30,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_72_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 30,
+        "z": 1144
+      },
+      "b": {
+        "x": 62,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_72_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 62,
+        "z": 1144
+      },
+      "b": {
+        "x": 94,
+        "z": 1144
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_72_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -134,
+        "z": 1216
+      },
+      "b": {
+        "x": -108.5,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_0",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -108.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -83,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_1",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -83,
+        "z": 1216
+      },
+      "b": {
+        "x": -57.5,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_2",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -57.5,
+        "z": 1216
+      },
+      "b": {
+        "x": -32,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_3",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -32,
+        "z": 1216
+      },
+      "b": {
+        "x": -6.5,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_4",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": -6.5,
+        "z": 1216
+      },
+      "b": {
+        "x": 19,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_5",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 19,
+        "z": 1216
+      },
+      "b": {
+        "x": 44.5,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_6",
+      "surface": 2,
+      "width": 5.5
+    },
+    {
+      "a": {
+        "x": 44.5,
+        "z": 1216
+      },
+      "b": {
+        "x": 70,
+        "z": 1216
+      },
+      "bank": 1,
+      "id": "road_stage3_grid_cross_1_144_7",
+      "surface": 2,
+      "width": 5.5
+    }
+  ],
+  "stage": 3,
+  "stageName": "双岸集市镇"
+}

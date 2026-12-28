@@ -1,0 +1,111 @@
+{
+  "cellSize": 8,
+  "format": "GameEngineQ.SettlementStage/v1",
+  "generator": "terrain_v1",
+  "historyEvents": [],
+  "mainBankWidth": 18,
+  "mainRiverControlPoints": [
+    {
+      "x": -520,
+      "z": -3350
+    },
+    {
+      "x": -240,
+      "z": -2700
+    },
+    {
+      "x": -440,
+      "z": -2050
+    },
+    {
+      "x": -170,
+      "z": -1450
+    },
+    {
+      "x": 150,
+      "z": -920
+    },
+    {
+      "x": -70,
+      "z": -360
+    },
+    {
+      "x": 210,
+      "z": 120
+    },
+    {
+      "x": 80,
+      "z": 720
+    },
+    {
+      "x": -190,
+      "z": 1280
+    },
+    {
+      "x": 60,
+      "z": 1850
+    },
+    {
+      "x": 300,
+      "z": 2450
+    },
+    {
+      "x": 130,
+      "z": 3350
+    }
+  ],
+  "mainRiverHalfWidth": 15,
+  "mountainBandWidth": 950,
+  "mountainMaxHeight": 165,
+  "recommendedSite": {
+    "centerX": -80,
+    "centerZ": 1072,
+    "halfSize": 600,
+    "meanBuildability": 0.9142143726348877
+  },
+  "riverBedDepth": 3.2000000476837158,
+  "seed": 20261227,
+  "stage": 0,
+  "stageName": "自然山河",
+  "tributaryControlPoints": [
+    {
+      "x": 3450,
+      "z": -1980
+    },
+    {
+      "x": 2620,
+      "z": -1480
+    },
+    {
+      "x": 2120,
+      "z": -1230
+    },
+    {
+      "x": 1690,
+      "z": -1040
+    },
+    {
+      "x": 1260,
+      "z": -740
+    },
+    {
+      "x": 900,
+      "z": -340
+    },
+    {
+      "x": 610,
+      "z": -40
+    },
+    {
+      "x": 350,
+      "z": 70
+    },
+    {
+      "x": 195,
+      "z": 168
+    }
+  ],
+  "valleyPlainHalfWidth": 310,
+  "waterLevel": 0,
+  "worldSize": 6144
+}

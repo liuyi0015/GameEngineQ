@@ -58,6 +58,7 @@ struct BuildingSpec {
     float accentR = 0.8f, accentG = 0.3f, accentB = 0.2f;
     FacadeStyle facadeStyle = FacadeStyle::Standard;
     bool prefabInterior = false;    // true：关闭程序化随机家具与随机环门、房间顶灯不挂公共点光池（改由 JSON 预制体场景精细搭建）
+    bool shellOnly = false;         // true：只生成外壳数据（外墙/外轮廓/外门点），跳过室内房间/楼梯/家具/灯具（远距楼省内存，走近后用同参数重新生成完整版）
 };
 
 struct DoorLocal {
@@ -72,6 +73,7 @@ struct FloorRoomLocal {
 // 一栋楼烘焙后的纯数据（所有几何盒与斜坡均转为轴对齐世界坐标，渲染与碰撞共用同一份数据）：
 struct BuildingInstance {
     uint64_t uid = 0;
+    uint32_t seed = 1;                    // 生成种子（外壳楼补全时用同参数重建完整楼）
     float cx = 0.0f, cz = 0.0f;
     float iw = 0.0f, id = 0.0f;
     int rot = 0;
@@ -102,6 +104,9 @@ struct BuildingInstance {
 };
 
 BuildingInstance generateBuilding(const BuildingSpec& spec);
+
+// 从 BuildingInstance 反推 BuildingSpec（含 seed，外壳楼按此重新生成完整数据，确定性一致）
+BuildingSpec buildingSpecFromInstance(const BuildingInstance& b);
 
 struct PropSpawn {
     float x = 0.0f, z = 0.0f;

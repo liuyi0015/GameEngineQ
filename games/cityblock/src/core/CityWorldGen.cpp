@@ -293,6 +293,7 @@ Box3 BuildingInstance::localBoxToWorld(float lx0, float lz0, float lx1, float lz
 BuildingInstance generateBuilding(const BuildingSpec& spec) {
     BuildingInstance b{};
     b.uid = spec.uid != 0 ? spec.uid : makeBuildingUid(spec.cx, spec.cz);
+    b.seed = spec.seed;
     b.cx = spec.cx; b.cz = spec.cz;
     b.iw = spec.iw; b.id = spec.id;
     b.rot = ((spec.rot % 4) + 4) % 4;
@@ -306,6 +307,8 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     b.lw = std::clamp(b.iw * 0.42f, 8.4f, 9.4f);
 
     Rng rng(spec.seed ^ 0x5BD1E995u);
+    const float slabT = 0.24f;
+    if (!spec.shellOnly) {
     const int k = (b.id - STAIR_SD) >= 14.2f ? 3 : 2;
     const float exactRowH = (b.id - STAIR_SD) / static_cast<float>(k);
 
@@ -409,7 +412,6 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     const float zTop = STAIR_LAND_N;           // 1.8m（北平台与 A 跑顶端交界 z）
 
     // 3) 楼板（一楼全板；2..floors 层南侧平台实心 + 走廊/东块实心，楼梯坡道上方留洞；屋顶全板在外墙组）
-    const float slabT = 0.24f;
     const Rgb groundFloorCol = floorColorFor(b.groundKind);
     {
         Box3 g0 = b.localBoxToWorld(0.0f, 0.0f, b.iw, b.id, INTERIOR_FLOOR_Y0 - 0.16f, INTERIOR_FLOOR_Y0);
@@ -504,7 +506,8 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
             b.interiorBoxes.push_back(ColoredBox{lampBox, 1.0f, 0.96f, 0.84f, 1.0f});
             b.nonSolidDecorBoxes.push_back(lampBox);
         }
-    }
+    } // for floors
+    } // !shellOnly：室内房间/楼梯/家具/灯具到此为止
 
     // 4) 外墙（含三个外门门洞、窗玻璃与窗台、一层雨棚招牌、屋顶女儿墙）——并入外观网格（远处也显示完整外壳）
     const Rgb wallCol{b.wallR, b.wallG, b.wallB};
@@ -617,15 +620,15 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     Box3 roof = b.localBoxToWorld(-halfT, -halfT, b.iw + halfT, b.id + halfT, roofY - slabT, roofY);
     if (b.facadeStyle == FacadeStyle::Standard) {
         b.exteriorBoxes.push_back(ColoredBox{roof, 0.42f, 0.43f, 0.46f, 1.0f});
-    } else {
+    } else if (!spec.shellOnly) {
         // 自定义外观：顶层天花楼板放进室内网格并保留屋顶支撑，外部屋顶造型由 TownExterior 画
         b.interiorBoxes.push_back(ColoredBox{roof, 0.42f, 0.43f, 0.46f, 1.0f});
     }
-    b.supportBoxes.push_back(roof);
+    if (!spec.shellOnly) b.supportBoxes.push_back(roof);
     if (b.facadeStyle != FacadeStyle::Standard) {
         Box3 outer = b.localBoxToWorld(-halfT, -halfT, b.iw + halfT, b.id + halfT, 0.0f, roofY);
         b.footprint = AABB{outer.minX, outer.minZ, outer.maxX, outer.maxZ};
-        assertBuildingStructureValid(b);
+        if (!spec.shellOnly) assertBuildingStructureValid(b);
         return b;
     }
     const float ptH = 0.72f;
@@ -644,8 +647,19 @@ BuildingInstance generateBuilding(const BuildingSpec& spec) {
     // 6) 外轮廓 AABB（外墙外沿）
     Box3 outer = b.localBoxToWorld(-halfT, -halfT, b.iw + halfT, b.id + halfT, 0.0f, roofY);
     b.footprint = AABB{outer.minX, outer.minZ, outer.maxX, outer.maxZ};
-    assertBuildingStructureValid(b);
+    if (!spec.shellOnly) assertBuildingStructureValid(b);
     return b;
+}
+
+BuildingSpec buildingSpecFromInstance(const BuildingInstance& b) {
+    BuildingSpec s{};
+    s.uid = b.uid; s.seed = b.seed;
+    s.cx = b.cx; s.cz = b.cz; s.iw = b.iw; s.id = b.id; s.rot = b.rot;
+    s.floors = b.floors; s.groundKind = b.groundKind; s.upperKind = b.upperKind;
+    s.wallR = b.wallR; s.wallG = b.wallG; s.wallB = b.wallB;
+    s.accentR = b.accentR; s.accentG = b.accentG; s.accentB = b.accentB;
+    s.facadeStyle = b.facadeStyle; s.prefabInterior = b.prefabInterior;
+    return s;
 }
 
 bool computeChunkCoord(float wx, float wz, int& cx, int& cz) {

@@ -5,6 +5,12 @@
 #include <cmath>
 #include <initializer_list>
 
+#include "../Config.h"
+
+#include <cstdio>
+#include <functional>
+#include <stdexcept>
+
 namespace city {
 namespace {
 
@@ -46,6 +52,7 @@ namespace {
 
     struct Builder {
         CuratedTownPlan plan;
+        bool shellOnly = false;
         uint32_t nextSeed = 100;
 
         void lot(float bcx, float bcz, SlotSide side, float alongOffset, float iw, float id,
@@ -67,6 +74,7 @@ namespace {
             s.accentR = accent.r; s.accentG = accent.g; s.accentB = accent.b;
             s.facadeStyle = style; s.seed = seed; s.uid = 900000 + (nextSeed++ * 37u);
             s.prefabInterior = prefabInterior;
+            s.shellOnly = shellOnly;
             plan.buildings.push_back(generateBuilding(s));
         }
 
@@ -167,11 +175,15 @@ namespace {
 
 } // namespace
 
-CuratedTownPlan generateCuratedTown() {
-    Builder B{};
+namespace {
 
-    // 街区中心坐标：bi, bj ∈ {0,1,2,3} -> {-168, -56, 56, 168}，马路在 {-224,-112,0,112,224}
-    const float centers[4] = {-168.0f, -56.0f, 56.0f, 168.0f};
+CuratedTownPlan generateTown(bool shellOnly, int onlySx, int onlySz, bool skeletonOnly) {
+    if ((onlySx < 0) != (onlySz < 0)) throw std::invalid_argument("街区流式生成必须同时指定 sx/sz");
+    if (onlySx >= 0 && (onlySx > citycfg::TOWN_GRID_BLOCKS || onlySz > citycfg::TOWN_GRID_BLOCKS))
+        throw std::out_of_range("街区流式生成坐标越界");
+    Builder B{};
+    B.shellOnly = shellOnly;
+
     const Palette gold{1.0f, 0.78f, 0.30f}, redSign{0.88f, 0.26f, 0.22f}, tealSign{0.16f, 0.62f, 0.64f},
                  woodSign{0.48f, 0.26f, 0.18f}, blueSign{0.22f, 0.44f, 0.78f}, pinkSign{0.88f, 0.42f, 0.56f};
 
@@ -181,11 +193,9 @@ CuratedTownPlan generateCuratedTown() {
     constexpr Palette stoneGray{0.34f, 0.42f, 0.52f}, glassBlue{0.50f, 0.58f, 0.70f}, brickDeep{0.68f, 0.33f, 0.26f};
     constexpr Palette brickWarm{0.80f, 0.44f, 0.30f}, brickDark{0.58f, 0.30f, 0.26f}, loftRust{0.72f, 0.40f, 0.32f};
 
-    // 街区行（bj）× 列（bi）对应 centers = {-168, -56, 56, 168}；rowSide 只写本侧槽位，东/西侧不重复放 ±32 角位
 
-    // ---- (bi=0, bj=0) (-168,-168) 北坡洋房别墅区：坡顶洋房与阳台公寓混排 ----
-    {
-        const float cx = -168.0f, cz = -168.0f;
+    // 模板 0（原 bi=0, bj=0）：北坡洋房别墅区：坡顶洋房与阳台公寓混排
+    const auto tpl0 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 19.5f, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kIvory, redSign},
             {-10.5f, 17, 20, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kButter, woodSign},
@@ -203,13 +213,12 @@ CuratedTownPlan generateCuratedTown() {
             {10.5f, 16, 19.5f, 2, FS::TownhouseGable, BK::Shop, BK::Apartment, kMint, woodSign},
         });
         B.rowSide(cx, cz, Side::East, {{10.5f, 17.5f, 20, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kButter, tealSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 15);
-        B.streetTreesAroundBlock(cx, cz, 15);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=1, bj=0) (-56,-168) 斜阳连排商店街：北南满排骑楼窄铺 ----
-    {
-        const float cx = -56.0f, cz = -168.0f;
+    // 模板 1（原 bi=1, bj=0）：斜阳连排商店街：北南满排骑楼窄铺
+    const auto tpl1 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 3, FS::ShopArcade, BK::Shop, BK::Apartment, kCoral, redSign},
             {-10.5f, 17, 19.5f, 4, FS::ShopArcade, BK::Cafe, BK::Apartment, kIvory, tealSign},
@@ -230,13 +239,12 @@ CuratedTownPlan generateCuratedTown() {
             {-10.5f, 16.5f, 20, 4, FS::ShopArcade, BK::Shop, BK::Apartment, kSage, tealSign},
             {10.5f, 17.5f, 19.5f, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kSand, woodSign},
         });
-        B.gardenCourtyard(cx, cz, gold, 16);
-        B.streetTreesAroundBlock(cx, cz, 16);
-    }
+        B.gardenCourtyard(cx, cz, gold, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=2, bj=0) (56,-168) 红砖艺术工坊区：包豪斯大格窗与坡顶天窗 ----
-    {
-        const float cx = 56.0f, cz = -168.0f;
+    // 模板 2（原 bi=2, bj=0）：红砖艺术工坊区：包豪斯大格窗与坡顶天窗
+    const auto tpl2 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20.5f, 4, FS::CourtyardLoft, BK::Cafe, BK::Office, brickDeep, gold},
             {-10.5f, 17, 20, 3, FS::CourtyardLoft, BK::Shop, BK::Office, brickDark, tealSign},
@@ -252,13 +260,12 @@ CuratedTownPlan generateCuratedTown() {
                                        {10.5f, 17, 19.5f, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kWarmCream, redSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17.5f, 20, 5, FS::CourtyardLoft, BK::Cafe, BK::Office, loftRust, gold},
                                        {10.5f, 16.5f, 19.5f, 3, FS::CourtyardLoft, BK::Shop, BK::Office, brickDeep, woodSign}});
-        B.gardenCourtyard(cx, cz, gold, 17);
-        B.streetTreesAroundBlock(cx, cz, 17);
-    }
+        B.gardenCourtyard(cx, cz, gold, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=3, bj=0) (168,-168) 东北转角塔楼街：角楼圆塔尖顶形成天际线 ----
-    {
-        const float cx = 168.0f, cz = -168.0f;
+    // 模板 3（原 bi=3, bj=0）：东北转角塔楼街：角楼圆塔尖顶形成天际线
+    const auto tpl3 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 6, FS::CornerChamfer, BK::Cafe, BK::Office, kSand, tealSign},
             {-10.5f, 16.5f, 20, 4, FS::BalconyApartment, BK::Shop, BK::Apartment, kDustyRose, woodSign},
@@ -274,25 +281,23 @@ CuratedTownPlan generateCuratedTown() {
         B.rowSide(cx, cz, Side::West, {{0, 17.5f, 20, 6, FS::RibbonOffice, BK::Shop, BK::Office, glassBlue, blueSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17, 20, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kCoral, gold},
                                        {10.5f, 16.5f, 19.5f, 5, FS::BalconyApartment, BK::Shop, BK::Apartment, kIvory, redSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 18);
-        B.streetTreesAroundBlock(cx, cz, 18);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=0, bj=1) (-168,-56) 银杏公园：内院金黄银杏林 + 茶室亭与坡顶咖啡屋 ----
-    {
-        const float cx = -168.0f, cz = -56.0f;
-        B.parkBlock(cx, cz, 41, true, true);
+    // 模板 4（原 bi=0, bj=1）：银杏公园：内院金黄银杏林 + 茶室亭与坡顶咖啡屋
+    const auto tpl4 = [&](float cx, float cz, uint32_t sd) {
+        B.parkBlock(cx, cz, sd, true, true);
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17, 19.5f, 2, FS::Pavilion, BK::Cafe, BK::Cafe, kWarmCream, woodSign},
                                        {10.5f, 16, 20, 2, FS::Pavilion, BK::Cafe, BK::Cafe, kIvory, redSign}});
         B.rowSide(cx, cz, Side::South, {{-10.5f, 16.5f, 19.5f, 2, FS::TownhouseGable, BK::Cafe, BK::Cafe, kButter, woodSign},
                                         {10.5f, 17, 20, 3, FS::TownhouseGable, BK::Cafe, BK::Cafe, kSand, tealSign}});
-        B.streetTreesAroundBlock(cx, cz, 41);
-    }
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=1, bj=1) (-56,-56) 钟楼喷泉广场：内院广场喷泉钟楼 + 四面骑楼与阳台街墙 ----
-    {
-        const float cx = -56.0f, cz = -56.0f;
-        B.lawnQuadrants(cx, cz, 11);
+    // 模板 5（原 bi=1, bj=1）：钟楼喷泉广场：内院广场喷泉钟楼 + 四面骑楼与阳台街墙
+    const auto tpl5 = [&](float cx, float cz, uint32_t sd) {
+        B.lawnQuadrants(cx, cz, sd);
         B.plan.fountains.push_back(FountainDef{cx, cz, 5.6f});
         B.plan.siteObstacles.push_back(AABB{cx - 5.8f, cz - 5.8f, cx + 5.8f, cz + 5.8f});
         const float tx = cx + 12.0f, tz = cz - 12.0f;
@@ -316,12 +321,11 @@ CuratedTownPlan generateCuratedTown() {
                                        {10.5f, 16.5f, 19.5f, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kDustyRose, pinkSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17.5f, 20, 5, FS::BalconyApartment, BK::Cafe, BK::Apartment, kIvory, tealSign},
                                        {10.5f, 16.5f, 20, 4, FS::ShopArcade, BK::Shop, BK::Apartment, kMint, woodSign, true}});
-        B.streetTreesAroundBlock(cx, cz, 11);
-    }
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=2, bj=1) (56,-56) 中央玻璃商务区：高层玻璃幕墙 + LED 顶环 ----
-    {
-        const float cx = 56.0f, cz = -56.0f;
+    // 模板 6（原 bi=2, bj=1）：中央玻璃商务区：高层玻璃幕墙 + LED 顶环
+    const auto tpl6 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20.5f, 8, FS::RibbonOffice, BK::Shop, BK::Office, stoneGray, tealSign},
             {-10.5f, 17.5f, 20, 6, FS::BalconyApartment, BK::Cafe, BK::Office, kIvory, blueSign},
@@ -342,13 +346,12 @@ CuratedTownPlan generateCuratedTown() {
             {-10.5f, 17.5f, 20.5f, 7, FS::RibbonOffice, BK::Shop, BK::Office, glassBlue, blueSign},
             {10.5f, 16.5f, 19.5f, 6, FS::BalconyApartment, BK::Cafe, BK::Office, kMint, woodSign},
         });
-        B.lawnQuadrants(cx, cz, 21);
-        B.streetTreesAroundBlock(cx, cz, 21);
-    }
+        B.lawnQuadrants(cx, cz, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=3, bj=1) (168,-56) 高层公寓天际线 ----
-    {
-        const float cx = 168.0f, cz = -56.0f;
+    // 模板 7（原 bi=3, bj=1）：高层公寓天际线
+    const auto tpl7 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 7, FS::BalconyApartment, BK::Cafe, BK::Apartment, kButter, woodSign},
             {-10.5f, 16.5f, 20.5f, 6, FS::BalconyApartment, BK::Shop, BK::Apartment, kCoral, tealSign},
@@ -363,13 +366,12 @@ CuratedTownPlan generateCuratedTown() {
         B.rowSide(cx, cz, Side::West, {{-10.5f, 17, 20, 6, FS::BalconyApartment, BK::Cafe, BK::Apartment, kIvory, tealSign},
                                        {10.5f, 17, 19.5f, 7, FS::RibbonOffice, BK::Shop, BK::Office, stoneGray, gold}});
         B.rowSide(cx, cz, Side::East, {{0, 18, 20, 5, FS::TownhouseGable, BK::Shop, BK::Apartment, kSand, woodSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 13);
-        B.streetTreesAroundBlock(cx, cz, 13);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=0, bj=2) (-168,56) 老城骑楼巷 ----
-    {
-        const float cx = -168.0f, cz = 56.0f;
+    // 模板 8（原 bi=0, bj=2）：老城骑楼巷
+    const auto tpl8 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 4, FS::ShopArcade, BK::Shop, BK::Apartment, kSand, redSign},
             {-10.5f, 17.5f, 20, 3, FS::ShopArcade, BK::Cafe, BK::Apartment, kTerracotta, woodSign},
@@ -385,25 +387,23 @@ CuratedTownPlan generateCuratedTown() {
         B.rowSide(cx, cz, Side::West, {{0, 17.5f, 20, 4, FS::ShopArcade, BK::Cafe, BK::Apartment, kButter, blueSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 16.5f, 20, 3, FS::ShopArcade, BK::Shop, BK::Apartment, kSage, redSign},
                                        {10.5f, 17.5f, 20, 4, FS::ShopArcade, BK::Cafe, BK::Apartment, kSand, woodSign}});
-        B.gardenCourtyard(cx, cz, gold, 19);
-        B.streetTreesAroundBlock(cx, cz, 19);
-    }
+        B.gardenCourtyard(cx, cz, gold, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=1, bj=2) (-56,56) 樱花庭园：内院粉樱树阵 + 茶室亭与低层洋房（中心十字西南角） ----
-    {
-        const float cx = -56.0f, cz = 56.0f;
-        B.parkBlock(cx, cz, 51, false, true);
+    // 模板 9（原 bi=1, bj=2）：樱花庭园：内院粉樱树阵 + 茶室亭与低层洋房（中心十字西南角）
+    const auto tpl9 = [&](float cx, float cz, uint32_t sd) {
+        B.parkBlock(cx, cz, sd, false, true);
         B.rowSide(cx, cz, Side::South, {{-10.5f, 17, 20, 3, FS::Pavilion, BK::Cafe, BK::Cafe, kIvory, woodSign},
                                         {10.5f, 16.5f, 19.5f, 2, FS::Pavilion, BK::Cafe, BK::Cafe, kWarmCream, redSign}});
         B.rowSide(cx, cz, Side::West, {{-10.5f, 17, 19.5f, 2, FS::TownhouseGable, BK::Cafe, BK::Cafe, kDustyRose, pinkSign},
                                        {10.5f, 17, 20, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kButter, woodSign}});
         B.rowSide(cx, cz, Side::East, {{0, 17, 19.5f, 2, FS::Pavilion, BK::Cafe, BK::Cafe, kIvory, tealSign}});
-        B.streetTreesAroundBlock(cx, cz, 51);
-    }
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=2, bj=2) (56,56) 现代核心裙房（中心十字东南角） ----
-    {
-        const float cx = 56.0f, cz = 56.0f;
+    // 模板 10（原 bi=2, bj=2）：现代核心裙房（中心十字东南角）
+    const auto tpl10 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20.5f, 8, FS::RibbonOffice, BK::Shop, BK::Office, {0.28f, 0.35f, 0.46f}, tealSign},
             {-10.5f, 17.5f, 20, 6, FS::CornerChamfer, BK::Cafe, BK::Office, kWarmStone, redSign},
@@ -420,13 +420,12 @@ CuratedTownPlan generateCuratedTown() {
                                        {10.5f, 17, 20, 8, FS::RibbonOffice, BK::Shop, BK::Office, stoneGray, gold}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17.5f, 20, 6, FS::RibbonOffice, BK::Cafe, BK::Office, glassBlue, blueSign},
                                        {10.5f, 16.5f, 19.5f, 5, FS::BalconyApartment, BK::Shop, BK::Apartment, kLavender, pinkSign}});
-        B.lawnQuadrants(cx, cz, 22);
-        B.streetTreesAroundBlock(cx, cz, 22);
-    }
+        B.lawnQuadrants(cx, cz, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=3, bj=2) (168,56) 糖果色公寓街 ----
-    {
-        const float cx = 168.0f, cz = 56.0f;
+    // 模板 11（原 bi=3, bj=2）：糖果色公寓街
+    const auto tpl11 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 5, FS::BalconyApartment, BK::Cafe, BK::Apartment, kCoral, woodSign},
             {-10.5f, 17, 20.5f, 4, FS::BalconyApartment, BK::Shop, BK::Apartment, kMint, redSign},
@@ -443,13 +442,12 @@ CuratedTownPlan generateCuratedTown() {
                                        {10.5f, 17.5f, 20, 5, FS::BalconyApartment, BK::Shop, BK::Apartment, kLavender, pinkSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 16.5f, 20, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kSkyBlue, blueSign},
                                        {10.5f, 17.5f, 20, 5, FS::BalconyApartment, BK::Shop, BK::Apartment, kButter, redSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 24);
-        B.streetTreesAroundBlock(cx, cz, 24);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=0, bj=3) (-168,168) 西南花园住宅 ----
-    {
-        const float cx = -168.0f, cz = 168.0f;
+    // 模板 12（原 bi=0, bj=3）：西南花园住宅
+    const auto tpl12 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kIvory, redSign},
             {-10.5f, 17, 20, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kSage, woodSign},
@@ -460,13 +458,12 @@ CuratedTownPlan generateCuratedTown() {
                                         {10.5f, 17, 20.5f, 4, FS::CornerChamfer, BK::Cafe, BK::Apartment, kDustyRose, woodSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17, 20, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kMint, redSign},
                                        {10.5f, 17, 20, 4, FS::BalconyApartment, BK::Shop, BK::Apartment, kIvory, blueSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 25);
-        B.streetTreesAroundBlock(cx, cz, 25);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=1, bj=3) (-56,168) 旧仓库咖啡与灯串院子 ----
-    {
-        const float cx = -56.0f, cz = 168.0f;
+    // 模板 13（原 bi=1, bj=3）：旧仓库咖啡与灯串院子
+    const auto tpl13 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 4, FS::CourtyardLoft, BK::Cafe, BK::Office, {0.68f, 0.32f, 0.26f}, gold},
             {-10.5f, 17, 20, 3, FS::CourtyardLoft, BK::Cafe, BK::Apartment, {0.76f, 0.42f, 0.30f}, redSign},
@@ -479,7 +476,7 @@ CuratedTownPlan generateCuratedTown() {
             {32, 19, 20, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kTerracotta, blueSign},
         });
         B.rowSide(cx, cz, Side::East, {{10.5f, 17, 20, 4, FS::BalconyApartment, BK::Cafe, BK::Apartment, kButter, tealSign}});
-        B.lawnQuadrants(cx, cz, 26);
+        B.lawnQuadrants(cx, cz, sd);
         // 院子里加一盏小喷泉与咖啡伞
         B.plan.fountains.push_back(FountainDef{cx, cz, 2.4f});
         B.plan.siteObstacles.push_back(AABB{cx - 2.6f, cz - 2.6f, cx + 2.6f, cz + 2.6f});
@@ -487,12 +484,11 @@ CuratedTownPlan generateCuratedTown() {
             const float a = 0.7854f + static_cast<float>(k) * 1.5708f;
             B.plan.umbrellas.push_back(UmbrellaDef{cx + std::cos(a) * 18.4f, cz + std::sin(a) * 18.4f, 1.5f, 0.88f, 0.30f, 0.26f});
         }
-        B.streetTreesAroundBlock(cx, cz, 26);
-    }
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=2, bj=3) (56,168) 南郊彩色联排别墅带（压出天际线层次） ----
-    {
-        const float cx = 56.0f, cz = 168.0f;
+    // 模板 14（原 bi=2, bj=3）：南郊彩色联排别墅带（压出天际线层次）
+    const auto tpl14 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kIvory, redSign},
             {-10.5f, 17.5f, 20.5f, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kCoral, woodSign},
@@ -509,13 +505,12 @@ CuratedTownPlan generateCuratedTown() {
                                        {10.5f, 17.5f, 20, 3, FS::TownhouseGable, BK::Shop, BK::Apartment, kSage, redSign}});
         B.rowSide(cx, cz, Side::East, {{-10.5f, 17, 20, 3, FS::TownhouseGable, BK::Cafe, BK::Apartment, kButter, woodSign},
                                        {10.5f, 17.5f, 20, 2, FS::TownhouseGable, BK::Cafe, BK::Apartment, kDustyRose, pinkSign}});
-        B.gardenCourtyard(cx, cz, pinkSign, 27);
-        B.streetTreesAroundBlock(cx, cz, 27);
-    }
+        B.gardenCourtyard(cx, cz, pinkSign, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // ---- (bi=3, bj=3) (168,168) 东南屋顶花园综合体 ----
-    {
-        const float cx = 168.0f, cz = 168.0f;
+    // 模板 15（原 bi=3, bj=3）：东南屋顶花园综合体
+    const auto tpl15 = [&](float cx, float cz, uint32_t sd) {
         B.rowSide(cx, cz, Side::North, {
             {-32, 19, 20, 7, FS::RibbonOffice, BK::Shop, BK::Office, {0.40f, 0.48f, 0.60f}, tealSign},
             {-10.5f, 17.5f, 20.5f, 5, FS::BalconyApartment, BK::Cafe, BK::Apartment, kWarmCream, woodSign},
@@ -530,111 +525,264 @@ CuratedTownPlan generateCuratedTown() {
         B.rowSide(cx, cz, Side::West, {{-10.5f, 17, 20, 5, FS::BalconyApartment, BK::Shop, BK::Apartment, kCoral, gold},
                                        {10.5f, 17.5f, 20, 4, FS::TownhouseGable, BK::Cafe, BK::Apartment, kIvory, woodSign}});
         B.rowSide(cx, cz, Side::East, {{0, 17.5f, 20, 6, FS::CornerChamfer, BK::Shop, BK::Office, kSand, redSign}});
-        B.lawnQuadrants(cx, cz, 28);
-        B.streetTreesAroundBlock(cx, cz, 28);
-    }
+        B.lawnQuadrants(cx, cz, sd);
+        B.streetTreesAroundBlock(cx, cz, sd);
+    };
 
-    // 街道主灯杆：沿五条 N-S 与五条 E-W 马路两侧路缘（距路中心 ±10.3m），每 40m 一盏（避开路口 15m 范围）
-    const float roadCenters[5] = {-224.0f, -112.0f, 0.0f, 112.0f, 224.0f};
-    for (float rc : roadCenters) {
-        for (float t = -206.0f; t <= 206.0f; t += 36.0f) {
-            bool nearCross = false;
-            for (float other : roadCenters) if (std::fabs(t - other) < 15.0f) nearCross = true;
-            if (nearCross) continue;
-            B.plan.lamps.push_back({rc - 10.3f, t, 1.0f});
-            B.plan.lamps.push_back({rc + 10.3f, t, 1.0f});
-            B.plan.lamps.push_back({t, rc - 10.3f, 1.0f});
-            B.plan.lamps.push_back({t, rc + 10.3f, 1.0f});
-        }
-    }
+    // ---- 街区落位：中心 4×4 永远按原版手工布局摆放（薄荷楼/出生点/任务锚点都在其中），
+    // 外围街区按 (bj*N+bi)%16 循环套用上面 16 个手工模板，种子按街区序号递推（纯确定性）。
+    constexpr int kGridN = citycfg::TOWN_GRID_BLOCKS;
+    constexpr int kCenterOff = kGridN / 2 - 2; // 中心主题区起点：4×4 -> 0，24×24 -> 10
+    const std::function<void(float, float, uint32_t)> tpls[16] = {
+        tpl0, tpl1, tpl2, tpl3, tpl4, tpl5, tpl6, tpl7,
+        tpl8, tpl9, tpl10, tpl11, tpl12, tpl13, tpl14, tpl15};
+    static const uint32_t kTplSeed[16] = {15, 16, 17, 18, 41, 11, 21, 13, 19, 51, 22, 24, 25, 26, 27, 28};
+    float centers[kGridN];
+    for (int i = 0; i < kGridN; ++i)
+        centers[i] = (static_cast<float>(i) - static_cast<float>(kGridN / 2) + 0.5f) * 112.0f;
 
-    // 人行道可撞飞纸箱/垃圾桶：放在路缘旁但避开马路中心与建筑正门（东/西/南/北人行道内沿 ±10.4m）
-    uint32_t propIdx = 0;
-    for (float rc : roadCenters) {
-        for (float t = -196.0f; t <= 196.0f; t += 28.0f) {
-            bool nearCross = false;
-            for (float other : roadCenters) if (std::fabs(t - other) < 14.0f) nearCross = true;
-            if (nearCross) continue;
-            if ((propIdx % 3) == 0) {
-                PropSpawn p{rc + 10.5f, t, 0.85f, 0.85f, 0.85f, 0.74f, 0.55f, 0.32f};
-                B.plan.props.push_back(p);
-            } else if ((propIdx % 3) == 1) {
-                PropSpawn p{t, rc - 10.5f, 0.72f, 1.1f, 0.72f, 0.22f, 0.40f, 0.32f};
-                B.plan.props.push_back(p);
+    // 每栋楼在原生成器里消耗两个 nextSeed。预计算街区前缀后，单独生成任意街区也能得到相同 seed/UID。
+    constexpr int kLotCounts[16] = {11, 12, 11, 11, 4, 9, 12, 10, 11, 5, 12, 12, 8, 8, 12, 10};
+    static const std::vector<uint32_t> seedStarts = [&] {
+        std::vector<uint32_t> out(static_cast<size_t>(kGridN * kGridN));
+        uint32_t next = 100;
+        for (int bj = 0; bj < kGridN; ++bj) {
+            for (int bi = 0; bi < kGridN; ++bi) {
+                const int idx = bj * kGridN + bi;
+                out[static_cast<size_t>(idx)] = next;
+                const bool core = bi >= kGridN / 2 - 2 && bi < kGridN / 2 + 2 &&
+                                  bj >= kGridN / 2 - 2 && bj < kGridN / 2 + 2;
+                const int t = core ? (bj - (kGridN / 2 - 2)) * 4 + (bi - (kGridN / 2 - 2)) : idx % 16;
+                next += static_cast<uint32_t>(2 * kLotCounts[t]);
             }
-            ++propIdx;
+        }
+        return out;
+    }();
+    const int biBegin = onlySx >= 0 ? std::max(0, onlySx - 1) : 0;
+    const int biEnd = onlySx >= 0 ? std::min(kGridN - 1, onlySx) : kGridN - 1;
+    const int bjBegin = onlySz >= 0 ? std::max(0, onlySz - 1) : 0;
+    const int bjEnd = onlySz >= 0 ? std::min(kGridN - 1, onlySz) : kGridN - 1;
+    if (!skeletonOnly) {
+        for (int bj = bjBegin; bj <= bjEnd; ++bj) {
+            for (int bi = biBegin; bi <= biEnd; ++bi) {
+                const int idx = bj * kGridN + bi;
+                B.nextSeed = seedStarts[static_cast<size_t>(idx)];
+                const float cx = centers[bi], cz = centers[bj];
+                if (bi >= kCenterOff && bi < kCenterOff + 4 && bj >= kCenterOff && bj < kCenterOff + 4) {
+                    const int t = (bj - kCenterOff) * 4 + (bi - kCenterOff);
+                    tpls[t](cx, cz, kTplSeed[t]);
+                } else {
+                    const int t = idx % 16;
+                    tpls[t](cx, cz, 300u + static_cast<uint32_t>(idx));
+                }
+            }
         }
     }
 
-    // 固定快递道路点：所有 5×5 交叉路网内非路口中心的右行车道点（保证任务目标永远在城内的马路上）
-    for (float rx : roadCenters) {
-        for (float t = -208.0f; t <= 208.0f; t += 16.0f) {
-            bool nearCross = false;
-            for (float other : roadCenters) if (std::fabs(t - other) < 16.0f) nearCross = true;
-            if (nearCross) continue;
-            const float laneOff = (rx >= 224.0f) ? -4.5f : ((rx <= -224.0f) ? 4.5f : 4.5f);
-            B.plan.roadWaypoints.push_back(Vec2{rx + laneOff, t});
-            B.plan.roadWaypoints.push_back(Vec2{t, rx + laneOff});
+    const float townHalf = static_cast<float>(citycfg::TOWN_GRID_BLOCKS / 2) * 112.0f;
+    std::vector<float> roadCenters;
+    for (int k = citycfg::ROAD_GRID_MIN; k <= citycfg::ROAD_GRID_MAX; ++k)
+        roadCenters.push_back(static_cast<float>(k) * 112.0f);
+    auto nearRoad = [](float t, float threshold) {
+        const float nearest = std::round(t / 112.0f) * 112.0f;
+        return std::fabs(t - nearest) < threshold;
+    };
+    auto keepPoint = [&](float x, float z) {
+        if (onlySx < 0) return true;
+        const float minX = onlySx == 0 ? -(townHalf + 9.0f) : centers[onlySx - 1];
+        const float maxX = onlySx == citycfg::TOWN_GRID_BLOCKS ? townHalf + 9.0f : centers[onlySx];
+        const float minZ = onlySz == 0 ? -(townHalf + 9.0f) : centers[onlySz - 1];
+        const float maxZ = onlySz == citycfg::TOWN_GRID_BLOCKS ? townHalf + 9.0f : centers[onlySz];
+        return (onlySx == 0 || x > minX) && (onlySx == citycfg::TOWN_GRID_BLOCKS || x <= maxX) &&
+               (onlySz == 0 || z > minZ) && (onlySz == citycfg::TOWN_GRID_BLOCKS || z <= maxZ);
+    };
+
+    if (!skeletonOnly) {
+        // 街道主灯杆。单分桶生成时只保留本分桶点位，全局采样公式不变。
+        for (float rc : roadCenters) {
+            if (onlySx >= 0) {
+                const float minX = onlySx == 0 ? -(townHalf + 9.0f) : centers[onlySx - 1];
+                const float maxX = onlySx == citycfg::TOWN_GRID_BLOCKS ? townHalf + 9.0f : centers[onlySx];
+                const float minZ = onlySz == 0 ? -(townHalf + 9.0f) : centers[onlySz - 1];
+                const float maxZ = onlySz == citycfg::TOWN_GRID_BLOCKS ? townHalf + 9.0f : centers[onlySz];
+                if ((rc < minX - 10.3f || rc > maxX + 10.3f) && (rc < minZ - 10.3f || rc > maxZ + 10.3f)) continue;
+            }
+            for (float t = -townHalf + 18.0f; t <= townHalf - 18.0f; t += 36.0f) {
+                if (nearRoad(t, 15.0f)) continue;
+                const float pts[4][2] = {{rc - 10.3f, t}, {rc + 10.3f, t}, {t, rc - 10.3f}, {t, rc + 10.3f}};
+                for (const auto& pt : pts) if (keepPoint(pt[0], pt[1])) B.plan.lamps.push_back({pt[0], pt[1], 1.0f});
+            }
+        }
+
+        // propIdx 按全局道路序号与采样序号恢复，避免懒生成改变道具种类分布。
+        int propTCount = 0;
+        for (float t = -townHalf + 28.0f; t <= townHalf - 28.0f; t += 28.0f) if (!nearRoad(t, 14.0f)) ++propTCount;
+        for (size_t ri = 0; ri < roadCenters.size(); ++ri) {
+            const float rc = roadCenters[ri];
+            int ti = 0;
+            for (float t = -townHalf + 28.0f; t <= townHalf - 28.0f; t += 28.0f) {
+                if (nearRoad(t, 14.0f)) continue;
+                const uint32_t propIdx = static_cast<uint32_t>(ri * static_cast<size_t>(propTCount) + ti);
+                ++ti;
+                if ((propIdx % 3) == 0) {
+                    const float x = rc + 10.5f, z = t;
+                    if (keepPoint(x, z)) B.plan.props.push_back(PropSpawn{x, z, 0.85f, 0.85f, 0.85f, 0.74f, 0.55f, 0.32f});
+                } else if ((propIdx % 3) == 1) {
+                    const float x = t, z = rc - 10.5f;
+                    if (keepPoint(x, z)) B.plan.props.push_back(PropSpawn{x, z, 0.72f, 1.1f, 0.72f, 0.22f, 0.40f, 0.32f});
+                }
+            }
         }
     }
 
-    // 25 个互不重叠空间分桶（按区块中线划分）：纯分组容器
-    const float bounds[6] = {-233.0f, -168.0f, -56.0f, 56.0f, 168.0f, 233.0f};
-    B.plan.sectors.resize(25);
-    for (int sx = 0; sx < 5; ++sx) {
-        for (int sz = 0; sz < 5; ++sz) {
-            TownSector& sec = B.plan.sectors[sx * 5 + sz];
-            sec.sx = sx; sec.sz = sz;
-            sec.minX = bounds[sx]; sec.maxX = bounds[sx + 1];
-            sec.minZ = bounds[sz]; sec.maxZ = bounds[sz + 1];
+    // 快递道路点是轻量纯坐标，骨架阶段一次建立；街区生成不再重复携带。
+    if (onlySx < 0) {
+        for (float rx : roadCenters) {
+            for (float t = -townHalf + 16.0f; t <= townHalf - 16.0f; t += 16.0f) {
+                if (nearRoad(t, 16.0f)) continue;
+                const float laneOff = (rx >= roadCenters.back()) ? -4.5f : 4.5f;
+                B.plan.roadWaypoints.push_back(Vec2{rx + laneOff, t});
+                B.plan.roadWaypoints.push_back(Vec2{t, rx + laneOff});
+            }
         }
     }
+
+    // (N+1)^2 个空间分桶；单分桶模式只创建目标桶，桶外生成内容直接丢弃。
+    const int sectorN = citycfg::TOWN_GRID_BLOCKS + 1;
+    std::vector<float> bounds(static_cast<size_t>(sectorN) + 1u);
+    bounds[0] = -(townHalf + 9.0f);
+    for (int i = 1; i < sectorN; ++i) bounds[static_cast<size_t>(i)] = centers[static_cast<size_t>(i - 1)];
+    bounds[static_cast<size_t>(sectorN)] = townHalf + 9.0f;
+    if (onlySx >= 0) {
+        B.plan.sectors.resize(1);
+        TownSector& sec = B.plan.sectors[0];
+        sec.sx = onlySx; sec.sz = onlySz;
+        sec.minX = bounds[onlySx]; sec.maxX = bounds[onlySx + 1];
+        sec.minZ = bounds[onlySz]; sec.maxZ = bounds[onlySz + 1];
+    } else {
+        B.plan.sectors.resize(static_cast<size_t>(sectorN) * static_cast<size_t>(sectorN));
+        for (int sx = 0; sx < sectorN; ++sx) {
+            for (int sz = 0; sz < sectorN; ++sz) {
+                TownSector& sec = B.plan.sectors[static_cast<size_t>(sx) * sectorN + sz];
+                sec.sx = sx; sec.sz = sz; sec.generated = !skeletonOnly;
+                sec.minX = bounds[sx]; sec.maxX = bounds[sx + 1];
+                sec.minZ = bounds[sz]; sec.maxZ = bounds[sz + 1];
+            }
+        }
+    }
+    auto bucketOf = [&](float x, float z) -> size_t {
+        int sx = 0, sz = 0;
+        while (sx < citycfg::TOWN_GRID_BLOCKS && x > bounds[static_cast<size_t>(sx + 1)]) ++sx;
+        while (sz < citycfg::TOWN_GRID_BLOCKS && z > bounds[static_cast<size_t>(sz + 1)]) ++sz;
+        if (onlySx >= 0) return (sx == onlySx && sz == onlySz) ? 0u : static_cast<size_t>(-1);
+        return static_cast<size_t>(sx) * sectorN + sz;
+    };
     for (const auto& b : B.plan.buildings) {
-        const float mx = (b.footprint.minX + b.footprint.maxX) * 0.5f;
-        const float mz = (b.footprint.minZ + b.footprint.maxZ) * 0.5f;
-        int sx = 0, sz = 0;
-        while (sx < 4 && mx > bounds[sx + 1]) ++sx;
-        while (sz < 4 && mz > bounds[sz + 1]) ++sz;
-        B.plan.sectors[sx * 5 + sz].buildings.push_back(b);
+        const size_t i = bucketOf((b.footprint.minX + b.footprint.maxX) * 0.5f,
+                                  (b.footprint.minZ + b.footprint.maxZ) * 0.5f);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].buildings.push_back(b);
     }
-    // 薄荷楼正门（(-14,-38.65)，朝 +X 面向街道）前方清出一块门前小广场，避免行道树冠挡住门脸与「薄荷楼」牌匾
-    {
-        auto inMintForecourt = [](float x, float z) {
-            return x > -15.5f && x < -0.5f && std::fabs(z - (-38.65f)) < 4.8f;
-        };
-        B.plan.trees.erase(std::remove_if(B.plan.trees.begin(), B.plan.trees.end(),
-                                          [&](const TreeDef& t) { return inMintForecourt(t.x, t.z); }),
-                           B.plan.trees.end());
-        B.plan.props.erase(std::remove_if(B.plan.props.begin(), B.plan.props.end(),
-                                          [&](const PropSpawn& p) { return inMintForecourt(p.x, p.z); }),
-                           B.plan.props.end());
-    }
+
+    auto inMintForecourt = [](float x, float z) {
+        return x > -15.5f && x < -0.5f && std::fabs(z - (-38.65f)) < 4.8f;
+    };
+    B.plan.trees.erase(std::remove_if(B.plan.trees.begin(), B.plan.trees.end(),
+                                      [&](const TreeDef& t) { return inMintForecourt(t.x, t.z); }), B.plan.trees.end());
+    B.plan.props.erase(std::remove_if(B.plan.props.begin(), B.plan.props.end(),
+                                      [&](const PropSpawn& p) { return inMintForecourt(p.x, p.z); }), B.plan.props.end());
     for (const auto& p : B.plan.props) {
-        int sx = 0, sz = 0;
-        while (sx < 4 && p.x > bounds[sx + 1]) ++sx;
-        while (sz < 4 && p.z > bounds[sz + 1]) ++sz;
-        B.plan.sectors[sx * 5 + sz].props.push_back(p);
+        const size_t i = bucketOf(p.x, p.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].props.push_back(p);
+    }
+    for (const auto& t : B.plan.trees) {
+        const size_t i = bucketOf(t.x, t.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].trees.push_back(t);
+    }
+    for (const auto& l : B.plan.lamps) {
+        const size_t i = bucketOf(l.x, l.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].lamps.push_back(l);
+    }
+    for (const auto& cb : B.plan.decorBoxes) {
+        const size_t i = bucketOf((cb.box.minX + cb.box.maxX) * 0.5f, (cb.box.minZ + cb.box.maxZ) * 0.5f);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].decorBoxes.push_back(cb);
+    }
+    for (const auto& cb : B.plan.glowBoxes) {
+        const size_t i = bucketOf((cb.box.minX + cb.box.maxX) * 0.5f, (cb.box.minZ + cb.box.maxZ) * 0.5f);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].glowBoxes.push_back(cb);
+    }
+    for (const auto& f : B.plan.fountains) {
+        const size_t i = bucketOf(f.x, f.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].fountains.push_back(f);
+    }
+    for (const auto& ct : B.plan.clockTowers) {
+        const size_t i = bucketOf(ct.x, ct.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].clockTowers.push_back(ct);
+    }
+    for (const auto& um : B.plan.umbrellas) {
+        const size_t i = bucketOf(um.x, um.z);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].umbrellas.push_back(um);
+    }
+    for (const auto& a : B.plan.siteObstacles) {
+        const size_t i = bucketOf((a.minX + a.maxX) * 0.5f, (a.minZ + a.maxZ) * 0.5f);
+        if (i != static_cast<size_t>(-1)) B.plan.sectors[i].siteObstacles.push_back(a);
     }
 
     return B.plan;
 }
 
+} // namespace
+
+CuratedTownPlan generateCuratedTown(bool shellOnly) {
+    return generateTown(shellOnly, -1, -1, false);
+}
+
+CuratedTownPlan generateCuratedTownStreaming() {
+    return generateTown(true, -1, -1, true);
+}
+
+CuratedTownPlan generateCuratedTownSector(int sx, int sz, bool shellOnly) {
+    return generateTown(shellOnly, sx, sz, false);
+}
+
 const char* curatedDistrictName(float x, float z) {
-    static const char* names[4][4] = {
-        {"北坡洋房区", "斜阳商店街", "红砖工坊区", "转角塔楼街"},
-        {"银杏公园", "钟楼喷泉广场", "中央玻璃商务区", "高层公寓街"},
-        {"老城骑楼巷", "樱花庭园", "现代办公区", "糖果色住宅街"},
-        {"西南花园住宅", "旧仓库咖啡院", "南郊联排别墅", "东南屋顶花园"}
-    };
-    // 行按 z 从北(-168)到南(168)、列按 x 从西(-168)到东(168)
+    constexpr int kN = citycfg::TOWN_GRID_BLOCKS;
+    constexpr int kHalf = kN / 2;
+    // 行按 z 从北到南、列按 x 从西到东，取最近街区中心
     int bi = 0, bj = 0;
-    const float centers[4] = {-168.0f, -56.0f, 56.0f, 168.0f};
     float bestX = 1e9f, bestZ = 1e9f;
-    for (int i = 0; i < 4; ++i) {
-        if (std::fabs(x - centers[i]) < bestX) { bestX = std::fabs(x - centers[i]); bi = i; }
-        if (std::fabs(z - centers[i]) < bestZ) { bestZ = std::fabs(z - centers[i]); bj = i; }
+    for (int i = 0; i < kN; ++i) {
+        const float c = (static_cast<float>(i) - static_cast<float>(kHalf) + 0.5f) * 112.0f;
+        if (std::fabs(x - c) < bestX) { bestX = std::fabs(x - c); bi = i; }
+        if (std::fabs(z - c) < bestZ) { bestZ = std::fabs(z - c); bj = i; }
     }
-    return names[bj][bi];
+    if constexpr (kN == 4) {
+        static const char* names[4][4] = {
+            {"北坡洋房区", "斜阳商店街", "红砖工坊区", "转角塔楼街"},
+            {"银杏公园", "钟楼喷泉广场", "中央玻璃商务区", "高层公寓街"},
+            {"老城骑楼巷", "樱花庭园", "现代办公区", "糖果色住宅街"},
+            {"西南花园住宅", "旧仓库咖啡院", "南郊联排别墅", "东南屋顶花园"}
+        };
+        return names[bj][bi];
+    } else {
+        // 大规模：外围街区按模板循环落位，片区名按方位+序号模板化生成（北 1 排在最北）
+        static thread_local char buf[64];
+        const char* ns = bj < kHalf ? "北" : "南";
+        const int nn = bj < kHalf ? (kHalf - bj) : (bj - kHalf + 1);
+        const char* ew = bi < kHalf ? "西" : "东";
+        const int en = bi < kHalf ? (kHalf - bi) : (bi - kHalf + 1);
+        const bool themed = bi >= kHalf - 2 && bi < kHalf + 2 && bj >= kHalf - 2 && bj < kHalf + 2;
+        if (themed) {
+            static const char* core[4][4] = {
+                {"北坡洋房区", "斜阳商店街", "红砖工坊区", "转角塔楼街"},
+                {"银杏公园", "钟楼喷泉广场", "中央玻璃商务区", "高层公寓街"},
+                {"老城骑楼巷", "樱花庭园", "现代办公区", "糖果色住宅街"},
+                {"西南花园住宅", "旧仓库咖啡院", "南郊联排别墅", "东南屋顶花园"}
+            };
+            return core[bj - (kHalf - 2)][bi - (kHalf - 2)];
+        }
+        std::snprintf(buf, sizeof(buf), "%s%d排·%s%d列", ns, nn, ew, en);
+        return buf;
+    }
 }
 
 } // namespace city

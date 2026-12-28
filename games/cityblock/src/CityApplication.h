@@ -14,6 +14,7 @@
 #include <glm/vec3.hpp>
 
 #include "core/Application.h"
+#include "core/SectorStreamer.h"
 #include "CityRules.h"
 #include "CityWorldGen.h"
 #include "TownPlan.h"
@@ -29,7 +30,7 @@ class Physics3DSystem;
 class PrefabRuntime;
 namespace devtool { class DevTool; }
 
-// 夕坂 · 手工固定大城区（约 470m×470m 边界 + 每栋楼可进入多房间/可爬楼梯 + 下车第一人称步行 + 实时调试面板）：
+// 夕坂 · 固定模板大城区（规模由 Config 决定 + 分桶流式生成 + 可进入楼栋/步行 + 实时调试面板）：
 // - 所有本类创建的 SDL_Surface 登记在 ownedSurfaces_，由本类析构手动释放（哪个文件创建哪个文件释放）。
 // - ECS 立即生效：区块卸载当场 destroyEntity（并先 removeBody 同步清理刚体），无延迟队列。
 // - 成员声明顺序保证：ownedSystems_ 在前、scene_ 在后，scene_ 析构调 end() 时 System 仍存活。
@@ -48,14 +49,18 @@ public:
 
 private:
     struct LoadedBuilding {
-        const city::BuildingInstance* data = nullptr; // 指向 townPlan_.sectors 内实例，不拷贝整楼数据
+        city::BuildingInstance* data = nullptr; // 指向 townPlan_.sectors 内实例，不拷贝整楼数据（补全/回收时就地重建）
         Entity interiorEntity = 0;
         bool interiorEnabled = false;
+        bool hydrated = false;   // true：data 为完整楼数据；false：仅外壳（室内数据按需生成）
         const std::vector<city::PlacedPrefab>* prefabs = nullptr; // 非空则随室内激活生成预制体实体
     };
 
     struct LoadedChunk {
         city::ChunkData data;
+        city::TownSector* sector = nullptr; // 指向 townPlan_.sectors（生命周期与 townPlan_ 相同）
+        Entity solidEntity = 0, emissiveEntity = 0, roadEntity = 0, walkEntity = 0; // 分桶外观与道路网格
+        bool active = false;                     // 近距激活：物理体与道具实体已创建
         std::vector<Entity> allEntities;       // 本区块创建的全部实体（卸载时统一 destroyEntity）
         std::vector<Entity> propEntities;      // 其中动态刚体道具实体
         std::vector<float> propCooldowns;
@@ -86,7 +91,12 @@ private:
     city::CuratedTownPlan townPlan_;
     int buildingCount_ = 0;
     std::map<std::pair<int, int>, LoadedChunk> chunks_;
+    std::vector<LoadedChunk*> generatedChunks_; // 只遍历已生成分桶，避免室内/小地图等扫描全城空桶
+    gameengine::SectorStreamer streamer_;
+    std::vector<gameengine::SectorLodEvent> sectorLodEvents_;
+    std::vector<gameengine::SectorActiveEvent> sectorActiveEvents_;
     bool obstaclesDirty_ = true;
+    float carObstacleX_ = 0.0f, carObstacleZ_ = 0.0f;
     std::vector<city::AABB> carObstacles_;
 
     bool walkCacheDirty_ = true;
@@ -119,6 +129,7 @@ private:
     // DevToolPlugin（F5 热重载 / F8 反馈打点）：插件 DLL 持有回调，宿主提供纯数据重载与上下文
     std::unique_ptr<devtool::DevTool> devTool_;
     city::BuildingInstance showcaseBaseBuilding_{}; // 未叠加预制体 AABB 前的干净楼栋基底（F5 重算用）
+    const city::BuildingInstance* showcaseMasterData_ = nullptr; // 指向中心分桶中薄荷楼完整数据（常驻不回收）
     bool hasShowcaseBaseBuilding_ = false;
     bool reloadShowcaseFromJson(std::string& msg);
     void setupDevToolPlugin();
@@ -185,6 +196,11 @@ private:
     void initBeaconAndHud();
 
     void loadCuratedTown();
+    void attachGeneratedSector(LoadedChunk& ch);
+    void ensureSectorGenerated(int sx, int sz);
+    void refreshNearbyWaypoints(glm::vec2 focus, bool force = false);
+    void updateSectorStreaming(const glm::vec3& focusPos, int meshBudget, int hydrateBudget);
+    void setChunkActive(LoadedChunk& ch, bool active);
     float distToLoadedChunk(const LoadedChunk& ch, float px, float pz) const;
     float distToAABB(float px, float pz, const city::AABB& box) const;
 

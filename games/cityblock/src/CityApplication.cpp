@@ -538,14 +538,13 @@ void CityApplication::init() {
     loadShowcaseCharacters();
     stage("showcase characters");
 
-    // 8) 手工固定大城区「夕坂」一次性全部加载，不做无限随机流式生成
-    townPlan_ = city::generateCuratedTown();
-    stage("generateCuratedTown");
+    // 8) 固定模板城「夕坂」：启动只建骨架，街区数据与道路按距离生成
     loadCuratedTown();
+    stage("generateCuratedTown+loadCuratedTown");
     stage("loadCuratedTown");
     stage("refresh obstacles");
     refreshCarObstacles();
-    nearbyWaypoints_ = townPlan_.roadWaypoints;
+    refreshNearbyWaypoints({car_.x, car_.z}, true);
     mission_.maxTargetRange = 650.0f; // 目标都在城内固定路网，不会因探索距离重掷
     mission_.reset(nearbyWaypoints_, 20261227u, {car_.x, car_.z});
 
@@ -629,24 +628,70 @@ float CityApplication::distToLoadedChunk(const LoadedChunk& ch, float px, float 
     return distToAABB(px, pz, city::AABB{ch.data.minX, ch.data.minZ, ch.data.maxX, ch.data.maxZ});
 }
 
+void CityApplication::attachGeneratedSector(LoadedChunk& ch) {
+    if (!ch.buildings.empty()) throw std::logic_error("重复挂接已生成街区");
+    for (auto& bd : ch.sector->buildings) {
+        LoadedBuilding lb;
+        lb.data = &bd;
+        lb.hydrated = (bd.uid == showcaseBuildingUid_);
+        if (lb.hydrated) {
+            const auto itP = showcasePlacedByUid_.find(bd.uid);
+            if (itP != showcasePlacedByUid_.end()) lb.prefabs = &itP->second;
+        }
+        ch.buildings.push_back(std::move(lb));
+    }
+    generatedChunks_.push_back(&ch);
+    buildingCount_ += static_cast<int>(ch.buildings.size());
+    obstaclesDirty_ = true;
+    walkCacheDirty_ = true;
+}
+
+void CityApplication::ensureSectorGenerated(int sx, int sz) {
+    const size_t index = static_cast<size_t>(sx) * (citycfg::TOWN_GRID_BLOCKS + 1) + sz;
+    city::TownSector& sec = townPlan_.sectors[index];
+    if (sec.generated) return;
+    city::CuratedTownPlan generated = city::generateCuratedTownSector(sx, sz, true);
+    sec = std::move(generated.sectors.front());
+    attachGeneratedSector(chunks_.at({sx, sz}));
+}
+
+void CityApplication::refreshNearbyWaypoints(glm::vec2 focus, bool force) {
+    const float dx = focus.x - lastWaypointRefreshPos_.x, dz = focus.y - lastWaypointRefreshPos_.y;
+    if (!force && !nearbyWaypoints_.empty() && dx * dx + dz * dz < 256.0f * 256.0f) return;
+    nearbyWaypoints_.clear();
+    constexpr float radius = 600.0f;
+    for (const city::Vec2& wp : townPlan_.roadWaypoints) {
+        const float wx = wp.x - focus.x, wz = wp.z - focus.y;
+        if (wx * wx + wz * wz <= radius * radius) nearbyWaypoints_.push_back(wp);
+    }
+    lastWaypointRefreshPos_ = focus;
+}
+
 void CityApplication::loadCuratedTown() {
-    townPlan_ = city::generateCuratedTown();
-    buildingCount_ = static_cast<int>(townPlan_.buildings.size());
+    townPlan_ = city::generateCuratedTownStreaming();
+    buildingCount_ = 0;
+    // 薄荷楼所在中心桶预生成，保证固定 JSON 场景、出生点和跨区传送锚点始终可用。
+    const int coreSx = citycfg::TOWN_GRID_BLOCKS / 2, coreSz = citycfg::TOWN_GRID_BLOCKS / 2;
+    const size_t coreIndex = static_cast<size_t>(coreSx) * (citycfg::TOWN_GRID_BLOCKS + 1) + coreSz;
+    townPlan_.sectors[coreIndex] = std::move(city::generateCuratedTownSector(coreSx, coreSz, true).sectors.front());
 
     // JSON 预制体场景：纯数据定义外观/碰撞/灯光与交互参数，交互逻辑全在 PrefabRuntime 的 C++ 代码里。
-    // 先应用到 master townPlan_.buildings 并同步回 sectors 副本，之后 lb.data 才指向 sectors 内实例。
+    // 先应用到中心分桶的薄荷楼实例，之后 lb.data 直接指向该分桶内数据。
     prefabLib_.loadFromDirectory("assets/prefabs");
     const city::PrefabScene sc = city::PrefabScene::loadFromFile("assets/scenes/mint_house.json", prefabLib_);
     int targetIdx = -1;
-    for (size_t i = 0; i < townPlan_.buildings.size(); ++i) {
-        if (std::fabs(townPlan_.buildings[i].cx - sc.matchCx) < 0.05f &&
-            std::fabs(townPlan_.buildings[i].cz - sc.matchCz) < 0.05f) {
+    auto& coreBuildings = townPlan_.sectors[coreIndex].buildings;
+    for (size_t i = 0; i < coreBuildings.size(); ++i) {
+        if (std::fabs(coreBuildings[i].cx - sc.matchCx) < 0.05f &&
+            std::fabs(coreBuildings[i].cz - sc.matchCz) < 0.05f) {
             if (targetIdx >= 0) throw std::runtime_error("场景 JSON buildingCenter 匹配到多栋楼");
             targetIdx = static_cast<int>(i);
         }
     }
-    if (targetIdx < 0) throw std::runtime_error("场景 JSON 指定的 buildingCenter 在固定城中找不到楼栋");
-    city::BuildingInstance& master = townPlan_.buildings[static_cast<size_t>(targetIdx)];
+    if (targetIdx < 0) throw std::runtime_error("场景 JSON 指定的 buildingCenter 在中心街区找不到楼栋");
+    city::BuildingInstance& master = coreBuildings[static_cast<size_t>(targetIdx)];
+    master = city::generateBuilding(city::buildingSpecFromInstance(master)); // 薄荷楼常驻完整数据
+    showcaseMasterData_ = &master;
     showcaseBaseBuilding_ = master; // 干净基底副本（尚未叠加预制体 AABB）
     hasShowcaseBaseBuilding_ = true;
     std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(master, prefabLib_, sc);
@@ -710,84 +755,99 @@ void CityApplication::loadCuratedTown() {
         addStaticMesh(signMesh.toPackedMesh(), makeUnlitMaterial(signRgba));
     }
 
-    // 整城静态外观合并成 4 个网格实体（路面/人行道/建筑立面与园林/自发光），无区块拼接、无流式卸载
-    TownStaticMeshes tm = buildTownStaticMeshes(townPlan_);
-    addStaticMesh(std::move(tm.road), roadMat_);
-    addStaticMesh(std::move(tm.walk), walkMat_);
+    // 只有大地围裙常驻；道路、人行道、标线都随分桶生成与卸载。
+    TownStaticMeshes tm = buildTownGroundMeshes();
     addStaticMesh(std::move(tm.solid), trimMat_);
-    addStaticMesh(std::move(tm.emissive), unlitMat_);
 
+    // 全城地面物理盒只建一次（供纸箱/垃圾桶落地；动态道具只在近距分桶激活时生成）
+    {
+        const Entity ge = ecs::createEntity(scene_.get());
+        ecs::setComponent<Transform3DComp>(scene_.get(), ge,
+            Transform3DComp{{{0.0f, city::SIDEWALK_Y - 1.0f, 0.0f}, {0, 0, 0}, {1, 1, 1}}});
+        RigidBody3DComp rb{};
+        rb.bodyType = b3_staticBody;
+        rb.shape = PhysicsShape3D::Box;
+        rb.halfExtents = {citycfg::TOWN_BOUND + 5.0f, 1.0f, citycfg::TOWN_BOUND + 5.0f};
+        rb.friction = 0.7f;
+        ecs::setComponent<RigidBody3DComp>(scene_.get(), ge, rb);
+    }
+
+    // 通用流式器只负责距离状态与事件；网格、物理和楼栋数据的生命周期仍由本游戏管理
+    streamer_.clear();
+    gameengine::SectorStreamerConfig streamCfg{};
+    streamCfg.detailDist = citycfg::SECTOR_DETAIL_DIST;
+    streamCfg.coarseDist = citycfg::SECTOR_COARSE_DIST;
+    streamCfg.unloadDist = citycfg::SECTOR_UNLOAD_DIST;
+    streamCfg.activeDist = citycfg::SECTOR_ACTIVE_DIST;
+    streamCfg.deactiveDist = citycfg::SECTOR_DEACTIVE_DIST;
+    streamer_.configure(streamCfg);
+
+    // 各分桶只登记数据：外观网格由 updateSectorStreaming 按距离建拆，物理体/道具由 setChunkActive 近距激活
     for (size_t si = 0; si < townPlan_.sectors.size(); ++si) {
-        const city::TownSector& sec = townPlan_.sectors[si];
+        city::TownSector& sec = townPlan_.sectors[si];
         LoadedChunk lc;
         lc.data.cx = sec.sx; lc.data.cz = sec.sz;
         lc.data.minX = sec.minX; lc.data.maxX = sec.maxX;
         lc.data.minZ = sec.minZ; lc.data.maxZ = sec.maxZ;
-
-        // 每个分桶只建一个静态地面物理盒（供纸箱/垃圾桶落在地面上；第一个分桶覆盖全城）
-        if (si == 0) {
-            const Entity ge = ecs::createEntity(scene_.get());
-            ecs::setComponent<Transform3DComp>(scene_.get(), ge,
-                Transform3DComp{{{0.0f, city::SIDEWALK_Y - 1.0f, 0.0f}, {0, 0, 0}, {1, 1, 1}}});
-            RigidBody3DComp rb{};
-            rb.bodyType = b3_staticBody;
-            rb.shape = PhysicsShape3D::Box;
-            rb.halfExtents = {233.0f, 1.0f, 233.0f};
-            rb.friction = 0.7f;
-            ecs::setComponent<RigidBody3DComp>(scene_.get(), ge, rb);
-            lc.allEntities.push_back(ge);
-        }
-
-        for (const auto& bd : sec.buildings) {
-            {
-                const Entity be = ecs::createEntity(scene_.get());
-                const float w = bd.footprint.maxX - bd.footprint.minX;
-                const float d = bd.footprint.maxZ - bd.footprint.minZ;
-                const float h = city::INTERIOR_FLOOR_Y0 + bd.floors * city::FLOOR_H;
-                ecs::setComponent<Transform3DComp>(scene_.get(), be,
-                    Transform3DComp{{{(bd.footprint.minX + bd.footprint.maxX) * 0.5f, h * 0.5f, (bd.footprint.minZ + bd.footprint.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
-                RigidBody3DComp rb{};
-                rb.bodyType = b3_staticBody;
-                rb.shape = PhysicsShape3D::Box;
-                rb.halfExtents = {w * 0.5f, h * 0.5f, d * 0.5f};
-                ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
-                lc.allEntities.push_back(be);
-            }
-
-            LoadedBuilding lb;
-            lb.data = &bd; // 指向 townPlan_.sectors 内稳定实例（生命周期与 townPlan_ 相同），免整楼深拷贝
-            lb.interiorEntity = 0;
-            lb.interiorEnabled = false; // 室内网格由 updateInteriorsAndLights 按相机距离懒创建/超距销毁
-            if (lb.data->uid == showcaseBuildingUid_) {
-                const auto itP = showcasePlacedByUid_.find(lb.data->uid);
-                if (itP != showcasePlacedByUid_.end()) lb.prefabs = &itP->second;
-            }
-            lc.buildings.push_back(std::move(lb));
-        }
-
-        for (const auto& ps : sec.props) {
-            MeshBuilder mb;
-            mb.addBox({0, 0, 0}, {ps.sx, ps.sy, ps.sz}, {ps.r, ps.g, ps.b, 1.0f}, 0, 0, 63);
-            const Entity pe = addStaticMesh(mb.toMesh(), trimMat_, {ps.x, city::SIDEWALK_Y + ps.sy * 0.5f + 0.04f, ps.z});
-            RigidBody3DComp prb{};
-            prb.bodyType = b3_dynamicBody;
-            prb.shape = PhysicsShape3D::Box;
-            prb.halfExtents = {ps.sx * 0.5f, ps.sy * 0.5f, ps.sz * 0.5f};
-            prb.mass = 3.5f;
-            prb.friction = 0.5f;
-            prb.restitution = 0.15f;
-            prb.linearDamping = 0.12f;
-            prb.angularDamping = 0.15f;
-            ecs::setComponent<RigidBody3DComp>(scene_.get(), pe, prb);
-            lc.allEntities.push_back(pe);
-            lc.propEntities.push_back(pe);
-            lc.propCooldowns.push_back(0.0f);
-        }
-        chunks_.emplace(std::make_pair(sec.sx, sec.sz), std::move(lc));
+        lc.sector = &sec;
+        auto it = chunks_.emplace(std::make_pair(sec.sx, sec.sz), std::move(lc)).first;
+        if (sec.generated) attachGeneratedSector(it->second);
+        streamer_.addSector(sec.minX, sec.minZ, sec.maxX, sec.maxZ, &it->second);
     }
 
-    // 喷泉池、钟楼底座等额外静态碰撞盒也建物理刚体（防纸箱穿模），步行碰撞在 refreshWalkCollisionCache 里合入
-    for (const auto& a : townPlan_.siteObstacles) {
+    // 出生点周边立即同步建齐（大预算一次跑完，避免开局空城）
+    updateSectorStreaming({car_.x, 5.0f, car_.z + 12.0f}, 1000000, 1000000);
+
+    obstaclesDirty_ = true;
+    walkCacheDirty_ = true;
+}
+
+void CityApplication::setChunkActive(LoadedChunk& ch, bool active) {
+    if (active == ch.active) return;
+    if (!active) {
+        for (const Entity e : ch.allEntities) {
+            if (ecs::isEntityAlive(scene_.get(), e)) ecs::destroyEntity(scene_.get(), e); // 刚体随实体销毁立即移除
+        }
+        ch.allEntities.clear();
+        ch.propEntities.clear();
+        ch.propCooldowns.clear();
+        ch.active = false;
+        return;
+    }
+    for (const auto& bd : ch.sector->buildings) {
+        const Entity be = ecs::createEntity(scene_.get());
+        const float w = bd.footprint.maxX - bd.footprint.minX;
+        const float d = bd.footprint.maxZ - bd.footprint.minZ;
+        const float h = city::INTERIOR_FLOOR_Y0 + bd.floors * city::FLOOR_H;
+        ecs::setComponent<Transform3DComp>(scene_.get(), be,
+            Transform3DComp{{{(bd.footprint.minX + bd.footprint.maxX) * 0.5f, h * 0.5f, (bd.footprint.minZ + bd.footprint.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
+        RigidBody3DComp rb{};
+        rb.bodyType = b3_staticBody;
+        rb.shape = PhysicsShape3D::Box;
+        rb.halfExtents = {w * 0.5f, h * 0.5f, d * 0.5f};
+        ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
+        ch.allEntities.push_back(be);
+    }
+    for (const auto& ps : ch.sector->props) {
+        MeshBuilder mb;
+        mb.addBox({0, 0, 0}, {ps.sx, ps.sy, ps.sz}, {ps.r, ps.g, ps.b, 1.0f}, 0, 0, 63);
+        const Entity pe = addStaticMesh(mb.toMesh(), trimMat_, {ps.x, city::SIDEWALK_Y + ps.sy * 0.5f + 0.04f, ps.z});
+        RigidBody3DComp prb{};
+        prb.bodyType = b3_dynamicBody;
+        prb.shape = PhysicsShape3D::Box;
+        prb.halfExtents = {ps.sx * 0.5f, ps.sy * 0.5f, ps.sz * 0.5f};
+        prb.mass = 3.5f;
+        prb.friction = 0.5f;
+        prb.restitution = 0.15f;
+        prb.linearDamping = 0.12f;
+        prb.angularDamping = 0.15f;
+        ecs::setComponent<RigidBody3DComp>(scene_.get(), pe, prb);
+        ch.allEntities.push_back(pe);
+        ch.propEntities.push_back(pe);
+        ch.propCooldowns.push_back(0.0f);
+    }
+    // 喷泉池/钟楼底座等额外静态碰撞（防纸箱穿模；步行碰撞在 refreshWalkCollisionCache 里合入全局表）
+    for (const auto& a : ch.sector->siteObstacles) {
         const Entity be = ecs::createEntity(scene_.get());
         const float w = a.maxX - a.minX, d = a.maxZ - a.minZ;
         ecs::setComponent<Transform3DComp>(scene_.get(), be,
@@ -797,11 +857,62 @@ void CityApplication::loadCuratedTown() {
         rb.shape = PhysicsShape3D::Box;
         rb.halfExtents = {w * 0.5f, 5.0f, d * 0.5f};
         ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
-        chunks_.begin()->second.allEntities.push_back(be);
+        ch.allEntities.push_back(be);
+    }
+    ch.active = true;
+}
+
+void CityApplication::updateSectorStreaming(const glm::vec3& focusPos, int meshBudget, int hydrateBudget) {
+    const glm::vec2 actor = activeActorXZ();
+    gameengine::SectorStreamerConfig streamCfg = streamer_.config();
+    streamCfg.meshBudget = meshBudget;
+    streamer_.configure(streamCfg);
+    streamer_.update(focusPos.x, focusPos.z, actor.x, actor.y, sectorLodEvents_, sectorActiveEvents_);
+
+    // 引擎输出外观 LOD 事件，游戏侧执行具体的 ECS 网格建拆
+    for (const gameengine::SectorLodEvent& ev : sectorLodEvents_) {
+        LoadedChunk& ch = *static_cast<LoadedChunk*>(streamer_.sector(ev.index).user);
+        if (ch.solidEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.solidEntity)) ecs::destroyEntity(scene_.get(), ch.solidEntity);
+        if (ch.emissiveEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.emissiveEntity)) ecs::destroyEntity(scene_.get(), ch.emissiveEntity);
+        if (ch.roadEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.roadEntity)) ecs::destroyEntity(scene_.get(), ch.roadEntity);
+        if (ch.walkEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.walkEntity)) ecs::destroyEntity(scene_.get(), ch.walkEntity);
+        ch.solidEntity = 0; ch.emissiveEntity = 0; ch.roadEntity = 0; ch.walkEntity = 0;
+        if (ev.lod >= 0) {
+            ensureSectorGenerated(ch.sector->sx, ch.sector->sz);
+            TownStaticMeshes tm = buildSectorMeshes(townPlan_, *ch.sector, ev.lod == 1);
+            ch.roadEntity = addStaticMesh(std::move(tm.road), roadMat_);
+            ch.walkEntity = addStaticMesh(std::move(tm.walk), walkMat_);
+            ch.solidEntity = addStaticMesh(std::move(tm.solid), trimMat_);
+            ch.emissiveEntity = addStaticMesh(std::move(tm.emissive), unlitMat_);
+        }
+    }
+    // 物理体/道具激活跟随玩家（不跟随俯瞰相机）
+    for (const gameengine::SectorActiveEvent& ev : sectorActiveEvents_) {
+        LoadedChunk& ch = *static_cast<LoadedChunk*>(streamer_.sector(ev.index).user);
+        if (ev.active) ensureSectorGenerated(ch.sector->sx, ch.sector->sz);
+        setChunkActive(ch, ev.active);
     }
 
-    obstaclesDirty_ = true;
-    walkCacheDirty_ = true;
+    // 单栋楼的生成 LOD 粒度小于街区，由游戏侧按需补全/回收完整数据
+    for (LoadedChunk* ch : generatedChunks_) {
+        for (auto& lb : ch->buildings) {
+            if (lb.data->uid == showcaseBuildingUid_) continue;
+            const float bd = distToAABB(actor.x, actor.y, lb.data->footprint);
+            if (!lb.hydrated && bd < citycfg::BUILDING_FULL_DIST && hydrateBudget > 0) {
+                --hydrateBudget;
+                *lb.data = city::generateBuilding(city::buildingSpecFromInstance(*lb.data));
+                lb.hydrated = true;
+                walkCacheDirty_ = true;
+            } else if (lb.hydrated && bd > citycfg::BUILDING_SHELL_DIST && hydrateBudget > 0) {
+                --hydrateBudget;
+                city::BuildingSpec spec = city::buildingSpecFromInstance(*lb.data);
+                spec.shellOnly = true;
+                *lb.data = city::generateBuilding(spec);
+                lb.hydrated = false;
+                walkCacheDirty_ = true;
+            }
+        }
+    }
 }
 
 void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
@@ -842,8 +953,8 @@ void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
         if (en != nullptr && en->value) ++lightsOn;
     }
     int interiorsOn = 0;
-    for (const auto& kv : chunks_) {
-        for (const auto& lb : kv.second.buildings) if (lb.interiorEnabled) ++interiorsOn;
+    for (const LoadedChunk* ch : generatedChunks_) {
+        for (const auto& lb : ch->buildings) if (lb.interiorEnabled) ++interiorsOn;
     }
 
     if (doHud && !debugLabels_.empty()) {
@@ -870,14 +981,15 @@ void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
 }
 
 void CityApplication::refreshCarObstacles() {
-    if (!obstaclesDirty_) return;
+    const float dx = car_.x - carObstacleX_, dz = car_.z - carObstacleZ_;
+    if (!obstaclesDirty_ && dx * dx + dz * dz < 32.0f * 32.0f) return;
     carObstacles_.clear();
-    for (const auto& kv : chunks_) {
-        for (const auto& b : kv.second.buildings) {
-            carObstacles_.push_back(b.data->footprint);
-        }
+    for (const LoadedChunk* ch : generatedChunks_) {
+        if (distToLoadedChunk(*ch, car_.x, car_.z) > 80.0f) continue;
+        for (const auto& b : ch->buildings) carObstacles_.push_back(b.data->footprint);
+        carObstacles_.insert(carObstacles_.end(), ch->sector->siteObstacles.begin(), ch->sector->siteObstacles.end());
     }
-    for (const auto& a : townPlan_.siteObstacles) carObstacles_.push_back(a);
+    carObstacleX_ = car_.x; carObstacleZ_ = car_.z;
     obstaclesDirty_ = false;
 }
 
@@ -889,17 +1001,16 @@ void CityApplication::refreshWalkCollisionCache(bool force) {
     walkSupportCache_.clear();
     walkBlockerCache_.clear();
     walkRampCache_.clear();
-    for (const auto& kv : chunks_) {
-        if (distToLoadedChunk(kv.second, walker_.x, walker_.z) > 30.0f) continue;
-        for (const auto& lb : kv.second.buildings) {
+    for (const LoadedChunk* ch : generatedChunks_) {
+        if (distToLoadedChunk(*ch, walker_.x, walker_.z) > 30.0f) continue;
+        for (const auto& lb : ch->buildings) {
             if (distToAABB(walker_.x, walker_.z, lb.data->footprint) > 26.0f) continue;
             walkSupportCache_.insert(walkSupportCache_.end(), lb.data->supportBoxes.begin(), lb.data->supportBoxes.end());
             walkBlockerCache_.insert(walkBlockerCache_.end(), lb.data->blockers.begin(), lb.data->blockers.end());
             walkRampCache_.insert(walkRampCache_.end(), lb.data->ramps.begin(), lb.data->ramps.end());
         }
-    }
-    for (const auto& a : townPlan_.siteObstacles) {
-        walkBlockerCache_.push_back(city::Box3{a.minX, 0.0f, a.minZ, a.maxX, 20.0f, a.maxZ});
+        for (const auto& a : ch->sector->siteObstacles)
+            walkBlockerCache_.push_back(city::Box3{a.minX, 0.0f, a.minZ, a.maxX, 20.0f, a.maxZ});
     }
     walkCacheX_ = walker_.x;
     walkCacheZ_ = walker_.z;
@@ -907,8 +1018,8 @@ void CityApplication::refreshWalkCollisionCache(bool force) {
 }
 
 void CityApplication::updateInteriorsAndLights(float dt, const glm::vec3& focusPos) {
-    for (auto& kv : chunks_) {
-        for (auto& lb : kv.second.buildings) {
+    for (LoadedChunk* ch : generatedChunks_) {
+        for (auto& lb : ch->buildings) {
             const bool want = distToAABB(focusPos.x, focusPos.z, lb.data->footprint) < INTERIOR_DRAW_DIST;
             if (want && !lb.interiorEnabled) {
                 lb.interiorEntity = addStaticMesh(buildBuildingInteriorMesh(*lb.data), interiorMat_);
@@ -934,8 +1045,8 @@ void CityApplication::updateInteriorsAndLights(float dt, const glm::vec3& focusP
     const float actorLampRefY = (onFoot_ ? walker_.y : city::ROAD_Y) + 1.55f;
     struct LampCand { float d2; city::Vec3f pos; };
     std::vector<LampCand> cands;
-    for (const auto& kv : chunks_) {
-        for (const auto& lb : kv.second.buildings) {
+    for (const LoadedChunk* ch : generatedChunks_) {
+        for (const auto& lb : ch->buildings) {
             if (!lb.interiorEnabled) continue;
             for (const auto& lp : lb.data->lampPoints) {
                 const float dx = lp.x - actorXZ.x, dy = lp.y - actorLampRefY, dz = lp.z - actorXZ.y;
@@ -1036,8 +1147,8 @@ void CityApplication::stepWalk(double dt) {
     }
     city::stepWalker(walker_, in, dt, walkSupportCache_, walkRampCache_, *blk, groundY);
     // 固定城有明确边界，防止步行走出外环路护栏掉进虚空
-    walker_.x = std::clamp(walker_.x, -227.5f, 227.5f);
-    walker_.z = std::clamp(walker_.z, -227.5f, 227.5f);
+    walker_.x = std::clamp(walker_.x, -(citycfg::TOWN_BOUND - 0.5f), citycfg::TOWN_BOUND - 0.5f);
+    walker_.z = std::clamp(walker_.z, -(citycfg::TOWN_BOUND - 0.5f), citycfg::TOWN_BOUND - 0.5f);
     pushWalkerOutOfCar();
 }
 
@@ -1078,9 +1189,9 @@ void CityApplication::pushWalkerOutOfCar() {
 
 void CityApplication::updateCarPropsImpulse(double dt) {
     const city::Vec2 fwd = city::carForward(car_.yawDeg);
-    for (auto& kv : chunks_) {
-        auto& props = kv.second.propEntities;
-        auto& cds = kv.second.propCooldowns;
+    for (LoadedChunk* ch : generatedChunks_) {
+        auto& props = ch->propEntities;
+        auto& cds = ch->propCooldowns;
         for (size_t i = 0; i < props.size(); ++i) {
             cds[i] = std::max(0.0f, cds[i] - static_cast<float>(dt));
             if (cds[i] > 0.0f || std::fabs(car_.speed) < 1.2f) continue;
@@ -1355,6 +1466,7 @@ void CityApplication::update(double deltaTime) {
     updateDebugStats(deltaTime);
 
     const glm::vec2 actorPos = activeActorXZ();
+    refreshNearbyWaypoints(actorPos);
     const auto ev = mission_.update(deltaTime, {actorPos.x, actorPos.y}, nearbyWaypoints_);
     if (ev.pickedUp) setToast("已取货！送往绿色光柱", 3.5f);
     if (ev.delivered) setToast("交付成功！ +" + std::to_string(ev.reward) + " 元，已派发下一单", 3.8f);
@@ -1367,6 +1479,7 @@ void CityApplication::update(double deltaTime) {
     updateCamera(deltaTime);
     if (auto* camTc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), camera3d_)) {
         updateSky(camTc->transform.position);
+        updateSectorStreaming(camTc->transform.position, citycfg::SECTOR_MESH_BUDGET, citycfg::BUILDING_HYDRATE_BUDGET);
         updateInteriorsAndLights(static_cast<float>(deltaTime), camTc->transform.position);
     }
     updateBeacon();
@@ -1380,9 +1493,9 @@ void CityApplication::update(double deltaTime) {
             telemetryTimer_ = 0.12f;
             int storey = 0;
             if (onFoot_) {
-                for (const auto& kv : chunks_) {
+                for (const LoadedChunk* ch : generatedChunks_) {
                     bool hit = false;
-                    for (const auto& lb : kv.second.buildings) {
+                    for (const auto& lb : ch->buildings) {
                         const auto& fp = lb.data->footprint;
                         if (walker_.x > fp.minX + 0.2f && walker_.x < fp.maxX - 0.2f &&
                             walker_.z > fp.minZ + 0.2f && walker_.z < fp.maxZ - 0.2f && walker_.y > 0.05f) {
@@ -1547,8 +1660,8 @@ void CityApplication::setToast(const std::string& text, float duration) {
 
 void CityApplication::teleportToShowcaseDoor() {
     if (showcaseBuildingUid_ == 0) return;
-    for (auto& kv : chunks_) {
-        for (auto& lb : kv.second.buildings) {
+    for (LoadedChunk* ch : generatedChunks_) {
+        for (auto& lb : ch->buildings) {
             if (lb.data->uid != showcaseBuildingUid_ || lb.data->exteriorDoorPoints.empty()) continue;
             // 找到离建筑正面最近的 exter DoorPoints[0]（localToWorld(CORR_W/2, id+1.5)）
             // 正门外沿朝走廊中心的方向
@@ -1597,16 +1710,13 @@ bool CityApplication::reloadShowcaseFromJson(std::string& msg) {
     showcaseRoomTitles_.clear();
     for (const auto& kv : sc.roomTitles) showcaseRoomTitles_[kv.first] = kv.second;
 
-    for (auto& b : townPlan_.buildings) {
-        if (b.uid == showcaseBuildingUid_) b = rebuilt;
-    }
     for (auto& sec : townPlan_.sectors) {
         for (auto& sb : sec.buildings) {
             if (sb.uid == showcaseBuildingUid_) sb = rebuilt; // 原地赋值，lb.data 指针指向地址不变
         }
     }
-    for (auto& kv : chunks_) {
-        for (auto& lb : kv.second.buildings) {
+    for (LoadedChunk* ch : generatedChunks_) {
+        for (auto& lb : ch->buildings) {
             if (lb.data->uid != showcaseBuildingUid_) continue;
             lb.prefabs = &showcasePlacedByUid_[showcaseBuildingUid_];
             if (lb.interiorEnabled) prefabRuntime_->spawnBuilding(showcaseBuildingUid_, *lb.prefabs);
@@ -1728,8 +1838,8 @@ void CityApplication::updateInteractAndRoomStoryHud() {
 
     // 展示楼内实时显示故事房名，首次踏入房间弹一次故事标题吐司
     if (!onFoot_) return;
-    for (const auto& kv : chunks_) {
-        for (const auto& lb : kv.second.buildings) {
+    for (const LoadedChunk* ch : generatedChunks_) {
+        for (const auto& lb : ch->buildings) {
             if (lb.data->uid != showcaseBuildingUid_ || !lb.interiorEnabled) continue;
             float lx, lz;
             lb.data->worldToLocal(walker_.x, walker_.z, lx, lz);
@@ -1831,8 +1941,8 @@ void CityApplication::updateHud() {
         std::string loc = std::string(city::curatedDistrictName(walker_.x, walker_.z)) + "（户外）";
         int storeyNum = 0;
         bool found = false;
-        for (const auto& kv : chunks_) {
-            for (const auto& lb : kv.second.buildings) {
+        for (const LoadedChunk* ch : generatedChunks_) {
+            for (const auto& lb : ch->buildings) {
                 const auto& fp = lb.data->footprint;
                 if (walker_.x > fp.minX + 0.2f && walker_.x < fp.maxX - 0.2f &&
                     walker_.z > fp.minZ + 0.2f && walker_.z < fp.maxZ - 0.2f && walker_.y > 0.05f) {
@@ -1917,13 +2027,15 @@ void CityApplication::updateMinimap() {
     }
 
     // 已加载区块内的楼块外轮廓（暖棕填充，和冷灰道路明确区分）
-    for (const auto& kv : chunks_) {
-        for (const auto& lb : kv.second.buildings) {
+    for (const LoadedChunk* ch : generatedChunks_) {
+        if (distToLoadedChunk(*ch, focus.x, focus.y) > citycfg::MINIMAP_VIEW_HALF_SPAN + 80.0f) continue;
+        for (const auto& lb : ch->buildings) {
             const auto& fp = lb.data->footprint;
             const float mx = centerPxX + ((fp.minX + fp.maxX) * 0.5f - focus.x) * scale;
             const float my = centerPxY + ((fp.minZ + fp.maxZ) * 0.5f - focus.y) * scale;
             const float w = (fp.maxX - fp.minX) * scale;
             const float h = (fp.maxZ - fp.minZ) * scale;
+            if (mx + w * 0.5f < mapLeft || mx - w * 0.5f > mapRight || my + h * 0.5f < mapTop || my - h * 0.5f > mapBottom) continue;
             if (lb.interiorEnabled) emit(mx, my, w, h, 0.66f, 0.51f, 0.36f, 1.0f);
             else emit(mx, my, w, h, 0.45f, 0.36f, 0.28f, 1.0f);
         }

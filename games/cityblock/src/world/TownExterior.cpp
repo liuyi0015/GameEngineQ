@@ -1,8 +1,11 @@
 #include "TownExterior.h"
 
+#include "../Config.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include <glm/geometric.hpp>
@@ -463,49 +466,164 @@ namespace {
 
 } // namespace
 
-TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
-    TownStaticMeshes out{};
-    MeshBuilder road, walk, solid, emissive;
+namespace {
 
-    // 城区外圈大地与远郊草甸围裙（顶面 y=-0.02 与沥青顶面齐平，不遮马路）
-    const float outerS = 720.0f;
+// 远距粗 LOD 楼栋：结构墙 + 平屋顶量块（坡顶风格补两片简化屋面保住天际线），省略全部立面装饰
+void buildOneBuildingCoarse(const city::BuildingInstance& b, MeshBuilder& solid) {
+    for (const auto& cb : b.wallBoxes) addWorldBox(solid, cb.box, C(cb.r, cb.g, cb.b, cb.a));
+    const float roofY = city::INTERIOR_FLOOR_Y0 + static_cast<float>(b.floors) * city::FLOOR_H;
+    LocalGeo g{b};
+    const glm::vec4 wallC(b.wallR, b.wallG, b.wallB, 1.0f);
+    g.box(solid, -g.halfT, -g.halfT, b.iw + g.halfT, b.id + g.halfT, roofY - 0.24f, roofY + 0.5f, scaleCol(wallC, 0.86f));
+    if (b.facadeStyle == city::FacadeStyle::TownhouseGable || b.facadeStyle == city::FacadeStyle::CourtyardLoft) {
+        const float zMid = b.id * 0.5f, rise = 2.6f;
+        const glm::vec4 roofC(0.42f, 0.30f, 0.26f, 1.0f);
+        g.quadL(solid, -g.halfT, roofY + 0.5f, -g.halfT, b.iw + g.halfT, roofY + 0.5f, -g.halfT,
+                b.iw + g.halfT, roofY + 0.5f + rise, zMid, -g.halfT, roofY + 0.5f + rise, zMid, roofC);
+        g.quadL(solid, -g.halfT, roofY + 0.5f + rise, zMid, b.iw + g.halfT, roofY + 0.5f + rise, zMid,
+                b.iw + g.halfT, roofY + 0.5f, b.id + g.halfT, -g.halfT, roofY + 0.5f, b.id + g.halfT, scaleCol(roofC, 0.92f));
+    }
+}
+
+// 远距粗 LOD 树：干 + 单锥冠（5 段），近距才画多层冠
+void addTreeCoarse(MeshBuilder& solid, const city::TreeDef& t) {
+    const float y0 = city::SIDEWALK_Y;
+    solid.addBox({t.x, y0 + 1.0f * t.scale, t.z}, {0.30f * t.scale, 2.0f * t.scale, 0.30f * t.scale}, C(0.36f, 0.25f, 0.17f), 0, 0, 63);
+    const float h = (t.kind == 1) ? 3.4f : 2.6f;
+    solid.addCylinder({t.x, y0 + 1.6f * t.scale, t.z}, 1.7f * t.scale, 0.15f * t.scale, h * t.scale, 5, C(t.r, t.g, t.b), true);
+}
+
+// 单个空间分桶的外观内容：楼/园林/树/街灯/阳伞/喷泉/钟楼。detailed=false 时楼与树用粗 LOD
+void appendSectorMeshes(const city::TownSector& sec, bool detailed, MeshBuilder& solid, MeshBuilder& emissive) {
+    for (const auto& b : sec.buildings) {
+        if (detailed) buildOneBuildingExterior(b, solid, emissive);
+        else buildOneBuildingCoarse(b, solid);
+    }
+    // 园林、花床、长椅等静态装饰盒
+    for (const auto& cb : sec.decorBoxes) {
+        addWorldBox(solid, cb.box, C(cb.r, cb.g, cb.b, cb.a));
+    }
+    for (const auto& cb : sec.glowBoxes) {
+        addWorldBox(emissive, cb.box, C(cb.r, cb.g, cb.b, cb.a));
+    }
+
+
+    for (const auto& t : sec.trees) {
+        if (detailed) addTree(solid, t);
+        else addTreeCoarse(solid, t);
+    }
+    for (const auto& lp : sec.lamps) {
+        const float y0 = city::SIDEWALK_Y;
+        solid.addBox({lp.x, y0 + 2.6f * lp.scale, lp.z}, {0.16f * lp.scale, 5.2f * lp.scale, 0.16f * lp.scale}, C(0.18f, 0.19f, 0.22f, 1.0f), 0, 0, 63);
+        emissive.addBox({lp.x, y0 + 5.25f * lp.scale, lp.z}, {0.56f * lp.scale, 0.22f * lp.scale, 0.36f * lp.scale}, C(1.0f, 0.86f, 0.56f, 1.0f), 0, 0, 63);
+        solid.addBox({lp.x, y0 + 5.42f * lp.scale, lp.z}, {0.66f * lp.scale, 0.10f * lp.scale, 0.46f * lp.scale}, C(0.20f, 0.21f, 0.24f, 1.0f), 0, 0, 63);
+    }
+    for (const auto& um : sec.umbrellas) {
+        const float y0 = city::SIDEWALK_Y;
+        solid.addBox({um.x, y0 + 1.3f, um.z}, {0.09f, 2.6f, 0.09f}, C(0.85f, 0.82f, 0.78f), 0, 0, 63);
+        solid.addCylinder({um.x, y0 + 2.35f, um.z}, um.radius, 0.10f, 0.65f, 8, C(um.r, um.g, um.b, 1.0f), true);
+        solid.addBox({um.x, y0 + 0.72f, um.z}, {1.15f, 0.08f, 1.15f}, C(0.90f, 0.86f, 0.78f), 0, 0, 63);
+    }
+
+
+    for (const auto& f : sec.fountains) addFountain(solid, emissive, f);
+    for (const auto& ct : sec.clockTowers) addClockTower(solid, emissive, ct);
+}
+
+void appendGroundMesh(MeshBuilder& solid) {
+    const float townHalf = static_cast<float>(citycfg::TOWN_GRID_BLOCKS / 2) * 112.0f;
+    const float outerS = townHalf * 2.0f + 272.0f;
     solid.addBox({0, -0.22f, 0}, {outerS, 0.36f, outerS}, C(0.44f, 0.52f, 0.36f, 1.0f), 8.0f, 8.0f, 16);
+}
 
-    // 4×4 街区的人行道铺装平台（位于五条 N-S 与五条 E-W 马路之间：[-215,-121], [-103,-9], [9,103], [121,215]）
-    const float segStarts[4] = {-215.0f, -103.0f, 9.0f, 121.0f};
-    const float segEnds[4] = {-121.0f, -9.0f, 103.0f, 215.0f};
-    for (int ix = 0; ix < 4; ++ix) {
-        for (int iz = 0; iz < 4; ++iz) {
-            const float x0 = segStarts[ix], x1 = segEnds[ix], z0 = segStarts[iz], z1 = segEnds[iz];
+// sector=nullptr 时生成全城道路；否则按分桶边界裁切道路/人行道，小件按中心点归属，避免重叠。
+void appendRoadMeshes(const city::CuratedTownPlan& plan, const city::TownSector* sector,
+                      MeshBuilder& road, MeshBuilder& walk, MeshBuilder& solid, MeshBuilder& emissive) {
+    const float townHalf = static_cast<float>(citycfg::TOWN_GRID_BLOCKS / 2) * 112.0f;
+    if (sector == nullptr) appendGroundMesh(solid);
+    auto keepPoint = [&](float x, float z) {
+        if (sector == nullptr) return true;
+        return (sector->sx == 0 || x > sector->minX) && (sector->sx == citycfg::TOWN_GRID_BLOCKS || x <= sector->maxX) &&
+               (sector->sz == 0 || z > sector->minZ) && (sector->sz == citycfg::TOWN_GRID_BLOCKS || z <= sector->maxZ);
+    };
+
+    // 每个街区的人行道铺装平台（位于相邻两条马路之间：[k*112+9, (k+1)*112-9]）
+    std::vector<std::pair<float, float>> segs;
+    for (int k = citycfg::ROAD_GRID_MIN; k < citycfg::ROAD_GRID_MAX; ++k)
+        segs.emplace_back(static_cast<float>(k) * 112.0f + 9.0f, static_cast<float>(k + 1) * 112.0f - 9.0f);
+    const auto indexRange = [&](float minV, float maxV) {
+        int lo = citycfg::ROAD_GRID_MIN, hi = citycfg::ROAD_GRID_MAX - 1;
+        if (sector != nullptr) {
+            lo = std::max(lo, static_cast<int>(std::floor((minV - 9.0f) / 112.0f)) - 1);
+            hi = std::min(hi, static_cast<int>(std::ceil((maxV + 9.0f) / 112.0f)) + 1);
+        }
+        return std::pair<int, int>{lo, hi};
+    };
+    const auto xr = sector ? indexRange(sector->minX, sector->maxX) : std::pair<int, int>{citycfg::ROAD_GRID_MIN, citycfg::ROAD_GRID_MAX - 1};
+    const auto zr = sector ? indexRange(sector->minZ, sector->maxZ) : std::pair<int, int>{citycfg::ROAD_GRID_MIN, citycfg::ROAD_GRID_MAX - 1};
+    for (int ix = xr.first; ix <= xr.second; ++ix) {
+        for (int iz = zr.first; iz <= zr.second; ++iz) {
+            float x0 = segs[static_cast<size_t>(ix - citycfg::ROAD_GRID_MIN)].first;
+            float x1 = segs[static_cast<size_t>(ix - citycfg::ROAD_GRID_MIN)].second;
+            float z0 = segs[static_cast<size_t>(iz - citycfg::ROAD_GRID_MIN)].first;
+            float z1 = segs[static_cast<size_t>(iz - citycfg::ROAD_GRID_MIN)].second;
+            if (sector != nullptr) {
+                x0 = std::max(x0, sector->minX); x1 = std::min(x1, sector->maxX);
+                z0 = std::max(z0, sector->minZ); z1 = std::min(z1, sector->maxZ);
+            }
+            if (x1 <= x0 || z1 <= z0) continue;
             walk.addBox({(x0 + x1) * 0.5f, city::SIDEWALK_Y * 0.5f, (z0 + z1) * 0.5f},
                         {x1 - x0, city::SIDEWALK_Y, z1 - z0}, C(1, 1, 1, 1), 2.0f, 2.0f, 16 | 1 | 2 | 4 | 8);
         }
     }
 
-    // 五条 N-S 与五条 E-W 沥青马路（E-W 段切开避开 N-S，无重叠无共面）
-    const float roadCenters[5] = {-224.0f, -112.0f, 0.0f, 112.0f, 224.0f};
+    // 全部 N-S 与 E-W 沥青马路（E-W 段切开避开 N-S，无重叠无共面）
+    std::vector<float> roadCenters;
+    for (int k = citycfg::ROAD_GRID_MIN; k <= citycfg::ROAD_GRID_MAX; ++k)
+        roadCenters.push_back(static_cast<float>(k) * 112.0f);
     const float hw = city::ROAD_HALF_WIDTH;
     for (float rc : roadCenters) {
-        road.addBox({rc, -0.05f, 0.0f}, {hw * 2.0f, 0.10f, 466.0f}, C(1, 1, 1, 1), 8.0f, 8.0f, 16);
+        float x0 = rc - hw, x1 = rc + hw, z0 = -(townHalf + 9.0f), z1 = townHalf + 9.0f;
+        if (sector != nullptr) {
+            x0 = std::max(x0, sector->minX); x1 = std::min(x1, sector->maxX);
+            z0 = std::max(z0, sector->minZ); z1 = std::min(z1, sector->maxZ);
+        }
+        if (x1 > x0 && z1 > z0)
+            road.addBox({(x0 + x1) * 0.5f, -0.05f, (z0 + z1) * 0.5f}, {x1 - x0, 0.10f, z1 - z0}, C(1, 1, 1, 1), 8.0f, 8.0f, 16);
     }
-    // E-W 沥青非重叠区间（避开上述 5 条 N-S 路宽范围 [-233,-215], [-121,-103], [-9,9], [103,121], [215,233]）
-    const float ewRanges[4][2] = {{-215.0f, -121.0f}, {-103.0f, -9.0f}, {9.0f, 103.0f}, {121.0f, 215.0f}};
+    // E-W 沥青非重叠区间（避开所有 N-S 路宽范围）
     for (float rc : roadCenters) {
-        for (int k = 0; k < 4; ++k) {
-            const float a = ewRanges[k][0], b = ewRanges[k][1];
-            road.addBox({(a + b) * 0.5f, -0.05f, rc}, {b - a, 0.10f, hw * 2.0f}, C(1, 1, 1, 1), 8.0f, 8.0f, 16);
+        for (int k = xr.first; k <= xr.second; ++k) {
+            float x0 = segs[static_cast<size_t>(k - citycfg::ROAD_GRID_MIN)].first;
+            float x1 = segs[static_cast<size_t>(k - citycfg::ROAD_GRID_MIN)].second;
+            float z0 = rc - hw, z1 = rc + hw;
+            if (sector != nullptr) {
+                x0 = std::max(x0, sector->minX); x1 = std::min(x1, sector->maxX);
+                z0 = std::max(z0, sector->minZ); z1 = std::min(z1, sector->maxZ);
+            }
+            if (x1 > x0 && z1 > z0)
+                road.addBox({(x0 + x1) * 0.5f, -0.05f, (z0 + z1) * 0.5f}, {x1 - x0, 0.10f, z1 - z0}, C(1, 1, 1, 1), 8.0f, 8.0f, 16);
         }
     }
 
     // 标线：双黄线 + 白虚线 + 路口斑马线（所有路段按非路口区间精确绘制，绝不跨路口重复）
     const glm::vec4 yellow(0.95f, 0.77f, 0.20f, 1.0f), white(0.91f, 0.92f, 0.94f, 1.0f);
     auto lineBox = [&](float cx, float cz, float sx, float sz, glm::vec4 col) {
-        solid.addBox({cx, 0.015f, cz}, {sx, 0.026f, sz}, col, 0, 0, 16);
+        if (keepPoint(cx, cz)) solid.addBox({cx, 0.015f, cz}, {sx, 0.026f, sz}, col, 0, 0, 16);
     };
-    const float roadSeg[4][2] = {{-206.0f, -130.0f}, {-94.0f, -18.0f}, {18.0f, 94.0f}, {130.0f, 206.0f}};
+    std::vector<std::pair<float, float>> roadSeg;
+    for (int k = citycfg::ROAD_GRID_MIN; k < citycfg::ROAD_GRID_MAX; ++k)
+        roadSeg.emplace_back(static_cast<float>(k) * 112.0f + 18.0f, static_cast<float>(k + 1) * 112.0f - 18.0f);
     for (float rc : roadCenters) {
-        for (int s = 0; s < 4; ++s) {
-            const float a = roadSeg[s][0], b = roadSeg[s][1], len = b - a, mid = (a + b) * 0.5f;
+        for (int si = std::min(xr.first, zr.first); si <= std::max(xr.second, zr.second); ++si) {
+            const float a = roadSeg[static_cast<size_t>(si - citycfg::ROAD_GRID_MIN)].first;
+            const float b = roadSeg[static_cast<size_t>(si - citycfg::ROAD_GRID_MIN)].second;
+            const float len = b - a, mid = (a + b) * 0.5f;
+            if (sector != nullptr) {
+                const bool vertical = rc >= sector->minX - 9.0f && rc <= sector->maxX + 9.0f && mid >= sector->minZ - 20.0f && mid <= sector->maxZ + 20.0f;
+                const bool horizontal = rc >= sector->minZ - 9.0f && rc <= sector->maxZ + 9.0f && mid >= sector->minX - 20.0f && mid <= sector->maxX + 20.0f;
+                if (!vertical && !horizontal) continue;
+            }
             for (float off : {-0.18f, 0.18f}) {
                 lineBox(rc + off, mid, 0.12f, len, yellow);
                 lineBox(mid, rc + off, len, 0.12f, yellow);
@@ -526,21 +644,6 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
         }
     }
 
-    // 楼栋外观（7 种手工立面风格）
-    for (const auto& b : plan.buildings) {
-        buildOneBuildingExterior(b, solid, emissive);
-    }
-
-    // 园林、花床、长椅等静态装饰盒
-    for (const auto& cb : plan.decorBoxes) {
-        addWorldBox(solid, cb.box, C(cb.r, cb.g, cb.b, cb.a));
-    }
-    for (const auto& cb : plan.glowBoxes) {
-        addWorldBox(emissive, cb.box, C(cb.r, cb.g, cb.b, cb.a));
-    }
-
-    // 树木、街灯（杆 + 挑臂 + 暖光灯头）、咖啡阳伞
-    for (const auto& t : plan.trees) addTree(solid, t);
     // 城外环马路外侧的双排秋色防护林带（距路中心 14~27m，位于城外不可驾驶边界之外，给固定城画出森林边界）
     {
         const glm::vec4 forestCols[6] = {
@@ -548,9 +651,9 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
             C(0.42f, 0.58f, 0.34f), C(0.78f, 0.36f, 0.24f), C(0.28f, 0.46f, 0.36f)
         };
         int idx = 0;
-        for (float s = -240.0f; s <= 240.0f; s += 9.5f) {
-            const float rA = 238.5f + static_cast<float>(idx % 3) * 2.2f;
-            const float rB = 249.0f + static_cast<float>((idx + 1) % 3) * 2.4f;
+        for (float s = -(townHalf + 16.0f); s <= townHalf + 16.0f; s += 9.5f) {
+            const float rA = townHalf + 14.5f + static_cast<float>(idx % 3) * 2.2f;
+            const float rB = townHalf + 25.0f + static_cast<float>((idx + 1) % 3) * 2.4f;
             for (int side = 0; side < 4; ++side) {
                 for (int ring = 0; ring < 2; ++ring) {
                     const float rr = (ring == 0) ? rA : rB;
@@ -559,31 +662,26 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
                     else if (side == 1) { tx = s; tz = rr; }
                     else if (side == 2) { tx = -rr; tz = s; }
                     else { tx = rr; tz = s; }
+                    if (!keepPoint(tx, tz)) continue;
                     const glm::vec4 lc = forestCols[(idx * 7 + ring * 3) % 6];
                     const float sc = 1.05f + 0.12f * static_cast<float>((idx + ring) % 4);
-                    addTree(solid, {tx, tz, sc, lc.r, lc.g, lc.b, ((idx + ring) % 3 == 0) ? 1 : 0});
+                    addTreeCoarse(solid, {tx, tz, sc, lc.r, lc.g, lc.b, ((idx + ring) % 3 == 0) ? 1 : 0});
                 }
             }
             ++idx;
         }
     }
-    for (const auto& lp : plan.lamps) {
-        const float y0 = city::SIDEWALK_Y;
-        solid.addBox({lp.x, y0 + 2.6f * lp.scale, lp.z}, {0.16f * lp.scale, 5.2f * lp.scale, 0.16f * lp.scale}, C(0.18f, 0.19f, 0.22f, 1.0f), 0, 0, 63);
-        emissive.addBox({lp.x, y0 + 5.25f * lp.scale, lp.z}, {0.56f * lp.scale, 0.22f * lp.scale, 0.36f * lp.scale}, C(1.0f, 0.86f, 0.56f, 1.0f), 0, 0, 63);
-        solid.addBox({lp.x, y0 + 5.42f * lp.scale, lp.z}, {0.66f * lp.scale, 0.10f * lp.scale, 0.46f * lp.scale}, C(0.20f, 0.21f, 0.24f, 1.0f), 0, 0, 63);
-    }
-    for (const auto& um : plan.umbrellas) {
-        const float y0 = city::SIDEWALK_Y;
-        solid.addBox({um.x, y0 + 1.3f, um.z}, {0.09f, 2.6f, 0.09f}, C(0.85f, 0.82f, 0.78f), 0, 0, 63);
-        solid.addCylinder({um.x, y0 + 2.35f, um.z}, um.radius, 0.10f, 0.65f, 8, C(um.r, um.g, um.b, 1.0f), true);
-        solid.addBox({um.x, y0 + 0.72f, um.z}, {1.15f, 0.08f, 1.15f}, C(0.90f, 0.86f, 0.78f), 0, 0, 63);
-    }
-
     // 广场灯串（主街两旁庭院灯之间连一道柔和暖灯串曲线）
-    for (float bz : {-168.0f, -56.0f, 56.0f, 168.0f}) {
+    for (int kb = citycfg::ROAD_GRID_MIN; kb < citycfg::ROAD_GRID_MAX; ++kb) {
+        const float bz = (static_cast<float>(kb) + 0.5f) * 112.0f;
         const float zLine = bz + 44.6f;
-        for (float x = -205.0f; x < 205.0f; x += 3.2f) {
+        if (sector != nullptr && (zLine < sector->minZ || zLine > sector->maxZ)) continue;
+        const float xBegin = -(townHalf - 19.0f), xEnd = townHalf - 19.0f;
+        int firstStep = 0;
+        if (sector != nullptr) firstStep = std::max(0, static_cast<int>(std::ceil((sector->minX - xBegin) / 3.2f)));
+        for (int step = firstStep; ; ++step) {
+            const float x = xBegin + step * 3.2f;
+            if (x >= xEnd || (sector != nullptr && x > sector->maxX)) break;
             // 只在小段街区边界间点缀，避免跨整条街形成重复蛛网：每段 24m 间隔断开
             const float local = std::fmod(x + 1000.0f, 48.0f);
             if (local > 28.0f) continue;
@@ -592,11 +690,49 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
         }
     }
 
-    for (const auto& f : plan.fountains) addFountain(solid, emissive, f);
-    for (const auto& ct : plan.clockTowers) addClockTower(solid, emissive, ct);
+}
 
-    // 远山剪影已画进天空球贴图（createSkySurface 双层谐波山脊），这里不再堆 3D 圆柱远山以免雾中露出色块
+} // namespace
 
+TownStaticMeshes buildTownGroundMeshes() {
+    TownStaticMeshes out{};
+    MeshBuilder solid;
+    appendGroundMesh(solid);
+    out.solid = solid.toPackedMesh();
+    return out;
+}
+
+// 全城道路接口（保留给小规模场景/测试；流式游戏只常驻地面，道路随分桶建拆）
+TownStaticMeshes buildTownRoadMeshes(const city::CuratedTownPlan& plan) {
+    TownStaticMeshes out{};
+    MeshBuilder road, walk, solid, emissive;
+    appendRoadMeshes(plan, nullptr, road, walk, solid, emissive);
+    out.road = road.toPackedMesh();
+    out.walk = walk.toPackedMesh();
+    out.solid = solid.toPackedMesh();
+    out.emissive = emissive.toPackedMesh();
+    return out;
+}
+
+// 单个空间分桶的外观网格（近距精细 / 远距粗 LOD，随玩家距离建拆）
+TownStaticMeshes buildSectorMeshes(const city::CuratedTownPlan& plan, const city::TownSector& sec, bool detailed) {
+    TownStaticMeshes out{};
+    MeshBuilder road, walk, solid, emissive;
+    appendRoadMeshes(plan, &sec, road, walk, solid, emissive);
+    appendSectorMeshes(sec, detailed, solid, emissive);
+    out.road = road.toPackedMesh();
+    out.walk = walk.toPackedMesh();
+    out.solid = solid.toPackedMesh();
+    out.emissive = emissive.toPackedMesh();
+    return out;
+}
+
+// 全城一次性合并（保留给测试与小规模场景；流式模式请用 buildTownRoadMeshes + buildSectorMeshes）
+TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
+    TownStaticMeshes out{};
+    MeshBuilder road, walk, solid, emissive;
+    appendRoadMeshes(plan, nullptr, road, walk, solid, emissive);
+    for (const auto& sec : plan.sectors) appendSectorMeshes(sec, true, solid, emissive);
     out.road = road.toPackedMesh();
     out.walk = walk.toPackedMesh();
     out.solid = solid.toPackedMesh();
