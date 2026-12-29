@@ -8,6 +8,7 @@
 #include "ecs/System.h"
 #include "SDL3/SDL_events.h"
 
+class MyJoystickBridge;
 
 class CameraControlSystem :public ecs::System{
 private:
@@ -15,8 +16,11 @@ private:
     size_t buttonSubscribeId{};
     size_t wheelSubscribeId{};
     bool rightMouseDown = false;
+    MyJoystickBridge* joystickBridge = nullptr;
 
 public:
+    explicit CameraControlSystem(MyJoystickBridge* joystickBridge = nullptr);
+
     Entity camera{};
 
     void rotateCamera(const SDL_MouseMotionEvent &event);

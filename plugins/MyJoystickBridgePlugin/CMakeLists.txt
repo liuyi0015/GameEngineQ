@@ -10,11 +10,10 @@ if(MSVC)
     set(MY_CORE_DLL
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-vs/MyJoystickCore.dll")
 elseif(MINGW)
-    # 预留位置：放入 MinGW 版 MyJoystickCore 文件后，本插件会自动恢复启用。
     set(MY_CORE_IMPLIB
             "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-mingw/libMyJoystickCore.dll.a")
     set(MY_CORE_DLL
-            "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-mingw/MyJoystickCore.dll")
+            "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/MyJoystickCore/win-x64-mingw/libMyJoystickCore.dll")
 endif()
 
 if(NOT MY_CORE_IMPLIB OR NOT EXISTS "${MY_CORE_IMPLIB}")

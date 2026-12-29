@@ -110,6 +110,9 @@ SDL_AppResult SDLCALL SDL_AppEvent(void* appstate, SDL_Event* event) {
 	if (!event) {
 		return SDL_APP_CONTINUE;
 	}
+	if (appstate) {
+		static_cast<DemogameApplication*>(appstate)->handleSDLEvent(*event);
+	}
 	if (event->type == SDL_EVENT_QUIT) {
 		return SDL_APP_SUCCESS;
 	}

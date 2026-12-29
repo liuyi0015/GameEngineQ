@@ -128,10 +128,7 @@ static SDL_GPUBuffer* uploadVertexData(SDL_GPUDevice* device,
     throw std::runtime_error("Upload3DPass: 不支持的顶点类型（仅支持 ColorVertex3D 或 Vertex3D）");
 }
 
-static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::vector<Indice>& indices) {
-    if (indices.empty()) {
-        return nullptr;
-    }
+static std::vector<uint32_t> flattenIndices(const std::vector<Indice>& indices) {
     // glm::ivec3 显式展开为连续 uint32 索引流，避免向量对齐填充导致索引错位
     std::vector<uint32_t> flatIndices;
     flatIndices.reserve(indices.size() * 3);
@@ -140,6 +137,12 @@ static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::v
         flatIndices.push_back(static_cast<uint32_t>(tri.y));
         flatIndices.push_back(static_cast<uint32_t>(tri.z));
     }
+    return flatIndices;
+}
+
+static SDL_GPUBuffer *uploadIndexToNewBuffer(SDL_GPUDevice *device, const std::vector<Indice>& indices) {
+    if (indices.empty()) return nullptr;
+    const std::vector<uint32_t> flatIndices = flattenIndices(indices);
     const size_t bytes = flatIndices.size() * sizeof(uint32_t);
     SDL_GPUBuffer* indexBuffer = createBufferWithBytes(device, SDL_GPU_BUFFERUSAGE_INDEX, bytes);
     uploadToBuffer(device, indexBuffer, 0, flatIndices.data(), bytes);
@@ -163,38 +166,64 @@ void Upload3DPass::uploadData(ecs::Scene *scene,std::unordered_map<Entity, Drawa
         }
     }
 
-    // 2) 增量同步：仅对新增实体或顶点数发生变化的实体上传顶点/索引，避免每帧重复上传静态网格
+    // 2) 增量同步：静态网格继续零开销复用；动态网格按显式版本重传，容量足够时复用原 GPU Buffer。
     for (const Entity entity : ecs::getEntities<Drawable3DFlag>(scene)) {
         auto* drawableFlag = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
         if (drawableFlag == nullptr) continue;
 
         const Mesh& mesh = drawableFlag->mesh;
         const size_t newVertexCount = mesh.vertexCount();
+        const size_t newIndexCount = mesh.indices.size() * 3;
         const auto existing = drawableMeshes.find(entity);
         if (existing != drawableMeshes.end() && existing->second.vertexCount == newVertexCount &&
+            existing->second.indexCount == newIndexCount && existing->second.revision == mesh.revision &&
+            existing->second.indexRevision == mesh.indexRevision &&
             (existing->second.vertexStride == mesh.packedStride || !mesh.hasPackedVertices())) {
-            continue; // 网格未变，复用已有 GPU 缓冲
+            continue;
         }
 
-        DrawableGPUMesh gpuMesh{};
-        if (mesh.hasPackedVertices()) {
-            gpuMesh.vertexBuffer = uploadPackedVertexData(device, mesh.packedVertices, mesh.packedStride,
-                                                          gpuMesh.vertexCount, gpuMesh.vertexStride);
+        DrawableGPUMesh gpuMesh = existing != drawableMeshes.end() ? existing->second : DrawableGPUMesh{};
+        const bool reuseVertexBuffer = existing != drawableMeshes.end() && mesh.hasPackedVertices() &&
+            gpuMesh.vertexBuffer != nullptr && gpuMesh.vertexStride == mesh.packedStride &&
+            gpuMesh.vertexCapacityBytes >= mesh.packedVertices.size();
+        if (reuseVertexBuffer) {
+            uploadToBuffer(device, gpuMesh.vertexBuffer, 0, mesh.packedVertices.data(), mesh.packedVertices.size());
+            gpuMesh.vertexCount = newVertexCount;
+            gpuMesh.vertexStride = mesh.packedStride;
         } else {
-            gpuMesh.vertexBuffer = uploadVertexData(device, mesh.vertices,
-                                                    gpuMesh.vertexCount, gpuMesh.vertexStride);
+            SDL_GPUBuffer* oldVertexBuffer = gpuMesh.vertexBuffer;
+            gpuMesh.vertexBuffer = nullptr;
+            if (mesh.hasPackedVertices()) {
+                gpuMesh.vertexBuffer = uploadPackedVertexData(device, mesh.packedVertices, mesh.packedStride,
+                                                              gpuMesh.vertexCount, gpuMesh.vertexStride);
+            } else {
+                gpuMesh.vertexBuffer = uploadVertexData(device, mesh.vertices,
+                                                        gpuMesh.vertexCount, gpuMesh.vertexStride);
+            }
+            gpuMesh.vertexCapacityBytes = newVertexCount * gpuMesh.vertexStride;
+            if (oldVertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, oldVertexBuffer);
         }
         gpuMesh.vertexOffset = 0;
-        gpuMesh.indexBuffer = uploadIndexToNewBuffer(device, drawableFlag->mesh.indices);
-        gpuMesh.indexCount = drawableFlag->mesh.indices.size() * 3;
+        gpuMesh.revision = mesh.revision;
+
+        if (existing == drawableMeshes.end() || gpuMesh.indexCount != newIndexCount ||
+            gpuMesh.indexRevision != mesh.indexRevision) {
+            const size_t newIndexBytes = newIndexCount * sizeof(uint32_t);
+            if (gpuMesh.indexBuffer != nullptr && gpuMesh.indexCapacityBytes >= newIndexBytes && newIndexBytes > 0) {
+                const std::vector<uint32_t> flatIndices = flattenIndices(mesh.indices);
+                uploadToBuffer(device, gpuMesh.indexBuffer, 0, flatIndices.data(), newIndexBytes);
+            } else {
+                SDL_GPUBuffer* oldIndexBuffer = gpuMesh.indexBuffer;
+                gpuMesh.indexBuffer = uploadIndexToNewBuffer(device, mesh.indices);
+                gpuMesh.indexCapacityBytes = newIndexBytes;
+                if (oldIndexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, oldIndexBuffer);
+            }
+            gpuMesh.indexCount = newIndexCount;
+            gpuMesh.indexRevision = mesh.indexRevision;
+        }
         gpuMesh.indexOffset = 0;
 
-        if (existing != drawableMeshes.end()) {
-            if (existing->second.vertexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, existing->second.vertexBuffer);
-            if (existing->second.indexBuffer != nullptr) SDL_ReleaseGPUBuffer(device, existing->second.indexBuffer);
-            existing->second = gpuMesh;
-        } else {
-            drawableMeshes.emplace(entity, gpuMesh);
-        }
+        if (existing != drawableMeshes.end()) existing->second = gpuMesh;
+        else drawableMeshes.emplace(entity, gpuMesh);
     }
 }

@@ -18,16 +18,28 @@
 #include "SDL3/SDL_gpu.h"
 
 #include "MaterialShaderUtil.h"
+#include "Render3DMath.h"
 #include "SceneLights.h"
 
 static SDL_GPUGraphicsPipeline *create3DPipeline(SDL_GPUDevice *device, SDL_Window *window,
                                                  const char *vertPath, const char *fragPath,
                                                  Uint32 numFragUniforms, Uint32 numFragSamplers,
-                                                 Uint32 vertexStride) {
-    // 渲染管线创建（1）输出目标格式定义，这里就是接受颜色
+                                                 Uint32 vertexStride, int blendMode, bool depthWrite) {
+    // blendMode：0 不透明；1 Alpha；2 Additive。粒子保持深度测试，但禁止写深度。
+    SDL_GPUColorTargetBlendState blendState{};
+    if (blendMode != 0) {
+        blendState.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+        blendState.dst_color_blendfactor = blendMode == 1
+            ? SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA : SDL_GPU_BLENDFACTOR_ONE;
+        blendState.color_blend_op = SDL_GPU_BLENDOP_ADD;
+        blendState.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        blendState.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        blendState.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+        blendState.enable_blend = true;
+    }
     SDL_GPUColorTargetDescription colorTargetDesc = {
         .format = SDL_GetGPUSwapchainTextureFormat(device, window),
-        .blend_state = SDL_GPU_BLENDFACTOR_INVALID// 后续可以在这里启用混合
+        .blend_state = blendState
     };
     // ----目标信息创建
     SDL_GPUGraphicsPipelineTargetInfo targetInfo = {
@@ -122,9 +134,9 @@ static SDL_GPUGraphicsPipeline *create3DPipeline(SDL_GPUDevice *device, SDL_Wind
         .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .rasterizer_state = rasterizerState,
         .depth_stencil_state = {
-            .compare_op = SDL_GPU_COMPAREOP_LESS,
+            .compare_op = SDL_GPU_COMPAREOP_GREATER,
             .enable_depth_test = true,
-            .enable_depth_write = true
+            .enable_depth_write = depthWrite
         },
         .target_info = targetInfo
     };
@@ -153,8 +165,8 @@ static MVP collectMVP(ecs::Scene* scene,Entity entity,Entity camera) {
     auto modelMatrix=TransformSceneUtil::computeLocalToWorldMatrix(*transformComp,scene);
     auto cameraWorldMatrix = TransformSceneUtil::computeLocalToWorldMatrix(*cameraTransformComp, scene);
     auto viewMatrix = glm::inverse(cameraWorldMatrix);
-    // SDL GPU 使用 [0, 1] 深度范围，不能使用 GLM 默认的 [-1, 1] 投影。
-    auto projectMatrix=glm::perspectiveRH_ZO(glm::radians(cameraComp->fov), cameraComp->a, cameraComp->nearZ, cameraComp->farZ);
+    // 主相机使用 Reverse-Z，近处映射为 1、远处映射为 0，配合 GREATER 与 clear_depth=0。
+    auto projectMatrix = makeReverseZPerspective(cameraComp->fov, cameraComp->a, cameraComp->nearZ, cameraComp->farZ);
     MVP mvpMatrix={modelMatrix,viewMatrix,projectMatrix};
     return mvpMatrix;
 }
@@ -189,6 +201,8 @@ namespace {
         Uint32 numFragSamplers;
         Uint32 vertexStride;               // 顶点字节步长：28（ColorVertex3D）或 48（Vertex3D）
         std::array<float, 16> defaultParams; // 3D 光照/材质参数块 4 个 vec4（64B）
+        int blendMode = 0;                 // 0 不透明；1 Alpha；2 Additive
+        bool depthWrite = true;
     };
 
     // 与 engine/assets/shader 编译产物对应；贴图采样器固定 set=2,binding=0，参数块固定 set=3,binding=0。
@@ -217,6 +231,10 @@ namespace {
          {1, 1, 1, 1,   0, 0, 0, 32.0f, 0, 0, 0, 0.35f,  0, 0, 0, 0}},
         {"3d_tex_unlit",   "assets/shader/3d_tex.vert.spv",   "assets/shader/3d_tex_unlit.frag.spv",    1, 1, 48,
          {1.0f, 1.0f, 1.0f, 1.0f,     0, 0, 0, 0,                   0, 8, 24, 0,                   0, 0, 0, 0}},
+        {"3d_particle_alpha", "assets/shader/3d_tex.vert.spv", "assets/shader/3d_particle.frag.spv",    1, 1, 48,
+         {1.0f, 1.0f, 1.0f, 1.0f}, 1, false},
+        {"3d_particle_additive", "assets/shader/3d_tex.vert.spv", "assets/shader/3d_particle.frag.spv", 1, 1, 48,
+         {1.0f, 1.0f, 1.0f, 1.0f}, 2, false},
         // 带线性距离雾的多光源管线：p0=RGBA叠色，p2.rgb=雾色，p3.x/y=雾起止距离（surface 传 nullptr 自动用白图走顶点色）
         {"3d_tex_lambert_fog", "assets/shader/3d_tex.vert.spv", "assets/shader/3d_tex_lambert_fog.frag.spv", 2, 1, 48,
          {1, 1, 1, 1, 0, 0, 0, 0, 0.93f, 0.66f, 0.50f, 0, 65.0f, 185.0f, 0, 0}},
@@ -289,7 +307,7 @@ SDL_GPUGraphicsPipeline* Render3DPass::getOrCreatePipeline(const std::string& na
     }
     SDL_GPUGraphicsPipeline* pipe = create3DPipeline(
         device, window, spec->vertPath, spec->fragPath, spec->numFragUniforms,
-        spec->numFragSamplers, spec->vertexStride);
+        spec->numFragSamplers, spec->vertexStride, spec->blendMode, spec->depthWrite);
     if (pipe == nullptr) {
         throw std::runtime_error("3D 渲染管线创建失败: " + name);
     }
@@ -487,7 +505,7 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
     };
     SDL_GPUDepthStencilTargetInfo depthTargetInfo = {
         .texture = depthTexture,
-        .clear_depth = 1.0f,
+        .clear_depth = 0.0f,
         .load_op = SDL_GPU_LOADOP_CLEAR,
         .store_op = SDL_GPU_STOREOP_DONT_CARE,
         .stencil_load_op = SDL_GPU_LOADOP_DONT_CARE,
@@ -508,17 +526,18 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
 
     SDL_GPURenderPass* renderPass = SDL_BeginGPURenderPass(commandBuffer, &colorTargetInfo, 1, &depthTargetInfo);
     SDL_GPUGraphicsPipeline* boundPipeline = nullptr;
-    for (auto entity:all3d) {
+    auto drawEntity = [&](Entity entity) {
         auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
-        if (drawable == nullptr || !isEntityDrawableEnabled(scene, entity)) continue;
+        if (drawable == nullptr || !isEntityDrawableEnabled(scene, entity)) return;
         const auto meshIt = drawableMeshes.find(entity);
         if (meshIt == drawableMeshes.end() || meshIt->second.indexBuffer == nullptr ||
             meshIt->second.indexCount == 0) {
-            continue; // 尚未上传 GPU 网格的实体跳过，不用 at() 抛异常
+            return; // 尚未上传 GPU 网格的实体跳过，不用 at() 抛异常
         }
 
         const std::string pipelineName = resolveShaderPipelineName(drawable->material, "3d_color");
-        const Pipeline3DSpec* spec = findPipeline3DSpec(pipelineName); // getOrCreatePipeline 内已校验非空
+        const Pipeline3DSpec* spec = findPipeline3DSpec(pipelineName);
+        if (spec == nullptr) throw std::runtime_error("未知的 3D shader_pipeline 名称: " + pipelineName);
         if (meshIt->second.vertexStride != spec->vertexStride) {
             std::ostringstream oss;
             oss << "3D 管线 " << pipelineName << " 要求顶点步长 " << spec->vertexStride
@@ -527,27 +546,26 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
             throw std::runtime_error(oss.str());
         }
 
-        // 绑定渲染管线（同一管线连续绘制时不重复 Bind）
         SDL_GPUGraphicsPipeline* pipe = getOrCreatePipeline(pipelineName);
         if (pipe != boundPipeline) {
             SDL_BindGPUGraphicsPipeline(renderPass, pipe);
             boundPipeline = pipe;
         }
 
-        // 绑定顶点缓冲区
         SDL_GPUBufferBinding vboBinding = {
             .buffer = meshIt->second.vertexBuffer,
             .offset = meshIt->second.vertexOffset
         };
         SDL_BindGPUVertexBuffers(renderPass, 0, &vboBinding, 1);
-        //绑定索引缓冲区
         SDL_GPUBufferBinding iboBinding = {
             .buffer = meshIt->second.indexBuffer,
             .offset = meshIt->second.indexOffset,
         };
         SDL_BindGPUIndexBuffer(renderPass, &iboBinding, SDL_GPU_INDEXELEMENTSIZE_32BIT);
 
-        MVP mvp=collectMVP(scene,entity,camera);
+        MVP mvp = collectMVP(scene, entity, camera);
+        // 粒子顶点已由 Particle3DSystem 生成为世界坐标，发射器 Transform 只决定新粒子的发射位置。
+        if (spec->blendMode != 0) mvp.model = glm::mat4(1.0f);
         SDL_PushGPUVertexUniformData(commandBuffer, 0, &mvp, sizeof(MVP));
         if (spec->numFragUniforms > 0) {
             const std::array<float, 16> params = resolveFragParams(drawable->material, spec->defaultParams);
@@ -568,10 +586,28 @@ void Render3DPass::draw(ecs::Scene *scene,SDL_GPUTexture* targetTexture,SDL_GPUC
                 SDL_BindGPUFragmentSamplers(renderPass, 0, &textureBinding, 1);
             }
         }
-        // 三角形绘制: 绘制图元，一个索引结构体对应3个数字
         SDL_DrawGPUIndexedPrimitives(renderPass, static_cast<Uint32>(meshIt->second.indexCount), 1, 0, 0, 0);
+    };
+
+    std::vector<Entity> transparentEntities;
+    for (const Entity entity : all3d) {
+        const auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene, entity);
+        if (drawable == nullptr) continue;
+        const Pipeline3DSpec* spec = findPipeline3DSpec(resolveShaderPipelineName(drawable->material, "3d_color"));
+        if (spec != nullptr && spec->blendMode != 0) transparentEntities.push_back(entity);
+        else drawEntity(entity); // 所有现有不透明物体保持先画
     }
-    // 结束渲染过程
+    const auto viewDepth = [&](Entity entity) {
+        const auto* transform = ecs::getComponentPtr<Transform3DComp>(scene, entity);
+        if (transform == nullptr) return 0.0f;
+        const glm::mat4 world = TransformSceneUtil::computeLocalToWorldMatrix(*transform, scene);
+        const glm::vec3 delta = glm::vec3(world[3]) - camPos;
+        return glm::dot(delta, delta);
+    };
+    std::sort(transparentEntities.begin(), transparentEntities.end(), [&](Entity a, Entity b) {
+        return viewDepth(a) > viewDepth(b);
+    });
+    for (const Entity entity : transparentEntities) drawEntity(entity);
     SDL_EndGPURenderPass(renderPass);
 
 }

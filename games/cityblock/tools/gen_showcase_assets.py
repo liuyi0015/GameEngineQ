@@ -782,6 +782,28 @@ def build_electronics():
             sound_effect("piano.wav", text="♪ 合成器响起清亮的琶音——耳机里循环了整晚的旋律原来在这里。"),
         ], state=0, radius=2.2),
     }
+    # 常开故障插排：独立非碰撞小预制体，粒子发射器由 CityApplication 按实例绑定。
+    # 局部 +Z 是插孔正面；火花原点取 (0, 0.16, 0.16)，位于外壳之外。
+    sparking_strip_parts = [
+        B(0, 0.075, 0, 0.64, 0.15, 0.10, "#C9C5B8", solid=False),
+        B(0, 0.075, 0.055, 0.58, 0.115, 0.012, "#EEE9D9", solid=False),
+    ]
+    for x in (-0.19, 0.0):
+        sparking_strip_parts += [
+            B(x - 0.026, 0.078, 0.064, 0.014, 0.052, 0.008, BLACK, solid=False),
+            B(x + 0.026, 0.078, 0.064, 0.014, 0.052, 0.008, BLACK, solid=False),
+            B(x, 0.035, 0.064, 0.035, 0.012, 0.008, BLACK, solid=False),
+        ]
+    sparking_strip_parts += [
+        B(0.23, 0.075, 0.066, 0.075, 0.065, 0.014, "#FF6048", unlit=True, solid=False),
+        B(-0.39, 0.055, -0.01, 0.18, 0.035, 0.035, DARK, solid=False),
+        B(-0.47, -0.16, -0.01, 0.035, 0.42, 0.035, DARK, solid=False),
+        B(-0.11, 0.145, 0.075, 0.055, 0.018, 0.018, "#FFF0A8", unlit=True, solid=False),
+    ]
+    sparking_strip = {
+        "parts": sparking_strip_parts,
+        "lights": [{"id": "arc", "offset": [0, 0.18, 0.16], "color": "#FFB45C", "intensity": 0.35, "range": 1.8}],
+    }
     return P([
         ("desk_pc_setup", desk_pc),
         ("tv_crt_retro", crt_tv),
@@ -790,6 +812,7 @@ def build_electronics():
         ("turntable_vinyl", turntable),
         ("piano_upright", piano),
         ("synth_keyboard", synth),
+        ("power_strip_sparking", sparking_strip),
     ])
 
 
@@ -1772,6 +1795,10 @@ def build_floors_1_and_2(s: SceneBuilder):
     s.wall("plant_pink_pot", f, 0, "S", along=1.9, depth=0.78)
     s.wall("poster_cat", f, 0, "E", along=1.9, depth=0.05, dy=1.25)
     s.wall("shoe_rack_entry", f, 0, "W", along=-1.9, depth=0.34)  # 放购物篮架在西墙北段（门 z=11.6 远离）
+
+    # 正门内侧走廊左墙：B 到正门后直走进楼即可看到持续电弧火花，不需要交互触发。
+    s.add("power_strip_sparking", f, dx=0.13, dz=19.0, yaw=90, room=None, pos_mode="local", dy=1.05,
+          iid="mint_entry_sparking_power_strip")
 
     # L1 房东收发室（门默认关着，引导体验 E 开门）
     s.title(f, 1, "房东的收发小站")

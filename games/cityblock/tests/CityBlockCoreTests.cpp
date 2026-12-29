@@ -20,6 +20,7 @@
 #include "InteriorAudit.h"
 #include "TownPlan.h"
 #include "WalkPhysics.h"
+#include "physics/Raycast3D.h"
 #include "terrain/TerrainMap.h"
 #include "terrain/TerrainSurvey.h"
 #include "terrain/Vegetation.h"
@@ -114,6 +115,48 @@ TEST_CASE("city/collision pushes circle out of building AABB and slides along wa
         CHECK_TRUE(slideCar.x <= -1.3f + 1e-3f); // 不会穿进墙里
     }
     CHECK_TRUE(slideCar.z < 9.0f); // 沿墙向前滑动了
+}
+
+TEST_CASE("city/interaction ray rejects wall occlusion and ignores the target collider") {
+    const Vec3f eye{0.0f, 1.66f, 2.0f};
+    const Vec3f focus{0.0f, 1.0f, -2.0f};
+    const Box3 targetBox{-0.6f, 0.0f, -2.1f, 0.6f, 2.0f, -1.9f};
+    const Box3 wall{-1.0f, 0.0f, -0.1f, 1.0f, 2.5f, 0.1f};
+    const Box3 wallBehindTarget{-1.0f, 0.0f, -3.1f, 1.0f, 2.5f, -2.9f};
+    const Box3 highLintel{-1.0f, 2.2f, -0.1f, 1.0f, 2.5f, 0.1f};
+
+    const auto ray = gameengine::makeSegmentRay3f(
+        {eye.x, eye.y, eye.z}, {focus.x, focus.y, focus.z});
+    const auto ignoreTarget = [&targetBox](const Box3& box) {
+        return box.minX == targetBox.minX && box.minY == targetBox.minY && box.minZ == targetBox.minZ &&
+               box.maxX == targetBox.maxX && box.maxY == targetBox.maxY && box.maxZ == targetBox.maxZ;
+    };
+    CHECK_FALSE(gameengine::raycastClosestAabb(ray, std::vector<Box3>{targetBox}, ignoreTarget).hit);
+    CHECK_TRUE(gameengine::raycastClosestAabb(ray, std::vector<Box3>{targetBox}).hit);
+    const auto wallHit = gameengine::raycastClosestAabb(
+        ray, std::vector<Box3>{wall, targetBox}, ignoreTarget);
+    CHECK_TRUE(wallHit.hit);
+    CHECK_EQ(wallHit.colliderIndex, static_cast<std::size_t>(0));
+    CHECK_FALSE(gameengine::raycastClosestAabb(
+        ray, std::vector<Box3>{wallBehindTarget, targetBox}, ignoreTarget).hit);
+    CHECK_FALSE(gameengine::raycastClosestAabb(
+        ray, std::vector<Box3>{highLintel, targetBox}, ignoreTarget).hit);
+}
+
+TEST_CASE("city/interaction effect origin leaves the target surface toward the viewer") {
+    const Vec3f focus{0.0f, 1.0f, 0.0f};
+    const Box3 targetBox{-0.6f, 0.0f, -0.2f, 0.6f, 2.0f, 0.2f};
+
+    const Vec3f front = interactionEffectOrigin(focus, {0.0f, 1.0f, 2.0f}, {targetBox});
+    CHECK_TRUE(front.z > targetBox.maxZ + 0.10f);
+    CHECK_NEAR(front.x, 0.0f, 1e-5f);
+    CHECK_NEAR(front.y, 1.0f, 1e-5f);
+
+    const Vec3f back = interactionEffectOrigin(focus, {0.0f, 1.0f, -2.0f}, {targetBox});
+    CHECK_TRUE(back.z < targetBox.minZ - 0.10f);
+
+    const Vec3f noCollider = interactionEffectOrigin(focus, {2.0f, 1.0f, 0.0f}, {});
+    CHECK_TRUE(noCollider.x > focus.x + 0.30f); // 橘猫等非实心交互物也不能把特效埋在原点
 }
 
 TEST_CASE("city/mission pickup -> delivery rewards money and spawns next pair; timeout reassigns") {
@@ -833,6 +876,18 @@ TEST_CASE("city/mint house prefab scene builds, doors swing with real colliders,
     CHECK_TRUE(found);
     std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(b, lib, sc);
     CHECK_TRUE(placed.size() >= 250);
+    const auto sparkStrip = std::find_if(placed.begin(), placed.end(), [](const city::PlacedPrefab& p) {
+        return p.instanceId == "mint_entry_sparking_power_strip";
+    });
+    CHECK_TRUE(sparkStrip != placed.end());
+    if (sparkStrip != placed.end()) {
+        CHECK_EQ(sparkStrip->prefabName, std::string("power_strip_sparking"));
+        CHECK_EQ(sparkStrip->floor, 1);
+        CHECK_EQ(sparkStrip->roomIndex, -1); // 正门内侧公共走廊
+        CHECK_TRUE(sparkStrip->solidBoxes.empty()); // 小插排不挡走廊
+        CHECK_TRUE(sparkStrip->def->parts.size() >= 10);
+        CHECK_EQ(sparkStrip->def->lights.size(), static_cast<size_t>(1));
+    }
     CHECK_EQ(auditBuildingStructure(b).size(), static_cast<size_t>(0));
 
     std::vector<Box3> openDoorBoxes;

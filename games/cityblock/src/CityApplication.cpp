@@ -21,6 +21,7 @@
 #include "ModelLoader.h"
 #include "Physics3DComponents.h"
 #include "Physics3DSystem.h"
+#include "Particle3DSystem.h"
 #include "core/Context.hpp"
 #include "core/AudioPlayer.h"
 #include "core/SurfaceLoader.h"
@@ -404,7 +405,7 @@ void CityApplication::init() {
     trimMat_ = makeFogLitMaterial(plasterTex);
     interiorMat_ = makeFogLitMaterial(plasterTex);
     if (auto it = interiorMat_.passRecipeMap.find("frag_params"); it != interiorMat_.passRecipeMap.end()) {
-        // 3D 无阴影贴图，室内会吃到穿过屋顶的太阳漫反射+补光；压低墙面反照率，叠加室内点光后峰值仍在 1 附近不裁蓝通道发黄绿
+        // 室内墙面使用较低反照率，避免局部点光与残余方向光叠加后过曝、裁掉蓝通道而发黄绿。
         if (auto* p = std::any_cast<std::array<float, 16>>(&it->second)) {
             (*p)[0] = 0.34f; (*p)[1] = 0.33f; (*p)[2] = 0.32f;
         }
@@ -422,12 +423,15 @@ void CityApplication::init() {
     auto renderSys = std::make_unique<SdlGpuRenderSystem>();
     auto textSys = std::make_unique<TextLabelSystem>();
     auto physSys = std::make_unique<Physics3DSystem>();
+    auto particleSys = std::make_unique<Particle3DSystem>();
     renderSystem_ = renderSys.get();
     textSystem_ = textSys.get();
     physics_ = physSys.get();
+    particleSystem_ = particleSys.get();
     ownedSystems_.push_back(std::move(renderSys));
     ownedSystems_.push_back(std::move(textSys));
     ownedSystems_.push_back(std::move(physSys));
+    ownedSystems_.push_back(std::move(particleSys));
 
     scene_ = std::make_unique<ecs::Scene>();
     prefabRuntime_ = std::make_unique<PrefabRuntime>(scene_.get(), interiorPropMat_, unlitMat_);
@@ -437,9 +441,31 @@ void CityApplication::init() {
     ecs::ExecutionOrders textOrd;
     textOrd.update_order = 10;
     ecs::addSystem(scene_.get(), textSystem_, textOrd);
+    ecs::ExecutionOrders particleOrd;
+    particleOrd.update_order = 20;
+    ecs::addSystem(scene_.get(), particleSystem_, particleOrd);
     ecs::ExecutionOrders drawOrd;
     drawOrd.draw_order = 100;
     ecs::addSystem(scene_.get(), renderSystem_, drawOrd);
+
+    // 可复用的交互火花发射器：每次成功交互只改变发射原点并 burst，不为每颗粒子创建实体。
+    interactionParticleEmitter_ = ecs::createEntity(scene_.get());
+    ecs::setComponent<ecs::Enabled>(scene_.get(), interactionParticleEmitter_, ecs::Enabled{true});
+    ecs::setComponent<Transform3DComp>(scene_.get(), interactionParticleEmitter_, Transform3DComp{});
+    Particle3DEmitterComp interactionFx;
+    interactionFx.capacity = 96;
+    interactionFx.seed = 20261228u;
+    interactionFx.emissionRate = 0.0f;
+    interactionFx.lifetimeMin = 0.65f;
+    interactionFx.lifetimeMax = 1.10f;
+    interactionFx.velocityMin = {-1.1f, 0.7f, -1.1f};
+    interactionFx.velocityMax = {1.1f, 2.0f, 1.1f};
+    interactionFx.sizeStart = 0.16f;
+    interactionFx.sizeEnd = 0.04f;
+    ecs::setComponent<Particle3DEmitterComp>(scene_.get(), interactionParticleEmitter_, interactionFx);
+    Drawable3DFlag particleDrawable;
+    particleDrawable.material = unlitMat_;
+    ecs::setComponent<Drawable3DFlag>(scene_.get(), interactionParticleEmitter_, particleDrawable);
 
     // 2) 光照：黄昏暖阳主平行光 + 冷蓝补光；室内灯光由动态点光源池按最近房间分配
     {
@@ -524,7 +550,6 @@ void CityApplication::init() {
     Camera3DComp cam3d{54.0f, 16.0f / 9.0f, 0.15f, 2800.0f, "swapchain"};
     cam3d.clearColor = glm::vec4(FOG_COLOR.x, FOG_COLOR.y, FOG_COLOR.z, 1.0f);
     ecs::setComponent<Camera3DComp>(scene_.get(), camera3d_, cam3d);
-
     camera2d_ = ecs::createEntity(scene_.get());
     ecs::setComponent<ecs::Enabled>(scene_.get(), camera2d_, ecs::Enabled{true});
     ecs::setComponent<Transform2DComp>(scene_.get(), camera2d_,
@@ -697,6 +722,7 @@ void CityApplication::loadCuratedTown() {
     std::vector<city::PlacedPrefab> placed = city::applyPrefabSceneToBuilding(master, prefabLib_, sc);
     showcaseBuildingUid_ = master.uid;
     showcasePlacedByUid_[showcaseBuildingUid_] = std::move(placed);
+    syncShowcaseParticleEffects();
     showcaseRoomTitles_.clear();
     for (const auto& kv : sc.roomTitles) showcaseRoomTitles_[kv.first] = kv.second;
     for (auto& sec : townPlan_.sectors) {
@@ -757,7 +783,7 @@ void CityApplication::loadCuratedTown() {
 
     // 只有大地围裙常驻；道路、人行道、标线都随分桶生成与卸载。
     TownStaticMeshes tm = buildTownGroundMeshes();
-    addStaticMesh(std::move(tm.solid), trimMat_);
+    groundEntity_ = addStaticMesh(std::move(tm.solid), trimMat_);
 
     // 全城地面物理盒只建一次（供纸箱/垃圾桶落地；动态道具只在近距分桶激活时生成）
     {
@@ -977,6 +1003,34 @@ void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
                     static_cast<int>(d2List.size()), buildingCount_, interiorsOn, tris, lightsOn,
                     prefabRuntime_ ? static_cast<int>(prefabRuntime_->spawnedInstanceCount()) : 0,
                     prefabRuntime_ ? static_cast<int>(prefabRuntime_->trackedInstanceCount()) : 0);
+        if (forcePrint) {
+            int roadAlive = 0, roadEnabled = 0, roadEmpty = 0;
+            for (const LoadedChunk* ch : generatedChunks_) {
+                if (ch->roadEntity == 0 || !ecs::isEntityAlive(scene_.get(), ch->roadEntity)) continue;
+                ++roadAlive;
+                const auto* enabled = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), ch->roadEntity);
+                if (enabled == nullptr || enabled->value) ++roadEnabled;
+                const auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene_.get(), ch->roadEntity);
+                if (drawable == nullptr || drawable->mesh.vertexCount() == 0 || drawable->mesh.indices.empty()) ++roadEmpty;
+            }
+            std::printf("[RenderDiag] 道路实体=%d 启用=%d 空网格=%d\n",
+                        roadAlive, roadEnabled, roadEmpty);
+            if (powerStripParticleEmitter_ != 0 && ecs::isEntityAlive(scene_.get(), powerStripParticleEmitter_)) {
+                const auto* tr = ecs::getComponentPtr<Transform3DComp>(scene_.get(), powerStripParticleEmitter_);
+                const auto* drawable = ecs::getComponentPtr<Drawable3DFlag>(scene_.get(), powerStripParticleEmitter_);
+                const auto* enabled = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), powerStripParticleEmitter_);
+                const glm::vec3 pos = tr != nullptr ? tr->transform.position : glm::vec3{0.0f};
+                std::printf("[SparkDiag] 实体=%u 启用=%d 存活粒子=%zu 位置=(%.3f,%.3f,%.3f) 顶点=%zu 三角=%zu revision=%u\n",
+                            powerStripParticleEmitter_, enabled == nullptr || enabled->value,
+                            particleSystem_->aliveCount(powerStripParticleEmitter_), pos.x, pos.y, pos.z,
+                            drawable != nullptr ? drawable->mesh.vertexCount() : size_t{0},
+                            drawable != nullptr ? drawable->mesh.indices.size() : size_t{0},
+                            drawable != nullptr ? drawable->mesh.revision : 0u);
+            } else {
+                std::printf("[SparkDiag] 发射器不存在\n");
+            }
+            std::fflush(stdout);
+        }
     }
 }
 
@@ -1091,6 +1145,7 @@ void CityApplication::fixed_update(double deltaTime) {
         if (InputState::isDown(SDL_SCANCODE_A) || InputState::isDown(SDL_SCANCODE_LEFT)) steer -= 1.0f;
         const bool handbrake = InputState::isDown(SDL_SCANCODE_SPACE);
         if (devTool_ && devTool_->isCapturingText()) { throttle = 0.0f; steer = 0.0f; } // 备注打字期间不踩油门/转向
+        if (diagAutoThrottle_) throttle = 1.0f; // 临时诊断：稳定持续油门，定位后移除
 
         city::stepCar(car_, throttle, steer, handbrake, deltaTime);
         refreshCarObstacles();
@@ -1390,6 +1445,63 @@ void CityApplication::handleEvent(const SDL_Event& event) {
     }
 }
 
+void CityApplication::updateRenderDiagnostics(double deltaTime) {
+    // 临时道路 A/B：F8 切换下层绿地；阴影与后处理已撤回。
+    if (InputState::isPressed(SDL_SCANCODE_F8)) {
+        if (auto* enabled = ecs::getComponentPtr<ecs::Enabled>(scene_.get(), groundEntity_)) {
+            enabled->value = !enabled->value;
+            setToast(enabled->value ? "诊断：绿地开启" : "诊断：绿地关闭", 1.5f);
+        }
+    }
+    if (InputState::isPressed(SDL_SCANCODE_F10)) {
+        diagAutoThrottle_ = !diagAutoThrottle_;
+        setToast(diagAutoThrottle_ ? "诊断：持续油门开启" : "诊断：持续油门关闭", 1.5f);
+    }
+    if (InputState::isPressed(SDL_SCANCODE_F9)) {
+        if (auto* fx = ecs::getComponentPtr<Particle3DEmitterComp>(scene_.get(), powerStripParticleEmitter_)) {
+            fx->blendMode = fx->blendMode == Particle3DBlendMode::Additive
+                ? Particle3DBlendMode::Alpha : Particle3DBlendMode::Additive;
+            setToast(fx->blendMode == Particle3DBlendMode::Additive ? "诊断：加法火花" : "诊断：透明火花", 1.5f);
+        }
+    }
+    if (InputState::isPressed(SDL_SCANCODE_P)) {
+        updateDebugStats(deltaTime, true);
+        // 等本帧上传和绘制提交后再读缓存，避免把新建道路的首帧误判为 GPU 缺失。
+        roadDiagRequested_ = true;
+    }
+}
+
+void CityApplication::toggleDebugPause() {
+    debugPaused_ = !debugPaused_;
+    debugStepRequested_ = false;
+    setToast(debugPaused_ ? "帧调试：已暂停（F12 单帧，F11 继续）" : "帧调试：继续运行", 3.2f);
+    updateHud();
+    std::printf("[FrameStep] %s | car=(%.3f,%.3f) speed=%.3f yaw=%.3f\n",
+                debugPaused_ ? "暂停" : "继续", car_.x, car_.z, car_.speed, car_.yawDeg);
+    std::fflush(stdout);
+}
+
+void CityApplication::requestDebugStep() {
+    if (debugPaused_) debugStepRequested_ = true;
+}
+
+bool CityApplication::consumeDebugStep() {
+    if (!debugPaused_ || !debugStepRequested_) return false;
+    debugStepRequested_ = false;
+    std::printf("[FrameStep] 单帧 | car=(%.3f,%.3f) speed=%.3f yaw=%.3f\n",
+                car_.x, car_.z, car_.speed, car_.yawDeg);
+    std::fflush(stdout);
+    return true;
+}
+
+void CityApplication::updatePausedDiagnostics() {
+    if (!debugPaused_) return;
+    updateRenderDiagnostics(0.0);
+    updateHud();
+    // 暂停只冻结游戏逻辑；文字属于表现层，立即刷新才能显示本次“暂停/继续”和 A/B 状态。
+    if (textSystem_ != nullptr) textSystem_->update(0.0);
+}
+
 void CityApplication::update(double deltaTime) {
     if (quitFlag_ || !scene_) return;
     totalTime_ += deltaTime;
@@ -1461,7 +1573,7 @@ void CityApplication::update(double deltaTime) {
     }
 
     if (InputState::isPressed(SDL_SCANCODE_F3)) debugHudVisible_ = !debugHudVisible_;
-    if (InputState::isPressed(SDL_SCANCODE_P)) updateDebugStats(deltaTime, true);
+    updateRenderDiagnostics(deltaTime);
     } // end if (!toolInputBlock)
     updateDebugStats(deltaTime);
 
@@ -1692,6 +1804,60 @@ void CityApplication::teleportToShowcaseDoor() {
     }
 }
 
+void CityApplication::syncShowcaseParticleEffects() {
+    if (particleSystem_ == nullptr) return;
+    if (powerStripParticleEmitter_ != 0 && !ecs::isEntityAlive(scene_.get(), powerStripParticleEmitter_)) {
+        powerStripParticleEmitter_ = 0;
+    }
+
+    const city::PlacedPrefab* strip = nullptr;
+    const auto placedIt = showcasePlacedByUid_.find(showcaseBuildingUid_);
+    if (placedIt != showcasePlacedByUid_.end()) {
+        for (const auto& placed : placedIt->second) {
+            if (placed.prefabName == "power_strip_sparking") {
+                strip = &placed;
+                break;
+            }
+        }
+    }
+    if (strip == nullptr) {
+        if (powerStripParticleEmitter_ != 0) {
+            ecs::setComponent<ecs::Enabled>(scene_.get(), powerStripParticleEmitter_, ecs::Enabled{false});
+        }
+        return;
+    }
+
+    if (powerStripParticleEmitter_ == 0) {
+        powerStripParticleEmitter_ = ecs::createEntity(scene_.get());
+        ecs::setComponent<ecs::Enabled>(scene_.get(), powerStripParticleEmitter_, ecs::Enabled{true});
+        ecs::setComponent<Transform3DComp>(scene_.get(), powerStripParticleEmitter_, Transform3DComp{});
+        Particle3DEmitterComp fx;
+        fx.capacity = 160;
+        fx.emissionRate = 42.0f;
+        fx.lifetimeMin = 0.45f;
+        fx.lifetimeMax = 0.95f;
+        fx.velocityMin = {-0.8f, 1.2f, -0.8f};
+        fx.velocityMax = {0.8f, 2.8f, 0.8f};
+        fx.gravity = {0.0f, -4.5f, 0.0f};
+        fx.sizeStart = 0.13f;
+        fx.sizeEnd = 0.025f;
+        fx.colorStart = {1.0f, 0.95f, 0.55f, 1.0f};
+        fx.colorEnd = {1.0f, 0.12f, 0.01f, 0.0f};
+        fx.seed = 20261228u;
+        ecs::setComponent<Particle3DEmitterComp>(scene_.get(), powerStripParticleEmitter_, fx);
+        ecs::setComponent<Drawable3DFlag>(scene_.get(), powerStripParticleEmitter_, Drawable3DFlag{unlitMat_, {}});
+    }
+
+    float sparkX = 0.0f, sparkZ = 0.0f;
+    city::rotateXZ(0.0f, 0.16f, strip->worldYawDeg, sparkX, sparkZ);
+    if (auto* transform = ecs::getComponentPtr<Transform3DComp>(scene_.get(), powerStripParticleEmitter_)) {
+        // 与预制体注释中的插孔前上方锚点一致，避开外壳深度遮挡。
+        transform->transform.position = {strip->worldOriginX + sparkX, strip->baseY + 0.16f,
+                                         strip->worldOriginZ + sparkZ};
+    }
+    ecs::setComponent<ecs::Enabled>(scene_.get(), powerStripParticleEmitter_, ecs::Enabled{true});
+}
+
 bool CityApplication::reloadShowcaseFromJson(std::string& msg) {
     if (!hasShowcaseBaseBuilding_ || showcaseBuildingUid_ == 0 || !prefabRuntime_) {
         throw std::runtime_error("薄荷楼基底或预制体运行时未就绪");
@@ -1707,6 +1873,7 @@ bool CityApplication::reloadShowcaseFromJson(std::string& msg) {
     prefabRuntime_->unloadBuilding(showcaseBuildingUid_);
     prefabLib_ = std::move(candidateLib); // std::map 移动转移节点，placed 内 PrefabDef* 地址保持不变
     showcasePlacedByUid_[showcaseBuildingUid_] = std::move(placed);
+    syncShowcaseParticleEffects();
     showcaseRoomTitles_.clear();
     for (const auto& kv : sc.roomTitles) showcaseRoomTitles_[kv.first] = kv.second;
 
@@ -1786,13 +1953,25 @@ void CityApplication::tryInteract() {
     const float r = walkYawDeg_ * PI_F / 180.0f;
     const float fwdX = -std::sin(r), fwdZ = -std::cos(r);
     std::string prompt;
-    const city::PlacedPrefab* target = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, fwdX, fwdZ, prompt);
+    refreshWalkCollisionCache(false);
+    const city::PlacedPrefab* target = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, fwdX, fwdZ,
+                                                                      walkBlockerCache_, prompt);
     if (target == nullptr) {
         setToast("附近没有可交互的家具或门（走近并面向目标）", 1.6f);
         return;
     }
     const PrefabInteractOutcome out = prefabRuntime_->trigger(target);
     if (!out.used) return;
+    if (particleSystem_ != nullptr && interactionParticleEmitter_ != 0) {
+        if (auto* transform = ecs::getComponentPtr<Transform3DComp>(scene_.get(), interactionParticleEmitter_)) {
+            // 焦点位于家具包围盒中心；先移到面向玩家的一侧，避免粒子被目标自身网格遮住。
+            const city::Vec3f origin = city::interactionEffectOrigin(
+                {target->worldFocusX, target->worldFocusY, target->worldFocusZ},
+                {walker_.x, walker_.y + 1.50f, walker_.z}, target->solidBoxes);
+            transform->transform.position = {origin.x, origin.y, origin.z};
+        }
+        (void)particleSystem_->burst(interactionParticleEmitter_, 24);
+    }
     if (!out.feedbackText.empty() && !out.hasNote) setToast(out.feedbackText, 3.4f);
     if (out.hasNote) {
         noteOpen_ = true;
@@ -1824,7 +2003,9 @@ void CityApplication::updateInteractAndRoomStoryHud() {
     if (onFoot_ && !charInspectMode_ && !noteOpen_ && prefabRuntime_) {
         const float r = walkYawDeg_ * PI_F / 180.0f;
         std::string p;
-        const city::PlacedPrefab* t = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, -std::sin(r), -std::cos(r), p);
+        refreshWalkCollisionCache(false);
+        const city::PlacedPrefab* t = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, -std::sin(r), -std::cos(r),
+                                                                     walkBlockerCache_, p);
         if (t != nullptr) {
             showPrompt = true;
             promptText = "[E] " + p;
@@ -2086,4 +2267,17 @@ void CityApplication::updateMinimap() {
 
 void CityApplication::draw() {
     if (scene_) scene_->draw();
+    if (!roadDiagRequested_ || renderSystem_ == nullptr) return;
+    roadDiagRequested_ = false;
+    int roadAlive = 0, gpuMissing = 0, gpuEmpty = 0;
+    for (const LoadedChunk* ch : generatedChunks_) {
+        if (ch->roadEntity == 0 || !ecs::isEntityAlive(scene_.get(), ch->roadEntity)) continue;
+        ++roadAlive;
+        const DrawableGPUMesh* gpu = renderSystem_->findDrawableMesh(ch->roadEntity);
+        if (gpu == nullptr) ++gpuMissing;
+        else if (gpu->vertexBuffer == nullptr || gpu->indexBuffer == nullptr || gpu->indexCount == 0) ++gpuEmpty;
+    }
+    std::printf("[RoadGpuDiag] 道路实体=%d GPU缓存缺失=%d GPU空网格=%d | 车辆=(%.3f,%.3f) 速度=%.3f\n",
+                roadAlive, gpuMissing, gpuEmpty, car_.x, car_.z, car_.speed);
+    std::fflush(stdout);
 }

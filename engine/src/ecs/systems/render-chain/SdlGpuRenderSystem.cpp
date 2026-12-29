@@ -90,6 +90,12 @@ void SdlGpuRenderSystem::start() {
     drawableMeshes.clear();
     upload3dPass->uploadData(scene, drawableMeshes);
 }
+const DrawableGPUMesh* SdlGpuRenderSystem::findDrawableMesh(Entity entity) const {
+    const auto it = drawableMeshes.find(entity);
+    return it != drawableMeshes.end() ? &it->second : nullptr;
+}
+
+
 void SdlGpuRenderSystem::draw() {
     if (!device || !window || !render2dPass || !render3dPass) return;
     assert(scene!=nullptr);

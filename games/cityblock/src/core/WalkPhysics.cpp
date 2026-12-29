@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace city {
 namespace {
@@ -76,6 +77,50 @@ bool blockedByStepSurface(float x, float z, float feetY, float maxStep,
         if (h > lo && h < hi) return true;
     }
     return false;
+}
+
+Vec3f interactionEffectOrigin(const Vec3f& focus, const Vec3f& viewer,
+                              const std::vector<Box3>& targetBoxes) {
+    Vec3f dir{viewer.x - focus.x, viewer.y - focus.y, viewer.z - focus.z};
+    const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+    if (len > 1e-5f) {
+        dir.x /= len;
+        dir.y /= len;
+        dir.z /= len;
+    } else {
+        dir = {0.0f, 0.0f, 1.0f};
+    }
+
+    // 无碰撞盒的小物件也离锚点 0.40m；有碰撞盒时至少越过沿观察者方向的最近出口再多 0.16m。
+    float offset = 0.40f;
+    const float origin[3] = {focus.x, focus.y, focus.z};
+    const float delta[3] = {dir.x, dir.y, dir.z};
+    for (const Box3& box : targetBoxes) {
+        const float minV[3] = {box.minX, box.minY, box.minZ};
+        const float maxV[3] = {box.maxX, box.maxY, box.maxZ};
+        float enter = 0.0f, exit = std::numeric_limits<float>::max();
+        bool intersects = true;
+        for (int axis = 0; axis < 3; ++axis) {
+            if (std::fabs(delta[axis]) < 1e-8f) {
+                if (origin[axis] < minV[axis] || origin[axis] > maxV[axis]) {
+                    intersects = false;
+                    break;
+                }
+                continue;
+            }
+            float t0 = (minV[axis] - origin[axis]) / delta[axis];
+            float t1 = (maxV[axis] - origin[axis]) / delta[axis];
+            if (t0 > t1) std::swap(t0, t1);
+            enter = std::max(enter, t0);
+            exit = std::min(exit, t1);
+            if (exit < enter) {
+                intersects = false;
+                break;
+            }
+        }
+        if (intersects && exit >= 0.0f) offset = std::max(offset, exit + 0.16f);
+    }
+    return {focus.x + dir.x * offset, focus.y + dir.y * offset, focus.z + dir.z * offset};
 }
 
 bool resolveWalkerCircle(float& x, float& z, float feetY,

@@ -12,6 +12,7 @@
 #include "ecs/Util.h"
 #include "ecs/comps/LightComponents.h"
 #include "ecs/util/TransformSceneUtil.h"
+#include "physics/Raycast3D.h"
 
 namespace {
 
@@ -320,10 +321,12 @@ void PrefabRuntime::applyEffect(InstanceRuntime& inst, const city::InteractEffec
 }
 
 const city::PlacedPrefab* PrefabRuntime::findBestTarget(float wx, float wy, float wz, float fwdX, float fwdZ,
+                                                        const std::vector<city::Box3>& occluders,
                                                         std::string& promptOut) const {
     float fwdLen = std::sqrt(fwdX * fwdX + fwdZ * fwdZ);
     if (fwdLen > 1e-4f) { fwdX /= fwdLen; fwdZ /= fwdLen; } else { fwdX = 0.0f; fwdZ = -1.0f; }
 
+    const city::Vec3f eye{wx, wy + 1.50f, wz};
     const InstanceRuntime* best = nullptr;
     float bestScore = 1e9f;
     for (const auto& gkv : groups_) {
@@ -339,6 +342,22 @@ const city::PlacedPrefab* PrefabRuntime::findBestTarget(float wx, float wy, floa
             const float dot = (dx * fwdX + dz * fwdZ) / dist;
             // 正前方优先：排除侧后方非贴身目标（避免身后吸顶灯抢走正对房门的 E），贴身 0.85m 内才放宽
             if (dot < 0.05f && dist > 0.85f) continue;
+
+            // 引擎通用射线：墙、楼板、其他家具或关闭的门先命中时，不允许隔遮挡交互。
+            // 目标自己的静态/动态碰撞盒必须排除，否则射线会在到达锚点前先击中目标自身。
+            std::vector<city::Box3> ownColliders = pp.solidBoxes;
+            appendDynamicColliders(inst, ownColliders);
+            const auto isOwnCollider = [&ownColliders](const city::Box3& box) {
+                return std::any_of(ownColliders.begin(), ownColliders.end(), [&box](const city::Box3& own) {
+                    return box.minX == own.minX && box.minY == own.minY && box.minZ == own.minZ &&
+                           box.maxX == own.maxX && box.maxY == own.maxY && box.maxZ == own.maxZ;
+                });
+            };
+            const auto ray = gameengine::makeSegmentRay3f(
+                {eye.x, eye.y, eye.z}, {pp.worldFocusX, pp.worldFocusY, pp.worldFocusZ});
+            if (gameengine::raycastClosestAabb(ray, occluders, isOwnCollider).hit ||
+                gameengine::raycastClosestAabb(ray, dynamicColliders_, isOwnCollider).hit) continue;
+
             const float score = dist - dot * 0.65f;
             if (score < bestScore) {
                 bestScore = score;
@@ -372,25 +391,27 @@ PrefabInteractOutcome PrefabRuntime::trigger(const city::PlacedPrefab* placement
     return out;
 }
 
+void PrefabRuntime::appendDynamicColliders(const InstanceRuntime& inst, std::vector<city::Box3>& out) const {
+    if (!inst.spawned) return;
+    const city::PlacedPrefab& pp = *inst.placement;
+    for (const auto& cp : inst.colliderParts) {
+        if (!ecs::isEntityAlive(scene_, cp.first)) continue;
+        const auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_, cp.first);
+        if (tc == nullptr) continue;
+        float ox, oz;
+        city::rotateXZ(tc->transform.position.x, tc->transform.position.z, pp.worldYawDeg, ox, oz);
+        const float childWX = pp.worldOriginX + ox;
+        const float childWY = pp.baseY + tc->transform.position.y;
+        const float childWZ = pp.worldOriginZ + oz;
+        const float childYaw = pp.worldYawDeg + tc->transform.rotation.y;
+        out.push_back(city::computeChildLocalBoxWorldAABB(cp.second, childWX, childWY, childWZ, childYaw));
+    }
+}
+
 void PrefabRuntime::refreshDynamicColliders() {
     dynamicColliders_.clear();
     for (auto& gkv : groups_) {
-        for (auto& inst : gkv.second.instances) {
-            if (!inst.spawned) continue;
-            const city::PlacedPrefab& pp = *inst.placement;
-            for (const auto& cp : inst.colliderParts) {
-                if (!ecs::isEntityAlive(scene_, cp.first)) continue;
-                const auto* tc = ecs::getComponentPtr<Transform3DComp>(scene_, cp.first);
-                if (tc == nullptr) continue;
-                float ox, oz;
-                city::rotateXZ(tc->transform.position.x, tc->transform.position.z, pp.worldYawDeg, ox, oz);
-                const float childWX = pp.worldOriginX + ox;
-                const float childWY = pp.baseY + tc->transform.position.y;
-                const float childWZ = pp.worldOriginZ + oz;
-                const float childYaw = pp.worldYawDeg + tc->transform.rotation.y;
-                dynamicColliders_.push_back(city::computeChildLocalBoxWorldAABB(cp.second, childWX, childWY, childWZ, childYaw));
-            }
-        }
+        for (auto& inst : gkv.second.instances) appendDynamicColliders(inst, dynamicColliders_);
     }
 }
 

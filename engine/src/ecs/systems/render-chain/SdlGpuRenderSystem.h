@@ -33,6 +33,8 @@ public:
     void update(double deltaTime) override{};
     void fixed_update(double deltaTime) override{};
     void draw() override;
+    // 只读诊断：指针仅在下一次 GPU 网格同步前有效，调用方不得缓存或修改。
+    [[nodiscard]] const DrawableGPUMesh* findDrawableMesh(Entity entity) const;
 };
 
 #endif //GAMEENGINEQ_SDLGPU_RENDERSYSTEM_H

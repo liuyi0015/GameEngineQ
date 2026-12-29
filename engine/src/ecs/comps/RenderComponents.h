@@ -23,6 +23,9 @@ struct Mesh {
     // 仅支持平凡可复制顶点类型（Vertex3D 48B / ColorVertex3D 28B）；使用 packed 通道后不要再依赖 vertices 非空。
     std::vector<uint8_t> packedVertices;
     uint32_t packedStride = 0;
+    // 动态网格内容版本：内容变化时由生产者显式递增；静态网格保持 0 即可。
+    uint64_t revision = 0;
+    uint64_t indexRevision = 0;
 
     template <typename T>
     void setPackedVertices(const std::vector<T>& src) {

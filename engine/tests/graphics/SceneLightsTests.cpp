@@ -29,7 +29,7 @@ TEST_CASE("graphics/SceneLights empty scene and fallback directional light") {
     const GpuLightData fb = makeFallbackDirectionalLight();
     CHECK_NEAR(fb.directionType.w, 0.0f, 1e-5f);
     CHECK_NEAR(glm::length(glm::vec2(fb.directionType.x, fb.directionType.y)) > 0.1f ? 1.0 : 0.0, 1.0, 1e-4);
-    CHECK_EQ(sizeof(SceneLightsUniform), 64u + 16u * 64u);
+    CHECK_EQ(sizeof(SceneLightsUniform), 64u + kMaxSceneLights * 64u);
 }
 
 TEST_CASE("graphics/SceneLights collects point lights sorted by entity id with world position from hierarchy") {
@@ -107,8 +107,8 @@ TEST_CASE("graphics/SceneLights validates light configurations explicitly") {
         CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::invalid_argument);
     }
     {
-        ecs::Scene scene; // 超过 16 盏灯报错而非静默丢弃
-        for (int i = 0; i < 17; ++i) makePointLight(&scene, {0, 1, 0}, {1, 1, 1});
+        ecs::Scene scene; // 旧接口超过统一配置上限时报错而非静默丢弃
+        for (size_t i = 0; i <= kMaxSceneLights; ++i) makePointLight(&scene, {0, 1, 0}, {1, 1, 1});
         CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::runtime_error);
     }
 }
@@ -140,7 +140,7 @@ TEST_CASE("graphics/SceneLights spot light computes cos cones and rejects invali
     CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::invalid_argument);
 }
 
-TEST_CASE("graphics/SceneLights camera priority picks nearest 16 local lights and keeps directionals without throwing") {
+TEST_CASE("graphics/SceneLights camera priority fills configured budget with nearest local lights") {
     ecs::Scene scene;
     DirectionalLightComp sun{};
     sun.direction = {-0.4f, -0.8f, -0.3f};
@@ -149,34 +149,33 @@ TEST_CASE("graphics/SceneLights camera priority picks nearest 16 local lights an
     const Entity sunEntity = ecs::createEntity(&scene);
     ecs::setComponent<DirectionalLightComp>(&scene, sunEntity, sun);
 
-    // 建 20 盏远处灯（id 较小）+ 20 盏近处灯（id 较大，验证不会被 id 顺序挤掉）
-    for (int i = 0; i < 20; ++i) {
+    // 远近各建满一组配置上限，远处灯 id 较小，验证不会被 id 顺序挤掉近处灯。
+    for (size_t i = 0; i < kMaxSceneLights; ++i) {
         const float x = 500.0f + static_cast<float>(i) * 10.0f;
         makePointLight(&scene, {x, 1.0f, 0.0f}, {1.0f, 1.0f, 1.0f}, 30.0f);
     }
-    for (int i = 0; i < 20; ++i) {
-        const float x = 2.0f + static_cast<float>(i) * 2.0f; // 距相机 2..40m，共 20 盏近灯
+    for (size_t i = 0; i < kMaxSceneLights; ++i) {
+        const float x = 2.0f + static_cast<float>(i) * 2.0f;
         makePointLight(&scene, {x, 1.0f, 0.0f}, {0.2f, 0.4f, 0.9f}, 15.0f);
     }
 
-    // 旧接口保持“按实体 id 升序、超 16 抛异常”的契约不变
+    // 旧接口保持“按实体 id 升序、超过配置上限抛异常”的契约不变。
     CHECK_THROWS_AS(collectSceneLightsUniform(&scene), std::runtime_error);
 
-    // 相机优先接口：超过 16 盏局部灯不抛异常，且最近的灯排在最前、平行光始终保留
+    // 相机优先接口：1 盏平行光 + 最近的 kMaxSceneLights-1 盏局部灯，总灯数不超上限。
     const glm::vec3 camPos{0.0f, 1.0f, 0.0f};
     const auto u = collectSceneLightsForCamera(&scene, camPos);
-    CHECK_NEAR(u.cameraPosCount.w, 16.0f, 1e-5f);
+    CHECK_NEAR(u.cameraPosCount.w, static_cast<float>(kMaxSceneLights), 1e-5f);
     CHECK_NEAR(u.cameraPosCount.x, camPos.x, 1e-5f);
     CHECK_NEAR(u.cameraPosCount.z, camPos.z, 1e-5f);
-    CHECK_EQ(u.lights[0].directionType.w, 0.0f); // 第 0 盏是平行光
-    CHECK_NEAR(u.lights[1].positionRange.x, 2.0f, 1e-4f); // 最近的点光源（x=2）紧随平行光，而不是 id 更小的 500m 灯
+    CHECK_EQ(u.lights[0].directionType.w, 0.0f);
+    CHECK_NEAR(u.lights[1].positionRange.x, 2.0f, 1e-4f);
     CHECK_NEAR(u.lights[1].positionRange.z, 0.0f, 1e-4f);
-    // 已装入的局部灯应全是距离 < 500 的近灯（远处的 500m 外点光全被裁掉）
-    for (int i = 1; i < 16; ++i) {
-        CHECK_TRUE(u.lights[i].positionRange.x < 100.0f);
+    for (size_t i = 1; i < kMaxSceneLights; ++i) {
+        CHECK_TRUE(u.lights[i].positionRange.x < 500.0f);
     }
 
-    // 非法配置在相机优先接口下照样抛异常（不静默忽略）
+    // 非法配置在相机优先接口下照样抛异常（不静默忽略）。
     makePointLight(&scene, {0.0f, 1.0f, 2.0f}, {1.0f, 1.0f, 1.0f}, -2.0f);
     CHECK_THROWS_AS(collectSceneLightsForCamera(&scene, camPos), std::invalid_argument);
 }

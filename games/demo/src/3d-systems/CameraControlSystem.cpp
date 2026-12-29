@@ -4,16 +4,31 @@
 
 #include "CameraControlSystem.h"
 
+#include <cmath>
+
 #include <glm/common.hpp>
 #include <glm/trigonometric.hpp>
 
 #include "SDL3/SDL_events.h"
+#include "MyJoystickBridge.h"
 #include "core/EventBus.h"
 #include "ecs/Util.h"
 #include "transform/transform3d/Transform3D.h"
 #include "transform/transform3d/Transform3DUtil.h"
 #include "ecs/util/TransformSceneUtil.h"
 #include "ecs/comps/RenderComponents.h"
+
+namespace {
+    float normalizeJoystickAxis(int value) {
+        constexpr int deadZone = 8000;
+        if (std::abs(value) <= deadZone) return 0.0f;
+        const float range = value > 0 ? 32767.0f - deadZone : 32768.0f - deadZone;
+        return (value > 0 ? value - deadZone : value + deadZone) / range;
+    }
+}
+
+CameraControlSystem::CameraControlSystem(MyJoystickBridge* bridge)
+    : joystickBridge(bridge) {}
 
 void CameraControlSystem::start() {
     rightMouseDown = false;
@@ -76,16 +91,25 @@ void CameraControlSystem::fixed_update(double deltaTime) {
     glm::vec3 forward = Transform3DUtil::matRotate(rotation)*glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
     glm::vec3 right = Transform3DUtil::matRotate(rotation)*glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
     const auto* keys = SDL_GetKeyboardState(nullptr);
-    if (keys[SDL_SCANCODE_W]) {
-        transformComp->transform.position += forward * speed * static_cast<float>(deltaTime);
+    float forwardInput = static_cast<float>(keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S]);
+    float rightInput = static_cast<float>(keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A]);
+    if (joystickBridge != nullptr) {
+        const int deviceId = joystickBridge->getFirstDeviceId();
+        if (deviceId >= 0) {
+            const float leftX = normalizeJoystickAxis(joystickBridge->getAxisValue(deviceId, 0));
+            const float leftY = normalizeJoystickAxis(joystickBridge->getAxisValue(deviceId, 1));
+            const float rightX = normalizeJoystickAxis(joystickBridge->getAxisValue(deviceId, 2));
+            const float rightY = normalizeJoystickAxis(joystickBridge->getAxisValue(deviceId, 3));
+            rightInput += leftX;
+            forwardInput -= leftY;
+
+            constexpr float lookSpeed = 100.0f;
+            const float dt = static_cast<float>(deltaTime);
+            transformComp->transform.rotation.y -= rightX * lookSpeed * dt;
+            transformComp->transform.rotation.x -= rightY * lookSpeed * dt;
+            transformComp->transform.rotation.x = glm::clamp(transformComp->transform.rotation.x, -80.0f, 80.0f);
+        }
     }
-    if (keys[SDL_SCANCODE_S]) {
-        transformComp->transform.position -= forward * speed * static_cast<float>(deltaTime);
-    }
-    if (keys[SDL_SCANCODE_D]) {
-        transformComp->transform.position += right * speed * static_cast<float>(deltaTime);
-    }
-    if (keys[SDL_SCANCODE_A]) {
-        transformComp->transform.position -= right * speed * static_cast<float>(deltaTime);
-    }
+    const float dt = static_cast<float>(deltaTime);
+    transformComp->transform.position += (forward * forwardInput + right * rightInput) * speed * dt;
 }

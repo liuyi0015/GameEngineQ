@@ -149,6 +149,18 @@
    "yaw": 90.0
   },
   {
+   "prefab": "power_strip_sparking",
+   "floor": 1,
+   "id": "mint_entry_sparking_power_strip",
+   "posMode": "local",
+   "pos": [
+    0.13,
+    1.05,
+    19.0
+   ],
+   "yaw": 90
+  },
+  {
    "prefab": "lamp_ceiling_round",
    "floor": 1,
    "room": 1,

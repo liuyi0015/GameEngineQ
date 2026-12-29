@@ -157,6 +157,10 @@ int MyJoystickBridge::getAxisValue(int deviceId, int axis) const {
     return it != axisValues.end() ? it->second : 0;
 }
 
+int MyJoystickBridge::getFirstDeviceId() const {
+    return joysticks.empty() ? -1 : static_cast<int>(joysticks.begin()->first);
+}
+
 void MyJoystickBridge::updateState(const JoystickEvent& event) {
     const auto key = std::make_pair(event.deviceId, event.controlIndex);
     switch (event.type) {

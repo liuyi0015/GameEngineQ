@@ -93,16 +93,28 @@ SDL_AppResult SDLCALL SDL_AppIterate(void* appstate) {
     if (deltaTime > citycfg::MAX_FRAME_DT) deltaTime = citycfg::MAX_FRAME_DT;
     if (deltaTime < 0.0) deltaTime = 0.0;
 
-    frameTimeAccumulator += deltaTime;
-    int steps = 0;
-    while (frameTimeAccumulator >= FIXED_DT && steps < citycfg::MAX_FIXED_STEPS) {
-        app->fixed_update(FIXED_DT);
-        frameTimeAccumulator -= FIXED_DT;
-        --steps;
-    }
-    if (steps >= citycfg::MAX_FIXED_STEPS) frameTimeAccumulator = 0.0; // 防螺旋死亡
+    if (InputState::isPressed(SDL_SCANCODE_F11)) app->toggleDebugPause();
+    if (InputState::isPressed(SDL_SCANCODE_F12)) app->requestDebugStep();
 
-    app->update(deltaTime);
+    if (!app->isDebugPaused()) {
+        frameTimeAccumulator += deltaTime;
+        int steps = 0;
+        while (frameTimeAccumulator >= FIXED_DT && steps < citycfg::MAX_FIXED_STEPS) {
+            app->fixed_update(FIXED_DT);
+            frameTimeAccumulator -= FIXED_DT;
+            ++steps;
+        }
+        if (steps >= citycfg::MAX_FIXED_STEPS) frameTimeAccumulator = 0.0; // 防螺旋死亡
+        app->update(deltaTime);
+    } else {
+        // 暂停期间丢弃墙钟累积，恢复时不会补跑一大段物理；单步只跑一个固定物理步和一个逻辑帧。
+        frameTimeAccumulator = 0.0;
+        app->updatePausedDiagnostics();
+        if (app->consumeDebugStep()) {
+            app->fixed_update(FIXED_DT);
+            app->update(FIXED_DT);
+        }
+    }
     app->draw();
     InputState::endFrame();
 

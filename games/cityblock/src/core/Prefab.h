@@ -131,7 +131,7 @@ struct PlacedPrefab {
     float localOriginX = 0.0f, localOriginZ = 0.0f; // 建筑规范局部坐标下的原点
     float baseY = 0.0f;                             // 世界原点高度（该层楼板顶 + pos.y）
     float worldOriginX = 0.0f, worldOriginZ = 0.0f; // 世界原点 XZ（快速距离筛选）
-    float worldFocusX = 0.0f, worldFocusZ = 0.0f; // 交互锚点（零件包围盒中心投影后的世界坐标：门取门扇中心而非铰链）
+    float worldFocusX = 0.0f, worldFocusY = 0.0f, worldFocusZ = 0.0f; // 交互锚点（零件包围盒中心的世界坐标：门取门扇中心而非铰链）
     float worldYawDeg = 0.0f;                       // 根实体在 ECS 中的 rotation.y（= placement.yawDeg - b.rot*90）
     float tintR = 1.0f, tintG = 1.0f, tintB = 1.0f;
     InteractSpec interact;

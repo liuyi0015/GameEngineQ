@@ -3,7 +3,6 @@
 ## 构建项目
 
 ### 环境要求
-- Windows11操作系统
 - Git
 - CMake 4.0 或更高版本
 - Ninja
@@ -11,7 +10,7 @@
 
 请确保 Git、CMake、Ninja 和编译器已加入 PATH。
 
-### 编译
+### 编译运行
 
 在项目根目录执行：
 
@@ -20,29 +19,6 @@
 ```
 
 `build.ps1` 用于配置 CMake 并编译项目（首次配置会自动拉取缺失的第三方依赖），后续修改代码后重复执行即可。
-
-### 运行测试
-
-编译测试程序：
-
-```powershell
-./build.ps1 -Target GameEngineQTests
-```
-
-运行全部单元测试：
-
-```powershell
-ctest --test-dir cmake-build --output-on-failure
-```
-
-测试位于 `tests/`，按被测模块分目录。新增 `.cpp` 文件后重新构建即可，不需要手动登记源文件。
-测试默认不打开窗口，也不依赖 GPU、音频设备或外部测试框架。
-
-默认构建目录为 `cmake-build`，可执行文件位于：
-
-```text
-cmake-build/GameEngineQDemo.exe
-```
 
 工具未加入 PATH 时，可以通过参数指定，如：
 

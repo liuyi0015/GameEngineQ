@@ -66,6 +66,10 @@ bool blockedByStepSurface(float x, float z, float feetY, float maxStep,
 bool resolveWalkerCircle(float& x, float& z, float feetY,
                          const std::vector<Box3>& blockers, float radius = WALKER_RADIUS);
 
+// 把交互特效原点从目标包围盒内部沿观察者方向移到表面外，避免粒子生成后被目标自身深度遮挡。
+Vec3f interactionEffectOrigin(const Vec3f& focus, const Vec3f& viewer,
+                              const std::vector<Box3>& targetBoxes);
+
 struct WalkerInput {
     float velX = 0.0f, velZ = 0.0f; // 期望世界水平速度 m/s（已按角色朝向换算）
     bool jump = false;

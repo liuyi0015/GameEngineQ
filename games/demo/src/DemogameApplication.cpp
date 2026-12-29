@@ -453,6 +453,9 @@ public:
 
 
 void DemogameApplication::init() {
+    if (!joystickBridge.init()) {
+        std::cerr << "手柄桥接初始化失败，3D 场景将继续使用键盘鼠标控制" << std::endl;
+    }
     //全局数据区
     //system可能要多实例，所以不能静态
     auto* print_system1 = new PrintSystem(1);
@@ -462,7 +465,7 @@ void DemogameApplication::init() {
     auto* softRenderSystem=new SoftRenderSystem();
     auto* sdlgpuRenderSystem=new SdlGpuRenderSystem();
     auto* changeTransform3dSystem=new ChangeTransform3DSystem();
-    auto* cameraControlSystem=new CameraControlSystem();
+    auto* cameraControlSystem=new CameraControlSystem(&joystickBridge);
     auto* physics3dSystem=new Physics3DSystem();
     Entity physicsCameraEntity=0;
     // cannon 的 scene/camera 在 Scene3 构造时回填
@@ -500,7 +503,7 @@ void DemogameApplication::init() {
     std::cout << "场景控制：按 1=2D 软渲染，2=3D 兔子多光源，3=3D 物理试验场，4=CPU 光追画廊（默认）" << std::endl;
     std::cout << "光追画廊：移动相机实时重渲预览，按 P 导出 1280x960 高清光追 PNG（约 15 秒）到运行目录" << std::endl;
     std::cout << "物理试验场操作：鼠标左键或空格发射弹力球砸积木塔，R 键立即重建塔" << std::endl;
-    std::cout << "3D 相机：按住鼠标右键拖动旋转，滚轮推拉距离，WASD 平移" << std::endl;
+    std::cout << "3D 相机：WASD 平移，按住鼠标右键拖动旋转，滚轮推拉距离；手柄左摇杆平移，右摇杆旋转" << std::endl;
 }
 
 void DemogameApplication::update(double deltaTime) {

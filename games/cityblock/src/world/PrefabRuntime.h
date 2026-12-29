@@ -42,6 +42,7 @@ public:
     void update(float dt, float listenerX, float listenerY, float listenerZ);
 
     const city::PlacedPrefab* findBestTarget(float wx, float wy, float wz, float fwdX, float fwdZ,
+                                             const std::vector<city::Box3>& occluders,
                                              std::string& promptOut) const;
     PrefabInteractOutcome trigger(const city::PlacedPrefab* placement);
 
@@ -93,5 +94,6 @@ private:
     void destroyEcs(InstanceRuntime& inst);
     void applyEffect(InstanceRuntime& inst, const city::InteractEffect& e, bool isOn, bool snap,
                      PrefabInteractOutcome* out);
+    void appendDynamicColliders(const InstanceRuntime& inst, std::vector<city::Box3>& out) const;
     void refreshDynamicColliders();
 };

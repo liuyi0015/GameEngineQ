@@ -27,6 +27,7 @@
 class SdlGpuRenderSystem;
 class TextLabelSystem;
 class Physics3DSystem;
+class Particle3DSystem;
 class PrefabRuntime;
 namespace devtool { class DevTool; }
 
@@ -44,6 +45,13 @@ public:
     void update(double deltaTime) override;
     void draw() override;
     void handleEvent(const SDL_Event& event);
+
+    // 帧步进由主循环控制：暂停时物理与逻辑都冻结，F12 只推进一个固定步和一个逻辑帧。
+    void toggleDebugPause();
+    void requestDebugStep();
+    void updatePausedDiagnostics();
+    [[nodiscard]] bool isDebugPaused() const { return debugPaused_; }
+    [[nodiscard]] bool consumeDebugStep();
 
     [[nodiscard]] bool quitRequested() const { return quitFlag_; }
 
@@ -74,6 +82,7 @@ private:
     SdlGpuRenderSystem* renderSystem_ = nullptr;
     TextLabelSystem* textSystem_ = nullptr;
     Physics3DSystem* physics_ = nullptr;
+    Particle3DSystem* particleSystem_ = nullptr;
 
     std::vector<SDL_Surface*> ownedSurfaces_;
     Material roadMat_, walkMat_, trimMat_, unlitMat_, interiorMat_, interiorPropMat_;
@@ -85,6 +94,10 @@ private:
 
     bool onFoot_ = false;
     bool mouseLocked_ = false;
+    bool diagAutoThrottle_ = false;
+    bool debugPaused_ = false;
+    bool debugStepRequested_ = false;
+    bool roadDiagRequested_ = false;
     float walkYawDeg_ = 0.0f, walkPitchDeg_ = -6.0f;
     float carGroundY_ = 0.0f;
 
@@ -104,7 +117,8 @@ private:
     std::vector<city::Box3> walkSupportCache_, walkBlockerCache_;
     std::vector<city::RampSurface> walkRampCache_;
 
-    Entity carEntity_ = 0, carLightsEntity_ = 0, skyEntity_ = 0;
+    Entity carEntity_ = 0, carLightsEntity_ = 0, skyEntity_ = 0, groundEntity_ = 0;
+    Entity interactionParticleEmitter_ = 0, powerStripParticleEmitter_ = 0;
     Entity camera3d_ = 0, camera2d_ = 0;
     Entity beaconPillar_ = 0, beaconMarker_ = 0, beaconRing_ = 0;
     std::vector<Entity> lightPoolEntities_;
@@ -132,6 +146,7 @@ private:
     const city::BuildingInstance* showcaseMasterData_ = nullptr; // 指向中心分桶中薄荷楼完整数据（常驻不回收）
     bool hasShowcaseBaseBuilding_ = false;
     bool reloadShowcaseFromJson(std::string& msg);
+    void syncShowcaseParticleEffects();
     void setupDevToolPlugin();
     Entity interactPanel_ = 0, interactLabel_ = 0;
     Entity notePanel_ = 0, noteTitleLabel_ = 0, noteBodyLabel_ = 0, noteHintLabel_ = 0;
@@ -207,6 +222,7 @@ private:
     void refreshCarObstacles();
     void refreshWalkCollisionCache(bool force);
     void updateDebugStats(double deltaTime, bool forcePrint = false);
+    void updateRenderDiagnostics(double deltaTime);
     void updateInteriorsAndLights(float dt, const glm::vec3& focusPos);
 
     void loadShowcaseCharacters();

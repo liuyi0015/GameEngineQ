@@ -416,19 +416,22 @@ std::vector<PlacedPrefab> applyPrefabSceneToBuilding(BuildingInstance& b,
         b.localToWorld(instLx, instLz, pp.worldOriginX, pp.worldOriginZ);
         pp.worldYawDeg = pl.yawDeg - static_cast<float>(b.rot) * 90.0f;
         {
-            float minX = 1e9f, minZ = 1e9f, maxX = -1e9f, maxZ = -1e9f;
+            float minX = 1e9f, minY = 1e9f, minZ = 1e9f, maxX = -1e9f, maxY = -1e9f, maxZ = -1e9f;
             for (const auto& part : def.parts) {
                 const float rad = part.yawDeg * 3.14159265358979323846f / 180.0f;
                 const float ex = std::fabs(part.size.x * 0.5f * std::cos(rad)) + std::fabs(part.size.z * 0.5f * std::sin(rad));
                 const float ez = std::fabs(part.size.x * 0.5f * std::sin(rad)) + std::fabs(part.size.z * 0.5f * std::cos(rad));
                 minX = std::min(minX, part.center.x - ex); maxX = std::max(maxX, part.center.x + ex);
+                minY = std::min(minY, part.center.y - part.size.y * 0.5f); maxY = std::max(maxY, part.center.y + part.size.y * 0.5f);
                 minZ = std::min(minZ, part.center.z - ez); maxZ = std::max(maxZ, part.center.z + ez);
             }
             const float fxLocal = def.parts.empty() ? 0.0f : (minX + maxX) * 0.5f;
+            const float fyLocal = def.parts.empty() ? 0.0f : (minY + maxY) * 0.5f;
             const float fzLocal = def.parts.empty() ? 0.0f : (minZ + maxZ) * 0.5f;
             float ox = 0.0f, oz = 0.0f;
             rotateXZ(fxLocal, fzLocal, pp.worldYawDeg, ox, oz);
             pp.worldFocusX = pp.worldOriginX + ox;
+            pp.worldFocusY = pp.baseY + fyLocal;
             pp.worldFocusZ = pp.worldOriginZ + oz;
         }
         if (pl.hasTint) { pp.tintR = pl.tintR; pp.tintG = pl.tintG; pp.tintB = pl.tintB; }

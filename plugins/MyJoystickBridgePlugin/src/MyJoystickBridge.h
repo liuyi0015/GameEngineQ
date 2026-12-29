@@ -53,6 +53,8 @@ public:
     // 轮询式状态查询（在 EventBus 回调之外也能随时读到最新状态）。
     bool isButtonDown(int deviceId, int button) const;
     int getAxisValue(int deviceId, int axis) const;
+    // 当前任意一个已打开手柄的 deviceId；没有手柄时返回 -1。
+    int getFirstDeviceId() const;
 
 private:
     static void onCoreEvent(const JoystickEvent* event, void* userData);
