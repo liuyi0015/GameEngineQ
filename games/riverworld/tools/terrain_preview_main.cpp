@@ -8,7 +8,7 @@
 #include "../src/terrain/TerrainMap.h"
 #include "../src/terrain/TerrainSurvey.h"
 
-using namespace city::terrain;
+using namespace riverworld::terrain;
 
 int main(int argc, char* argv[]) {
     std::string outDir = "terrain_preview";

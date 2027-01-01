@@ -7,7 +7,7 @@
 #include "../terrain/TerrainMap.h"
 #include "../terrain/Vegetation.h"
 
-namespace city::village {
+namespace riverworld::village {
 
     enum class RoadSurface : int { Dirt = 0, Gravel = 1, Paved = 2 };
 
@@ -83,4 +83,4 @@ namespace city::village {
     VillagePlan generateRiverCityPlan(const VillagePlan& town, const terrain::TerrainMap& map);
     void clearVillageVegetation(const VillagePlan& plan, terrain::VegetationField& vegetation);
 
-} // namespace city::village
+} // namespace riverworld::village

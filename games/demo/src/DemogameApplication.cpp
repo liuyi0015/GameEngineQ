@@ -102,7 +102,6 @@ private:
             mesh.vertices.push_back(vs[3]);
             mesh.indices=rect.indices;
             auto* img1_surface=ResourceManager::getInstance().getCache<SDL_Surface*>().get("img1-tex");
-            //todo 目前pipeline写死在render2dProcess，这里配置无效
             SoftRecipe recipe={"img1-pipeline",{255,255,255,255},img1_surface};
             Material material;
             material.passRecipeMap["2dprocess"] = recipe;

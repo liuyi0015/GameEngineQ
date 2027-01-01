@@ -4,7 +4,7 @@
 #include <fstream>
 #include <stdexcept>
 
-namespace city::village {
+namespace riverworld::village {
 namespace {
     using gamejson::Value;
 
@@ -250,4 +250,4 @@ VillagePlan loadVillagePlanJson(const std::string& path) {
     return villagePlanFromJson(root);
 }
 
-} // namespace city::village
+} // namespace riverworld::village

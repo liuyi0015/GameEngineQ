@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace city::terrain {
+namespace riverworld::terrain {
 
     // 用地适宜性分级（用于城市规划选址，也直接决定俯视测绘图色带）。
     enum class LandClass : int {
@@ -19,7 +19,7 @@ namespace city::terrain {
         float x = 0.0f, z = 0.0f;
     };
 
-    // 自然环境纯数据参数：默认值统一在 src/Config.h（citycfg）提供，调用方也可单参覆盖。
+    // 自然环境纯数据参数：默认值统一在 src/Config.h（rivercfg）提供，调用方也可单参覆盖。
     struct TerrainParams {
         uint32_t seed = 20261227u;
         float worldSize = 6144.0f;      // 正方形画布边长（米），中心在原点 (0,0)
@@ -73,4 +73,4 @@ namespace city::terrain {
     // 生成自然底图：噪声高度场 -> 河谷盆地约束 -> 主干流/支流河道下切 -> 坡度与用地分级 -> 推荐城市选址。
     TerrainMap generateTerrain(const TerrainParams& params);
 
-} // namespace city::terrain
+} // namespace riverworld::terrain

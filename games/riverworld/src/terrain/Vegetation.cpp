@@ -6,7 +6,7 @@
 
 #include "../Config.h"
 
-namespace city::terrain {
+namespace riverworld::terrain {
 namespace {
 
     uint32_t mix32(uint32_t v) {
@@ -41,11 +41,11 @@ namespace {
 
 VegetationParams VegetationParams::makeDefault() {
     VegetationParams p;
-    p.spacing = citycfg::TERRAIN_VIEW_VEG_SPACING;
-    p.jitter = citycfg::TERRAIN_VIEW_VEG_JITTER;
-    p.density = citycfg::TERRAIN_VIEW_VEG_DENSITY;
-    p.treeLine = citycfg::TERRAIN_VIEW_TREE_LINE;
-    p.treeMaxSlope = citycfg::TERRAIN_VIEW_TREE_MAX_SLOPE;
+    p.spacing = rivercfg::TERRAIN_VIEW_VEG_SPACING;
+    p.jitter = rivercfg::TERRAIN_VIEW_VEG_JITTER;
+    p.density = rivercfg::TERRAIN_VIEW_VEG_DENSITY;
+    p.treeLine = rivercfg::TERRAIN_VIEW_TREE_LINE;
+    p.treeMaxSlope = rivercfg::TERRAIN_VIEW_TREE_MAX_SLOPE;
     return p;
 }
 
@@ -123,4 +123,4 @@ VegetationField generateVegetation(const TerrainMap& map, const VegetationParams
     return field;
 }
 
-} // namespace city::terrain
+} // namespace riverworld::terrain

@@ -7,7 +7,7 @@
 
 #include "TerrainMap.h"
 
-namespace city::terrain {
+namespace riverworld::terrain {
 
     enum class VegetationKind : uint8_t {
         Broadleaf = 0,
@@ -42,4 +42,4 @@ namespace city::terrain {
     // 同一张 TerrainMap 必定得到同一组点位；不创建 ECS 实体，不依赖 SDL/GPU。
     VegetationField generateVegetation(const TerrainMap& map, const VegetationParams& params);
 
-} // namespace city::terrain
+} // namespace riverworld::terrain

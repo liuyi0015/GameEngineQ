@@ -34,16 +34,6 @@ TEST_CASE("transform/3d matrix round trip preserves the transform") {
     CHECK_NEAR(restored.scale.z, original.scale.z, 1e-4f);
 }
 
-TEST_CASE("transform/3d reverse matrix undoes the world matrix") {
-    Transform3D transform;
-    transform.position = {5.0f, -2.0f, 8.0f};
-    transform.rotation = {25.0f, 40.0f, -10.0f};
-    transform.scale = {2.0f, 3.0f, 4.0f};
-
-    const auto identity = Transform3DUtil::getReverseTransformToMatrix(transform)
-        * Transform3DUtil::transformToMatrix(transform);
-    checkIdentity(identity);
-}
 
 TEST_CASE("transform/3d camera matrix is the inverse camera world matrix") {
     Transform3D camera;

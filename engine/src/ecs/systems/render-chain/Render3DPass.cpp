@@ -20,6 +20,7 @@
 #include "MaterialShaderUtil.h"
 #include "Render3DMath.h"
 #include "SceneLights.h"
+#include "ecs/BaseComponents.h"
 
 static SDL_GPUGraphicsPipeline *create3DPipeline(SDL_GPUDevice *device, SDL_Window *window,
                                                  const char *vertPath, const char *fragPath,
@@ -240,6 +241,13 @@ namespace {
          {1, 1, 1, 1, 0, 0, 0, 0, 0.93f, 0.66f, 0.50f, 0, 65.0f, 185.0f, 0, 0}},
         {"3d_lambert_fog", "assets/shader/3d_lit.vert.spv",   "assets/shader/3d_lambert_fog.frag.spv",   2, 0, 28,
          {1, 1, 1, 1, 0, 0, 0, 0, 0.93f, 0.66f, 0.50f, 0, 65.0f, 185.0f, 0, 0}},
+        // 水面：48B Vertex3D + 水深图（R=clamp(水深/encodeRange,0,1)）+ 材质参数与场景多光源。
+        // Alpha 混合且禁止写深度（不透明地形/河床先写深度遮挡水上部分）；透明 pass 统一 model=单位阵，顶点须用世界坐标。
+        // p0=浅水rgb+浅alpha，p1=深水rgb+深alpha，p2=雾色rgb+波纹强度，p3=雾起止/时间秒/水深满量程米。
+        {"3d_water", "assets/shader/3d_tex.vert.spv", "assets/shader/3d_water.frag.spv", 2, 1, 48,
+         {0.20f, 0.52f, 0.50f, 0.38f,  0.05f, 0.26f, 0.34f, 0.88f,
+          0.64f, 0.78f, 0.89f, 1.0f,   2200.0f, 7800.0f, 0.0f, 6.0f},
+         1, false},
     };
 
     const Pipeline3DSpec* findPipeline3DSpec(const std::string& name) {

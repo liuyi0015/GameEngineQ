@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <optional>
 
-#include "BaseComponents.h"
 #include "Scene.h"
 
 namespace ecs{

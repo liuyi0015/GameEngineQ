@@ -7,18 +7,18 @@
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "用法：CitySettlementExport <历史JSON输出目录>\n";
+        std::cerr << "用法：RiverWorldSettlementExport <历史JSON输出目录>\n";
         return 2;
     }
     try {
-        auto params = city::terrain::TerrainParams::makeDefault();
-        params.seed = citycfg::TERRAIN_VIEW_SEED;
-        params.cellSize = citycfg::TERRAIN_VIEW_CELL_SIZE;
-        const auto map = city::terrain::generateTerrain(params);
-        const auto village = city::village::generateVillagePlan(map);
-        const auto town = city::village::generateMarketTownPlan(village, map);
-        const auto riverCity = city::village::generateRiverCityPlan(town, map);
-        city::village::exportSettlementHistory(argv[1], map, village, town, riverCity);
+        auto params = riverworld::terrain::TerrainParams::makeDefault();
+        params.seed = rivercfg::TERRAIN_VIEW_SEED;
+        params.cellSize = rivercfg::TERRAIN_VIEW_CELL_SIZE;
+        const auto map = riverworld::terrain::generateTerrain(params);
+        const auto village = riverworld::village::generateVillagePlan(map);
+        const auto town = riverworld::village::generateMarketTownPlan(village, map);
+        const auto riverCity = riverworld::village::generateRiverCityPlan(town, map);
+        riverworld::village::exportSettlementHistory(argv[1], map, village, town, riverCity);
         std::cout << "历史场景已冻结：" << argv[1] << "\n"
                   << "stage_0 自然山河 / stage_1 " << village.stageName << "（" << village.houses.size()
                   << "户）/ stage_2 " << town.stageName << "（" << town.houses.size() << "户）/ stage_3 "

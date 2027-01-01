@@ -8,7 +8,7 @@
 
 #include "../world/MeshBuilder.h"
 
-namespace city::village {
+namespace riverworld::village {
 namespace {
 
     constexpr float kPi = 3.14159265358979323846f;
@@ -375,4 +375,4 @@ Mesh buildVillageMesh(const VillagePlan& plan, const terrain::TerrainMap& map) {
     return mb.toPackedMesh();
 }
 
-} // namespace city::village
+} // namespace riverworld::village

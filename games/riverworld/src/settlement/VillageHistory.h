@@ -5,7 +5,7 @@
 #include "VillagePlan.h"
 #include "core/Json.h"
 
-namespace city::village {
+namespace riverworld::village {
 
     gamejson::Value villagePlanToJson(const VillagePlan& plan);
     VillagePlan villagePlanFromJson(const gamejson::Value& value);
@@ -15,4 +15,4 @@ namespace city::village {
                                  const VillagePlan& village, const VillagePlan& town, const VillagePlan& city);
     VillagePlan loadVillagePlanJson(const std::string& path);
 
-} // namespace city::village
+} // namespace riverworld::village

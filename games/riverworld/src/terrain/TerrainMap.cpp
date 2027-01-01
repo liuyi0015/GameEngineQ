@@ -8,7 +8,7 @@
 
 #include "../Config.h"
 
-namespace city::terrain {
+namespace riverworld::terrain {
 namespace {
 
     constexpr float kPi = 3.14159265358979323846f;
@@ -287,17 +287,17 @@ namespace {
 
 TerrainParams TerrainParams::makeDefault() {
     TerrainParams p;
-    p.worldSize = citycfg::TERRAIN_WORLD_SIZE;
-    p.cellSize = citycfg::TERRAIN_CELL_SIZE;
-    p.waterLevel = citycfg::TERRAIN_WATER_LEVEL;
-    p.mainRiverHalfWidth = citycfg::TERRAIN_MAIN_RIVER_HALF_WIDTH;
-    p.mainBankWidth = citycfg::TERRAIN_MAIN_BANK_WIDTH;
-    p.riverBedDepth = citycfg::TERRAIN_RIVER_BED_DEPTH;
-    p.valleyPlainHalfWidth = citycfg::TERRAIN_VALLEY_PLAIN_HALF_WIDTH;
-    p.mountainBandWidth = citycfg::TERRAIN_MOUNTAIN_BAND_WIDTH;
-    p.mountainMaxHeight = citycfg::TERRAIN_MOUNTAIN_MAX_HEIGHT;
-    p.mainRiverControlPoints = toVecs(citycfg::TERRAIN_MAIN_RIVER_POINTS, citycfg::TERRAIN_MAIN_RIVER_POINT_COUNT);
-    p.tributaryControlPoints = toVecs(citycfg::TERRAIN_TRIB_RIVER_POINTS, citycfg::TERRAIN_TRIB_RIVER_POINT_COUNT);
+    p.worldSize = rivercfg::TERRAIN_WORLD_SIZE;
+    p.cellSize = rivercfg::TERRAIN_CELL_SIZE;
+    p.waterLevel = rivercfg::TERRAIN_WATER_LEVEL;
+    p.mainRiverHalfWidth = rivercfg::TERRAIN_MAIN_RIVER_HALF_WIDTH;
+    p.mainBankWidth = rivercfg::TERRAIN_MAIN_BANK_WIDTH;
+    p.riverBedDepth = rivercfg::TERRAIN_RIVER_BED_DEPTH;
+    p.valleyPlainHalfWidth = rivercfg::TERRAIN_VALLEY_PLAIN_HALF_WIDTH;
+    p.mountainBandWidth = rivercfg::TERRAIN_MOUNTAIN_BAND_WIDTH;
+    p.mountainMaxHeight = rivercfg::TERRAIN_MOUNTAIN_MAX_HEIGHT;
+    p.mainRiverControlPoints = toVecs(rivercfg::TERRAIN_MAIN_RIVER_POINTS, rivercfg::TERRAIN_MAIN_RIVER_POINT_COUNT);
+    p.tributaryControlPoints = toVecs(rivercfg::TERRAIN_TRIB_RIVER_POINTS, rivercfg::TERRAIN_TRIB_RIVER_POINT_COUNT);
     return p;
 }
 
@@ -518,4 +518,4 @@ float TerrainMap::riverDistanceFastAt(float x, float z) const {
     return std::min(mainRiverDistances[idx], tributaryRiverDistances[idx]);
 }
 
-} // namespace city::terrain
+} // namespace riverworld::terrain

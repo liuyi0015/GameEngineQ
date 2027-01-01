@@ -5,7 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace city::village {
+namespace riverworld::village {
 namespace {
 
     float riverCenterXAt(const terrain::TerrainMap& map, float z, float hintX) {
@@ -470,4 +470,4 @@ void clearVillageVegetation(const VillagePlan& plan, terrain::VegetationField& v
     for (const auto& p : points) ++vegetation.counts[static_cast<size_t>(p.kind)];
 }
 
-} // namespace city::village
+} // namespace riverworld::village

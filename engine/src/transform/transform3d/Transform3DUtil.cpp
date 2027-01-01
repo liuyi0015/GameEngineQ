@@ -126,9 +126,3 @@ Transform3D Transform3DUtil::matrixToTransform(glm::mat4 matrix) {
 
     return result;
 }
-
-glm::mat4 Transform3DUtil::getReverseTransformToMatrix(const Transform3D &transform) {
-    // (T * R * S)^-1 = S^-1 * R^-1 * T^-1；直接求逆可避免角度单位和旋转顺序错误。
-    return glm::inverse(transformToMatrix(transform));
-}
-

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace city::terrain {
+namespace riverworld::terrain {
 
     struct TerrainMap;
 
@@ -25,4 +25,4 @@ namespace city::terrain {
     // 自带标准 PNG 编码（zlib stored 块 + Adler32/CRC32），零第三方依赖，失败抛 std::runtime_error。
     void saveSurveyPng(const std::string& path, const SurveyImage& img);
 
-} // namespace city::terrain
+} // namespace riverworld::terrain

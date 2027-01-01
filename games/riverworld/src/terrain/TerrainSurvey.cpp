@@ -7,7 +7,7 @@
 
 #include "TerrainMap.h"
 
-namespace city::terrain {
+namespace riverworld::terrain {
 namespace {
 
     struct Color { uint8_t r, g, b; };
@@ -412,4 +412,4 @@ void saveSurveyPng(const std::string& path, const SurveyImage& img) {
     if (written != png.size()) throw std::runtime_error("写入 PNG 不完整：" + path);
 }
 
-} // namespace city::terrain
+} // namespace riverworld::terrain
