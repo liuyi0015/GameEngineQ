@@ -7053,7 +7053,8 @@
       0.25
      ],
      "color": "#B98856",
-     "solid": true
+     "solid": true,
+     "physicsSolid": false
     },
     {
      "pos": [
@@ -7356,61 +7357,121 @@
      "solid": false
     }
    ],
-   "interact": {
-    "prompt": "拉开抽屉",
-    "state": 0,
-    "radius": 2.4,
-    "onUse": [
+   "physicalContainer": {
+    "movingParts": ["drawer1", "drawer2", "drawer3"],
+    "colliders": [
      {
-      "type": "move",
-      "target": "drawer1",
-      "toOn": [
-       0,
-       0,
-       0.26
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
+      "pos": [0, -0.09, -0.20],
+      "size": [0.72, 0.03, 0.36]
      },
      {
-      "type": "move",
-      "target": "drawer2",
-      "toOn": [
-       0,
-       0,
-       0.32
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
+      "pos": [-0.35, -0.03, -0.20],
+      "size": [0.025, 0.126, 0.36]
      },
      {
-      "type": "move",
-      "target": "drawer3",
-      "toOn": [
-       0,
-       0,
-       0.38
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
+      "pos": [0.35, -0.03, -0.20],
+      "size": [0.025, 0.126, 0.36]
      },
      {
-      "type": "sound",
-      "sound": "door_open.wav",
-      "soundOff": "door_close.wav"
+      "pos": [0, 0, 0],
+      "size": [0.8, 0.276, 0.04]
+     },
+     {
+      "pos": [0, -0.03, -0.38],
+      "size": [0.72, 0.126, 0.025]
      }
     ],
-    "promptOff": "推回抽屉"
-   }
+    "contents": [
+     {
+      "shape": "cylinder",
+      "segments": 20,
+      "mode": "dynamic",
+      "pos": [-0.17, -0.012, -0.19],
+      "size": [0.09, 0.116, 0.09],
+      "color": "#78C7BD",
+      "mass": 0.12,
+      "friction": 0.48,
+      "restitution": 0.04
+     },
+     {
+      "shape": "cylinder",
+      "segments": 20,
+      "mode": "dynamic",
+      "pos": [0.01, -0.01, -0.25],
+      "size": [0.08, 0.12, 0.08],
+      "color": "#E9B96E",
+      "mass": 0.1,
+      "friction": 0.42,
+      "restitution": 0.08
+     },
+     {
+      "shape": "box",
+      "mode": "attached",
+      "pos": [0.2, -0.035, -0.18],
+      "size": [0.14, 0.07, 0.12],
+      "color": "#C98278"
+     }
+    ]
+   },
+   "interactions": [
+    {
+     "prompt": "拉开下层抽屉",
+     "promptOff": "推回下层抽屉",
+     "state": 0,
+     "radius": 2.4,
+     "onUse": [
+      {
+       "type": "move",
+       "target": "drawer1",
+       "toOn": [0, 0, 0.26],
+       "toOff": [0, 0, 0]
+      },
+      {
+       "type": "sound",
+       "sound": "door_open.wav",
+       "soundOff": "door_close.wav"
+      }
+     ]
+    },
+    {
+     "prompt": "拉开中层抽屉",
+     "promptOff": "推回中层抽屉",
+     "state": 0,
+     "radius": 2.4,
+     "onUse": [
+      {
+       "type": "move",
+       "target": "drawer2",
+       "toOn": [0, 0, 0.32],
+       "toOff": [0, 0, 0]
+      },
+      {
+       "type": "sound",
+       "sound": "door_open.wav",
+       "soundOff": "door_close.wav"
+      }
+     ]
+    },
+    {
+     "prompt": "拉开上层抽屉",
+     "promptOff": "推回上层抽屉",
+     "state": 0,
+     "radius": 2.4,
+     "onUse": [
+      {
+       "type": "move",
+       "target": "drawer3",
+       "toOn": [0, 0, 0.38],
+       "toOff": [0, 0, 0]
+      },
+      {
+       "type": "sound",
+       "sound": "door_open.wav",
+       "soundOff": "door_close.wav"
+      }
+     ]
+    }
+   ]
   },
   "drawer_chest_white": {
    "parts": [
@@ -7482,7 +7543,8 @@
       0.24
      ],
      "color": "#F1EFE8",
-     "solid": true
+     "solid": true,
+     "physicsSolid": false
     },
     {
      "pos": [
@@ -7785,61 +7847,55 @@
      "solid": false
     }
    ],
-   "interact": {
-    "prompt": "拉开抽屉",
-    "state": 0,
-    "radius": 2.4,
-    "onUse": [
-     {
-      "type": "move",
-      "target": "drawer1",
-      "toOn": [
-       0,
-       0,
-       0.26
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "move",
-      "target": "drawer2",
-      "toOn": [
-       0,
-       0,
-       0.32
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "move",
-      "target": "drawer3",
-      "toOn": [
-       0,
-       0,
-       0.38
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "sound",
-      "sound": "door_open.wav",
-      "soundOff": "door_close.wav"
-     }
+   "physicalContainer": {
+    "movingParts": ["drawer1", "drawer2", "drawer3"],
+    "colliders": [
+     {"pos": [0, -0.074, -0.20], "size": [0.81, 0.03, 0.36]},
+     {"pos": [-0.395, -0.0246, -0.20], "size": [0.025, 0.1036, 0.36]},
+     {"pos": [0.395, -0.0246, -0.20], "size": [0.025, 0.1036, 0.36]},
+     {"pos": [0, 0, 0], "size": [0.89, 0.2227, 0.04]},
+     {"pos": [0, -0.0246, -0.38], "size": [0.81, 0.1036, 0.025]}
     ],
-    "promptOff": "推回抽屉"
-   }
+    "contents": [
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [-0.17, 0.004, -0.19], "size": [0.09, 0.116, 0.09], "color": "#78C7BD",
+      "mass": 0.12, "friction": 0.48, "restitution": 0.04
+     },
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [0.01, 0.006, -0.25], "size": [0.08, 0.12, 0.08], "color": "#E9B96E",
+      "mass": 0.1, "friction": 0.42, "restitution": 0.08
+     },
+     {
+      "shape": "box", "mode": "attached",
+      "pos": [0.2, -0.019, -0.18], "size": [0.14, 0.07, 0.12], "color": "#C98278"
+     }
+    ]
+   },
+   "interactions": [
+    {
+     "prompt": "拉开下层抽屉", "promptOff": "推回下层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer1", "toOn": [0, 0, 0.26], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    },
+    {
+     "prompt": "拉开中层抽屉", "promptOff": "推回中层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer2", "toOn": [0, 0, 0.32], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    },
+    {
+     "prompt": "拉开上层抽屉", "promptOff": "推回上层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer3", "toOn": [0, 0, 0.38], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    }
+   ]
   },
   "nightstand_drawer": {
    "parts": [
@@ -7911,7 +7967,8 @@
       0.21
      ],
      "color": "#6B4830",
-     "solid": true
+     "solid": true,
+     "physicsSolid": false
     },
     {
      "pos": [
@@ -8114,47 +8171,48 @@
      "solid": false
     }
    ],
-   "interact": {
-    "prompt": "拉开抽屉",
-    "state": 0,
-    "radius": 2.4,
-    "onUse": [
-     {
-      "type": "move",
-      "target": "drawer1",
-      "toOn": [
-       0,
-       0,
-       0.26
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "move",
-      "target": "drawer2",
-      "toOn": [
-       0,
-       0,
-       0.32
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "sound",
-      "sound": "door_open.wav",
-      "soundOff": "door_close.wav"
-     }
+   "physicalContainer": {
+    "movingParts": ["drawer1", "drawer2"],
+    "colliders": [
+     {"pos": [0, -0.072, -0.20], "size": [0.32, 0.03, 0.36]},
+     {"pos": [-0.15, -0.024, -0.20], "size": [0.025, 0.1008, 0.36]},
+     {"pos": [0.15, -0.024, -0.20], "size": [0.025, 0.1008, 0.36]},
+     {"pos": [0, 0, 0], "size": [0.4, 0.216, 0.04]},
+     {"pos": [0, -0.024, -0.38], "size": [0.32, 0.1008, 0.025]}
     ],
-    "promptOff": "推回抽屉"
-   }
+    "contents": [
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [-0.07, -0.007, -0.19], "size": [0.07, 0.09, 0.07], "color": "#78C7BD",
+      "mass": 0.09, "friction": 0.48, "restitution": 0.04
+     },
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [0.025, -0.0095, -0.25], "size": [0.06, 0.085, 0.06], "color": "#E9B96E",
+      "mass": 0.08, "friction": 0.42, "restitution": 0.08
+     },
+     {
+      "shape": "box", "mode": "attached",
+      "pos": [0.09, -0.0245, -0.18], "size": [0.07, 0.055, 0.08], "color": "#C98278"
+     }
+    ]
+   },
+   "interactions": [
+    {
+     "prompt": "拉开下层抽屉", "promptOff": "推回下层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer1", "toOn": [0, 0, 0.26], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    },
+    {
+     "prompt": "拉开上层抽屉", "promptOff": "推回上层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer2", "toOn": [0, 0, 0.32], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    }
+   ]
   },
   "nightstand_oak": {
    "parts": [
@@ -8226,7 +8284,8 @@
       0.21
      ],
      "color": "#B98856",
-     "solid": true
+     "solid": true,
+     "physicsSolid": false
     },
     {
      "pos": [
@@ -8429,47 +8488,48 @@
      "solid": false
     }
    ],
-   "interact": {
-    "prompt": "拉开抽屉",
-    "state": 0,
-    "radius": 2.4,
-    "onUse": [
-     {
-      "type": "move",
-      "target": "drawer1",
-      "toOn": [
-       0,
-       0,
-       0.26
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "move",
-      "target": "drawer2",
-      "toOn": [
-       0,
-       0,
-       0.32
-      ],
-      "toOff": [
-       0,
-       0,
-       0
-      ]
-     },
-     {
-      "type": "sound",
-      "sound": "door_open.wav",
-      "soundOff": "door_close.wav"
-     }
+   "physicalContainer": {
+    "movingParts": ["drawer1", "drawer2"],
+    "colliders": [
+     {"pos": [0, -0.072, -0.20], "size": [0.32, 0.03, 0.36]},
+     {"pos": [-0.15, -0.024, -0.20], "size": [0.025, 0.1008, 0.36]},
+     {"pos": [0.15, -0.024, -0.20], "size": [0.025, 0.1008, 0.36]},
+     {"pos": [0, 0, 0], "size": [0.4, 0.216, 0.04]},
+     {"pos": [0, -0.024, -0.38], "size": [0.32, 0.1008, 0.025]}
     ],
-    "promptOff": "推回抽屉"
-   }
+    "contents": [
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [-0.07, -0.007, -0.19], "size": [0.07, 0.09, 0.07], "color": "#78C7BD",
+      "mass": 0.09, "friction": 0.48, "restitution": 0.04
+     },
+     {
+      "shape": "cylinder", "segments": 20, "mode": "dynamic",
+      "pos": [0.025, -0.0095, -0.25], "size": [0.06, 0.085, 0.06], "color": "#E9B96E",
+      "mass": 0.08, "friction": 0.42, "restitution": 0.08
+     },
+     {
+      "shape": "box", "mode": "attached",
+      "pos": [0.09, -0.0245, -0.18], "size": [0.07, 0.055, 0.08], "color": "#C98278"
+     }
+    ]
+   },
+   "interactions": [
+    {
+     "prompt": "拉开下层抽屉", "promptOff": "推回下层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer1", "toOn": [0, 0, 0.26], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    },
+    {
+     "prompt": "拉开上层抽屉", "promptOff": "推回上层抽屉", "state": 0, "radius": 2.4,
+     "onUse": [
+      {"type": "move", "target": "drawer2", "toOn": [0, 0, 0.32], "toOff": [0, 0, 0]},
+      {"type": "sound", "sound": "door_open.wav", "soundOff": "door_close.wav"}
+     ]
+    }
+   ]
   },
   "bedside_stool_round": {
    "parts": [

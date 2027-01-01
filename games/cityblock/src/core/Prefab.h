@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ struct PrefabPart {
     bool hasPivot = false;
     float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
     bool solid = true;          // 静态实心碰撞（同时进 blockers/supportBoxes）；门叶等动态件设 false 配合 collides 动态碰撞
+    bool physicsSolid = true;   // solid 零件是否也进入箱内道具使用的刚体碰撞；容器内部填充块可单独关闭
     bool unlit = false;         // true 使用自发光材质（屏幕、灯泡、霓虹）
     int faceMask = 63;
 
@@ -70,12 +72,38 @@ struct InteractSpec {
     }
 };
 
+struct PhysicalContainerColliderDef {
+    Vec3f center;               // 相对 movingPart pivot 的局部中心
+    Vec3f size;                 // 每块板的长方体尺寸
+};
+
+struct PhysicalContentDef {
+    Vec3f localPosition;        // dynamic：初始世界位置由 movingPart 当前姿态变换；attached：作为其子实体局部位置
+    Vec3f size;
+    bool shapeCylinder = false; // 视觉圆柱；第一版碰撞采用同尺寸盒体
+    int segments = 16;
+    bool attached = false;      // true 固定跟随；false 独立动态刚体，受重力、碰撞与摩擦
+    float mass = 0.15f;
+    float friction = 0.55f;
+    float restitution = 0.05f;
+    float r = 0.8f, g = 0.8f, b = 0.8f, a = 1.0f;
+};
+
+struct PhysicalContainerDef {
+    std::string movingPart;              // 兼容旧资产：movingParts 为空时的唯一活动零件
+    std::vector<std::string> movingParts; // 同一规格可复制到多层抽屉；内容物按下标展开并分别记忆
+    std::vector<PhysicalContainerColliderDef> colliders;
+    std::vector<PhysicalContentDef> contents;
+};
+
 struct PrefabDef {
     std::string name;
     std::vector<PrefabPart> parts;
     std::vector<PrefabLightDef> lights;
+    std::optional<PhysicalContainerDef> physicalContainer;
     bool hasInteract = false;
-    InteractSpec interact;
+    InteractSpec interact;          // 旧格式：整件家具一个交互
+    std::vector<InteractSpec> interactions; // 新格式：同一 prefab 的多个独立交互，各自维护开关状态
 
     const PrefabPart* findPart(const std::string& id) const {
         for (const auto& p : parts) if (!p.id.empty() && p.id == id) return &p;
@@ -122,6 +150,13 @@ struct PrefabScene {
 };
 
 // 已烘焙到某栋楼上的预制体实例（纯数据、无 ECS）：运行时 PrefabRuntime 据此生成实体与交互状态
+struct PlacedInteraction {
+    InteractSpec spec;
+    int state = 0;
+    std::string focusPart;          // 该交互对应的命名零件，用于按视线区分同一家具的多个抽屉/门
+    float worldFocusX = 0.0f, worldFocusY = 0.0f, worldFocusZ = 0.0f;
+};
+
 struct PlacedPrefab {
     std::string prefabName;
     std::string instanceId;
@@ -136,7 +171,9 @@ struct PlacedPrefab {
     float tintR = 1.0f, tintG = 1.0f, tintB = 1.0f;
     InteractSpec interact;
     int state = 0;                                  // 初始交互状态（0 关/合，1 开/亮）
+    std::vector<PlacedInteraction> interactions;     // 非空时使用多交互路径，interact/state 不再驱动运行时
     std::vector<Box3> solidBoxes;                   // 该实例静态实心零件的世界 AABB（已同步写入 b.blockers/supportBoxes）
+    std::vector<Box3> physicsSolidBoxes;            // 箱内小道具使用的静态刚体盒；可通过 physicsSolid=false 留出真实空腔
 };
 
 // 把场景 JSON 中属于该楼的预制体实例解析为 PlacedPrefab：

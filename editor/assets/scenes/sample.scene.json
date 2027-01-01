@@ -1,0 +1,69 @@
+{
+  "camera": {
+    "farZ": 300.0,
+    "fov": 55.0,
+    "nearZ": 0.1,
+    "position": [8.0, 6.0, 10.0],
+    "rotation": [-25.0, 35.0, 0.0]
+  },
+  "formatVersion": 1,
+  "name": "sample",
+  "objects": [
+    {
+      "color": [0.25, 0.29, 0.32, 1.0],
+      "enabled": true,
+      "id": "ground",
+      "name": "地面",
+      "parent": "",
+      "position": [0.0, -0.1, 0.0],
+      "radius": 0.5,
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "segments": 24,
+      "shape": "box",
+      "size": [12.0, 0.2, 10.0]
+    },
+    {
+      "color": [0.9, 0.42, 0.18, 1.0],
+      "enabled": true,
+      "id": "crate",
+      "name": "橙色箱子",
+      "parent": "",
+      "position": [0.0, 0.5, 0.0],
+      "radius": 0.5,
+      "rotation": [0.0, 25.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "segments": 24,
+      "shape": "box",
+      "size": [1.0, 1.0, 1.0]
+    },
+    {
+      "color": [0.18, 0.52, 0.95, 1.0],
+      "enabled": true,
+      "id": "sphere",
+      "name": "蓝色球体",
+      "parent": "",
+      "position": [-2.3, 0.75, -0.8],
+      "radius": 0.75,
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "segments": 32,
+      "shape": "sphere",
+      "size": [1.0, 1.0, 1.0]
+    },
+    {
+      "color": [0.95, 0.78, 0.22, 1.0],
+      "enabled": true,
+      "id": "child_crate",
+      "name": "箱子上的子物体",
+      "parent": "crate",
+      "position": [0.0, 0.8, 0.0],
+      "radius": 0.5,
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "segments": 24,
+      "shape": "box",
+      "size": [0.6, 0.6, 0.6]
+    }
+  ]
+}

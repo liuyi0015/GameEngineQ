@@ -194,3 +194,53 @@ TEST_CASE("physics3d/destroyEntity immediately removes physics collider (no ghos
     CHECK_TRUE(passZ > 5.0f);
     scene.end();
 }
+
+TEST_CASE("physics3d/compound kinematic tray carries a loose dynamic box") {
+    Physics3DSystem system;
+    ecs::Scene scene;
+    ecs::addSystem(&scene, &system, {});
+    scene.init();
+
+    const Entity tray = ecs::createEntity(&scene);
+    RigidBody3DComp trayRb{};
+    trayRb.bodyType = b3_kinematicBody;
+    trayRb.shape = PhysicsShape3D::Box;
+    trayRb.friction = 0.8f;
+    ecs::setComponent(&scene, tray, trayRb);
+    ecs::setComponent(&scene, tray, Transform3DComp{{{0, 2, 0}, {0, 0, 0}, {1, 1, 1}}});
+    CompoundShape3DComp compound;
+    compound.boxes = {
+        {{0, -0.10f, 0}, {0.50f, 0.025f, 0.30f}},
+        {{-0.48f, 0, 0}, {0.025f, 0.10f, 0.30f}},
+        {{0.48f, 0, 0}, {0.025f, 0.10f, 0.30f}}
+    };
+    ecs::setComponent(&scene, tray, compound);
+
+    const Entity item = ecs::createEntity(&scene);
+    RigidBody3DComp itemRb{};
+    itemRb.bodyType = b3_dynamicBody;
+    itemRb.shape = PhysicsShape3D::Box;
+    itemRb.halfExtents = {0.05f, 0.05f, 0.05f};
+    itemRb.mass = 0.1f;
+    itemRb.friction = 0.6f;
+    ecs::setComponent(&scene, item, itemRb);
+    ecs::setComponent(&scene, item, Transform3DComp{{{0, 2.0f, 0}, {0, 0, 0}, {1, 1, 1}}});
+
+    for (int i = 0; i <= 90; ++i) {
+        CHECK_TRUE(system.setKinematicTarget(tray, {i * 0.005f, 2.0f, 0.0f}, {0, 0, 0}));
+        scene.fixed_update(1.0 / 60.0);
+    }
+    const auto pos = ecs::getComponentPtr<Transform3DComp>(&scene, item)->transform.position;
+    CHECK_NEAR(pos.y, 1.975f, 0.04f); // 盒底落在复合托盘的偏移底板上，而不是实体原点或实心大盒上
+    CHECK_TRUE(pos.x > 0.30f);        // 运动学目标产生真实速度，摩擦带动松散盒子跟随
+
+    CHECK_TRUE(system.setGravityScale(item, 0.0f));
+    for (int i = 0; i < 90; ++i) {
+        CHECK_TRUE(system.applyGrabSpring(item, {0.45f, 2.6f, 0.0f}, 1.0 / 60.0));
+        scene.fixed_update(1.0 / 60.0);
+    }
+    const auto heldPos = ecs::getComponentPtr<Transform3DComp>(&scene, item)->transform.position;
+    CHECK_TRUE(heldPos.y > 2.35f); // 手持弹簧把动态刚体抬离托盘，物体并未改成静态/纯视觉子节点
+    CHECK_TRUE(system.setGravityScale(item, 1.0f));
+    scene.end();
+}

@@ -122,6 +122,7 @@ endmacro()
 
 # 子目录直接写在这里：要哪个插件/游戏就保留哪行，不要哪行就删掉或注释，用户自己改 CMakeLists。
 add_subdirectory(engine)
+add_subdirectory(editor)
 
 add_subdirectory(plugins/AnimationPlugin)
 add_subdirectory(plugins/Particle3DPlugin)

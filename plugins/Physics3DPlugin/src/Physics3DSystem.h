@@ -41,6 +41,10 @@ public:
     bool applyForceToCenter(Entity entity, const glm::vec3& force);
     bool setLinearVelocity(Entity entity, const glm::vec3& velocity);
     bool setAngularVelocity(Entity entity, const glm::vec3& angularVelocityRad);
+    bool setKinematicTarget(Entity entity, const glm::vec3& position, const glm::vec3& rotation);
+    bool setGravityScale(Entity entity, float gravityScale);
+    // 第一人称手持：保持动态刚体与碰撞，用限幅弹簧加速度把物体拉向手持点。
+    bool applyGrabSpring(Entity entity, const glm::vec3& targetPosition, double deltaTime);
     glm::vec3 getLinearVelocity(Entity entity) const;
     bool hasBody(Entity entity) const;
 

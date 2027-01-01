@@ -31,6 +31,12 @@ struct CityBuildingPlacement {
     int rot = 0;
 };
 
+struct CityDecorationPlacement {
+    std::string prefab;
+    float x = 0.0f, z = 0.0f;
+    int rot = 0;
+};
+
 CityBuildingAsset makeLocalBuildingAsset(const city::BuildingInstance& worldBuilding);
 city::BuildingInstance instantiateBuildingAsset(const CityBuildingAsset& asset, const CityBuildingPlacement& placement);
 gamejson::Value cityBuildingAssetToJson(const CityBuildingAsset& asset);
@@ -50,6 +56,7 @@ public:
 
     size_t buildingCount() const { return placements_.size(); }
     size_t sectorCount() const { return sectorAssets_.size(); }
+    size_t decorationCount() const { return decorationCount_; }
     const std::string& rootDirectory() const { return root_; }
 
 private:
@@ -60,6 +67,9 @@ private:
     std::unordered_map<uint64_t, CityBuildingPlacement> placements_;
     std::unordered_map<uint64_t, std::string> buildingPrefabByUid_;
     std::unordered_map<std::string, MeshRecipe> propRecipes_;
+    std::unordered_map<std::string, CitySectorAsset> decorationAssets_;
+    std::map<std::pair<int, int>, std::vector<CityDecorationPlacement>> sectorDecorations_;
+    size_t decorationCount_ = 0;
     MeshRecipeSet ground_;
     std::vector<std::vector<std::string>> districts_;
     int gridBlocks_ = 4;

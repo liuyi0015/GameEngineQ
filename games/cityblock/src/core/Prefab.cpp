@@ -82,6 +82,7 @@ namespace {
         parseColor(j.get("color"), r, g, b, a);
         p.r = r; p.g = g; p.b = b; p.a = a;
         p.solid = j.get("solid").asBool(true);
+        p.physicsSolid = j.get("physicsSolid").asBool(p.solid);
         p.unlit = j.get("unlit").asBool(false);
         p.faceMask = j.get("faceMask").asInt(63);
         return p;
@@ -119,6 +120,86 @@ namespace {
         return e;
     }
 
+    InteractSpec parseInteractSpec(const gamejson::Value& ij, const std::string& name, const std::string& where) {
+        if (!ij.isObject()) throw std::runtime_error(where + " interact 必须是对象");
+        InteractSpec is;
+        is.prompt = ij.get("prompt").asString(name);
+        is.promptOff = ij.get("promptOff").asString("");
+        is.radius = static_cast<float>(ij.get("radius").asNumber(2.4));
+        is.initialState = ij.get("state").asInt(0);
+        is.noteTitle = ij.get("noteTitle").asString("");
+        is.noteText = ij.get("note").asString("");
+        const gamejson::Value& onUse = ij.get("onUse");
+        if (!onUse.isNull()) {
+            if (!onUse.isArray()) throw std::runtime_error(where + " interact.onUse 必须是数组");
+            for (size_t i = 0; i < onUse.arr.size(); ++i) {
+                is.effects.push_back(parseEffect(onUse.arr[i], where + " onUse[" + std::to_string(i) + "]"));
+            }
+        }
+        return is;
+    }
+
+    PhysicalContainerDef parsePhysicalContainer(const gamejson::Value& j, const std::string& where) {
+        if (!j.isObject()) throw std::runtime_error(where + " physicalContainer 必须是对象");
+        PhysicalContainerDef pc;
+        const auto& movingParts = j.get("movingParts");
+        if (!movingParts.isNull()) {
+            if (!movingParts.isArray()) throw std::runtime_error(where + " physicalContainer.movingParts 必须是数组");
+            for (const auto& part : movingParts.arr) pc.movingParts.push_back(part.asString(""));
+        }
+        const std::string legacyMovingPart = j.get("movingPart").asString("");
+        if (pc.movingParts.empty() && !legacyMovingPart.empty()) pc.movingParts.push_back(legacyMovingPart);
+        if (pc.movingParts.empty()) throw std::runtime_error(where + " physicalContainer 至少需要一个 movingParts 活动零件");
+        for (const auto& part : pc.movingParts) {
+            if (part.empty()) throw std::runtime_error(where + " physicalContainer.movingParts 不能包含空零件名");
+        }
+        pc.movingPart = pc.movingParts.front();
+        const auto& colliders = j.get("colliders");
+        if (!colliders.isArray() || colliders.arr.empty()) {
+            throw std::runtime_error(where + " physicalContainer.colliders 必须是非空数组");
+        }
+        for (size_t i = 0; i < colliders.arr.size(); ++i) {
+            const auto& cj = colliders.arr[i];
+            PhysicalContainerColliderDef c;
+            c.center = parseVec3(cj.get("pos"), "pos", where + " collider");
+            c.size = parseVec3(cj.get("size"), "size", where + " collider");
+            if (c.size.x < 0.0008f || c.size.y < 0.0008f || c.size.z < 0.0008f) {
+                throw std::runtime_error(where + " 物理容器碰撞板尺寸必须为正数");
+            }
+            pc.colliders.push_back(c);
+        }
+        const auto& contents = j.get("contents");
+        if (contents.isArray()) {
+            for (size_t i = 0; i < contents.arr.size(); ++i) {
+                const auto& cj = contents.arr[i];
+                PhysicalContentDef c;
+                c.localPosition = parseVec3(cj.get("pos"), "pos", where + " content");
+                c.size = parseVec3(cj.get("size"), "size", where + " content");
+                const std::string shape = cj.get("shape").asString("box");
+                if (shape == "cylinder") {
+                    c.shapeCylinder = true;
+                    c.size.z = c.size.x;
+                } else if (shape != "box") {
+                    throw std::runtime_error(where + " 容器内容物 shape 仅支持 box / cylinder");
+                }
+                if (c.size.x < 0.0008f || c.size.y < 0.0008f || c.size.z < 0.0008f) {
+                    throw std::runtime_error(where + " 容器内容物尺寸必须为正数");
+                }
+                c.segments = std::max(6, cj.get("segments").asInt(16));
+                const std::string mode = cj.get("mode").asString("dynamic");
+                if (mode == "attached") c.attached = true;
+                else if (mode != "dynamic") throw std::runtime_error(where + " 容器内容物 mode 仅支持 dynamic / attached");
+                c.mass = static_cast<float>(cj.get("mass").asNumber(0.15));
+                c.friction = std::max(0.0f, static_cast<float>(cj.get("friction").asNumber(0.55)));
+                c.restitution = std::clamp(static_cast<float>(cj.get("restitution").asNumber(0.05)), 0.0f, 1.0f);
+                if (!c.attached && c.mass <= 0.0f) throw std::runtime_error(where + " 动态内容物 mass 必须大于 0");
+                parseColor(cj.get("color"), c.r, c.g, c.b, c.a);
+                pc.contents.push_back(c);
+            }
+        }
+        return pc;
+    }
+
     PrefabDef parsePrefabDef(const std::string& name, const gamejson::Value& j, const std::string& where) {
         PrefabDef def;
         def.name = name;
@@ -145,23 +226,23 @@ namespace {
             }
         }
 
+        if (j.contains("physicalContainer")) {
+            def.physicalContainer = parsePhysicalContainer(j.get("physicalContainer"), where);
+        }
+
         const gamejson::Value& ij = j.get("interact");
         if (!ij.isNull()) {
-            if (!ij.isObject()) throw std::runtime_error(where + " interact 必须是对象");
             def.hasInteract = true;
-            InteractSpec& is = def.interact;
-            is.prompt = ij.get("prompt").asString(name);
-            is.promptOff = ij.get("promptOff").asString("");
-            is.radius = static_cast<float>(ij.get("radius").asNumber(2.4));
-            is.initialState = ij.get("state").asInt(0);
-            is.noteTitle = ij.get("noteTitle").asString("");
-            is.noteText = ij.get("note").asString("");
-            const gamejson::Value& onUse = ij.get("onUse");
-            if (!onUse.isNull()) {
-                if (!onUse.isArray()) throw std::runtime_error(where + " interact.onUse 必须是数组");
-                for (size_t i = 0; i < onUse.arr.size(); ++i) {
-                    is.effects.push_back(parseEffect(onUse.arr[i], where + " onUse[" + std::to_string(i) + "]"));
-                }
+            def.interact = parseInteractSpec(ij, name, where);
+        }
+        const gamejson::Value& interactions = j.get("interactions");
+        if (!interactions.isNull()) {
+            if (!interactions.isArray() || interactions.arr.empty() || def.hasInteract) {
+                throw std::runtime_error(where + " interactions 必须是非空数组，且不能同时保留旧 interact");
+            }
+            def.hasInteract = true;
+            for (const auto& one : interactions.arr) {
+                def.interactions.push_back(parseInteractSpec(one, name, where + " interactions"));
             }
         }
 
@@ -185,28 +266,39 @@ namespace {
                 throw std::runtime_error(where + " 预制体灯光 id 重复: " + l.id);
             }
         }
-        if (def.hasInteract) {
-            if (def.interact.prompt.empty()) {
-                throw std::runtime_error(where + " 交互预制体缺少 prompt 提示文本");
-            }
-            if (def.interact.radius < 0.5f || def.interact.radius > 8.0f) {
-                throw std::runtime_error(where + " 交互半径 radius 必须在 [0.5, 8.0] 内");
-            }
-            for (const auto& e : def.interact.effects) {
-                if (e.type == "rotate" || e.type == "move" || e.type == "color" || e.type == "spin") {
-                    if (partIds.count(e.target) == 0) {
-                        throw std::runtime_error(where + " 效果 " + e.type + " 的 target 未匹配命名零件: " + e.target);
-                    }
-                } else if (e.type == "light") {
-                    if (lightIds.count(e.target) == 0) {
-                        throw std::runtime_error(where + " 效果 light 的 target 未匹配灯光 id: " + e.target);
-                    }
-                } else if (e.type == "sound" && e.sound.empty()) {
-                    throw std::runtime_error(where + " sound 效果缺少 sound 文件名");
-                } else if (e.type == "music" && e.music.empty()) {
-                    throw std::runtime_error(where + " music 效果缺少 music 文件名");
+        if (def.physicalContainer) {
+            for (const auto& movingPart : def.physicalContainer->movingParts) {
+                if (partIds.count(movingPart) == 0) {
+                    throw std::runtime_error(where + " physicalContainer.movingParts 未匹配命名零件: " + movingPart);
                 }
             }
+        }
+        if (def.hasInteract) {
+            auto validateInteract = [&](const InteractSpec& is) {
+                if (is.prompt.empty()) {
+                    throw std::runtime_error(where + " 交互预制体缺少 prompt 提示文本");
+                }
+                if (is.radius < 0.5f || is.radius > 8.0f) {
+                    throw std::runtime_error(where + " 交互半径 radius 必须在 [0.5, 8.0] 内");
+                }
+                for (const auto& e : is.effects) {
+                    if (e.type == "rotate" || e.type == "move" || e.type == "color" || e.type == "spin") {
+                        if (partIds.count(e.target) == 0) {
+                            throw std::runtime_error(where + " 效果 " + e.type + " 的 target 未匹配命名零件: " + e.target);
+                        }
+                    } else if (e.type == "light") {
+                        if (lightIds.count(e.target) == 0) {
+                            throw std::runtime_error(where + " 效果 light 的 target 未匹配灯光 id: " + e.target);
+                        }
+                    } else if (e.type == "sound" && e.sound.empty()) {
+                        throw std::runtime_error(where + " sound 效果缺少 sound 文件名");
+                    } else if (e.type == "music" && e.music.empty()) {
+                        throw std::runtime_error(where + " music 效果缺少 music 文件名");
+                    }
+                }
+            };
+            if (def.interactions.empty()) validateInteract(def.interact);
+            else for (const auto& is : def.interactions) validateInteract(is);
         }
         return def;
     }
@@ -436,17 +528,43 @@ std::vector<PlacedPrefab> applyPrefabSceneToBuilding(BuildingInstance& b,
         }
         if (pl.hasTint) { pp.tintR = pl.tintR; pp.tintG = pl.tintG; pp.tintB = pl.tintB; }
         if (def.hasInteract) {
-            pp.interact = def.interact;
-            if (pl.hasAngleOn) {
-                for (auto& ef : pp.interact.effects) {
-                    if (ef.type == "rotate") ef.angleOn = pl.angleOnOverride;
+            auto configureSpec = [&](InteractSpec is) {
+                if (pl.hasAngleOn) {
+                    for (auto& ef : is.effects) if (ef.type == "rotate") ef.angleOn = pl.angleOnOverride;
                 }
+                if (!pl.prompt.empty()) is.prompt = pl.prompt;
+                if (!pl.promptOff.empty()) is.promptOff = pl.promptOff;
+                if (!pl.noteTitle.empty()) is.noteTitle = pl.noteTitle;
+                if (!pl.noteText.empty()) is.noteText = pl.noteText;
+                return is;
+            };
+            if (def.interactions.empty()) {
+                pp.interact = configureSpec(def.interact);
+                pp.state = (pl.initialState >= 0) ? pl.initialState : def.interact.initialState;
+            } else {
+                for (const auto& baseSpec : def.interactions) {
+                    PlacedInteraction pi;
+                    pi.spec = configureSpec(baseSpec);
+                    pi.state = (pl.initialState >= 0) ? pl.initialState : baseSpec.initialState;
+                    pi.worldFocusX = pp.worldFocusX;
+                    pi.worldFocusY = pp.worldFocusY;
+                    pi.worldFocusZ = pp.worldFocusZ;
+                    for (const auto& ef : pi.spec.effects) {
+                        if (ef.type != "move" && ef.type != "rotate" && ef.type != "spin") continue;
+                        const PrefabPart* focusPart = def.findPart(ef.target);
+                        if (focusPart == nullptr) continue;
+                        float ox = 0.0f, oz = 0.0f;
+                        rotateXZ(focusPart->center.x, focusPart->center.z, pp.worldYawDeg, ox, oz);
+                        pi.focusPart = ef.target;
+                        pi.worldFocusX = pp.worldOriginX + ox;
+                        pi.worldFocusY = pp.baseY + focusPart->center.y;
+                        pi.worldFocusZ = pp.worldOriginZ + oz;
+                        break;
+                    }
+                    pp.interactions.push_back(std::move(pi));
+                }
+                pp.state = 0;
             }
-            if (!pl.prompt.empty()) pp.interact.prompt = pl.prompt;
-            if (!pl.promptOff.empty()) pp.interact.promptOff = pl.promptOff;
-            if (!pl.noteTitle.empty()) pp.interact.noteTitle = pl.noteTitle;
-            if (!pl.noteText.empty()) pp.interact.noteText = pl.noteText;
-            pp.state = (pl.initialState >= 0) ? pl.initialState : def.interact.initialState;
         } else {
             pp.state = (pl.initialState >= 0) ? pl.initialState : 0;
         }
@@ -479,6 +597,7 @@ std::vector<PlacedPrefab> applyPrefabSceneToBuilding(BuildingInstance& b,
                 const Vec3f tc = tintColor(pp, part);
                 b.furnitureBoxes.push_back(ColoredBox{wb, tc.x, tc.y, tc.z, 1.0f});
                 pp.solidBoxes.push_back(wb);
+                if (part.physicsSolid) pp.physicsSolidBoxes.push_back(wb);
             }
         }
         out.push_back(std::move(pp));

@@ -49,6 +49,16 @@ target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ Physics3DPlugin ModelP
 gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
+# 仅修改 JSON 时游戏不会重新链接，POST_BUILD 不会执行；显式让每次构建游戏都先同步运行资产。
+add_custom_target(CityBlockAssets
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:${PROJECT_NAME}>/assets"
+        COMMENT "同步 CityBlock 运行资产"
+        VERBATIM
+)
+add_dependencies(${PROJECT_NAME} CityBlockAssets)
+
 # 旧生成器只在这个独立工具中运行；游戏目标不链接城市生成器。
 add_executable(CityBlockAssetExport
         tools/city_asset_export_main.cpp

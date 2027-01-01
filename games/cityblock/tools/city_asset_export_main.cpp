@@ -155,6 +155,21 @@ namespace {
 
 int main(int argc, char** argv) {
     try {
+        if (argc > 1 && std::string(argv[1]) == "--validate") {
+            const fs::path root = argc > 2 ? fs::path(argv[2]) : fs::path(CITYBLOCK_SOURCE_DIR) / "assets" / "city";
+            CityAssetDatabase db; std::string error;
+            require(db.load(root.string(), error), "城市资产加载失败: " + error);
+            city::CuratedTownPlan plan; db.copyTownPlan(plan);
+            for (const auto& sector : plan.sectors) {
+                db.buildSectorMeshes(sector, true); db.buildSectorMeshes(sector, false);
+                for (const auto& building : sector.buildings) db.buildBuildingInteriorMesh(building);
+            }
+            db.buildGroundMesh();
+            for (const auto& prop : plan.props) db.buildPropMesh(prop);
+            std::cout << "只读校验完成: " << db.sectorCount() << " 分桶, " << db.buildingCount()
+                      << " 楼栋, " << db.decorationCount() << " 静态装饰, " << plan.props.size() << " 动态道具\n";
+            return 0;
+        }
         const fs::path output = argc > 1 ? fs::path(argv[1]) : fs::path(CITYBLOCK_SOURCE_DIR) / "assets" / "city";
         fs::create_directories(output / "prefabs" / "buildings");
         fs::create_directories(output / "prefabs" / "sectors");

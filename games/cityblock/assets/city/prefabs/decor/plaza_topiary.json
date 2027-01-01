@@ -1,0 +1,254 @@
+{
+  "coarse": {
+    "emissive": [],
+    "road": [],
+    "solid": [
+      {
+        "base": [
+          0,
+          0.14,
+          0
+        ],
+        "capTop": true,
+        "color": [
+          0.6,
+          0.27,
+          0.16,
+          1.0
+        ],
+        "height": 0.7,
+        "rBottom": 0.72,
+        "rTop": 0.9,
+        "segments": 10,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "center": [
+          0,
+          1.42,
+          0
+        ],
+        "color": [
+          0.39,
+          0.22,
+          0.13,
+          1.0
+        ],
+        "faceMask": 63,
+        "shape": "box",
+        "size": [
+          0.2,
+          1.25,
+          0.2
+        ],
+        "u": 3.2,
+        "v": 3.4,
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          1.2,
+          0
+        ],
+        "capTop": false,
+        "color": [
+          0.2,
+          0.43,
+          0.25,
+          1.0
+        ],
+        "height": 0.85,
+        "rBottom": 0.9,
+        "rTop": 1.12,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          2.02,
+          0
+        ],
+        "capTop": false,
+        "color": [
+          0.38,
+          0.57,
+          0.29,
+          1.0
+        ],
+        "height": 0.85,
+        "rBottom": 1.1,
+        "rTop": 0.78,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          2.84,
+          0
+        ],
+        "capTop": true,
+        "color": [
+          0.2,
+          0.43,
+          0.25,
+          1.0
+        ],
+        "height": 0.75,
+        "rBottom": 0.8,
+        "rTop": 0.15,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      }
+    ],
+    "walk": []
+  },
+  "detail": {
+    "emissive": [],
+    "road": [],
+    "solid": [
+      {
+        "base": [
+          0,
+          0.14,
+          0
+        ],
+        "capTop": true,
+        "color": [
+          0.6,
+          0.27,
+          0.16,
+          1.0
+        ],
+        "height": 0.7,
+        "rBottom": 0.72,
+        "rTop": 0.9,
+        "segments": 10,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "center": [
+          0,
+          1.42,
+          0
+        ],
+        "color": [
+          0.39,
+          0.22,
+          0.13,
+          1.0
+        ],
+        "faceMask": 63,
+        "shape": "box",
+        "size": [
+          0.2,
+          1.25,
+          0.2
+        ],
+        "u": 3.2,
+        "v": 3.4,
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          1.2,
+          0
+        ],
+        "capTop": false,
+        "color": [
+          0.2,
+          0.43,
+          0.25,
+          1.0
+        ],
+        "height": 0.85,
+        "rBottom": 0.9,
+        "rTop": 1.12,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          2.02,
+          0
+        ],
+        "capTop": false,
+        "color": [
+          0.38,
+          0.57,
+          0.29,
+          1.0
+        ],
+        "height": 0.85,
+        "rBottom": 1.1,
+        "rTop": 0.78,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          2.84,
+          0
+        ],
+        "capTop": true,
+        "color": [
+          0.2,
+          0.43,
+          0.25,
+          1.0
+        ],
+        "height": 0.75,
+        "rBottom": 0.8,
+        "rTop": 0.15,
+        "segments": 8,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      },
+      {
+        "base": [
+          0,
+          0.8,
+          0
+        ],
+        "capTop": true,
+        "color": [
+          0.2,
+          0.13,
+          0.09,
+          1.0
+        ],
+        "height": 0.06,
+        "rBottom": 0.76,
+        "rTop": 0.76,
+        "segments": 10,
+        "shape": "cylinder",
+        "worldUV": false,
+        "yaw": 0.0
+      }
+    ],
+    "walk": []
+  },
+  "format": "cityblock-decoration-prefab-v1"
+}

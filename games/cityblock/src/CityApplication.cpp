@@ -435,7 +435,7 @@ void CityApplication::init() {
     ownedSystems_.push_back(std::move(particleSys));
 
     scene_ = std::make_unique<ecs::Scene>();
-    prefabRuntime_ = std::make_unique<PrefabRuntime>(scene_.get(), interiorPropMat_, unlitMat_);
+    prefabRuntime_ = std::make_unique<PrefabRuntime>(scene_.get(), interiorPropMat_, unlitMat_, physics_);
     ecs::ExecutionOrders physOrd;
     physOrd.fixed_update_order = 20;
     ecs::addSystem(scene_.get(), physics_, physOrd);
@@ -613,7 +613,7 @@ void CityApplication::initBeaconAndHud() {
     helpLabel_ = addHudLabel(
         "夕坂是一座手工搭建的固定大城区：4×4 个主题街区、四十余栋不同立面与屋顶的楼，都可以走进去。\n"
         "驾驶：W/S 油门倒车  A D 转向  Space 手刹  V 视角  F 下车  B 直达薄荷楼\n"
-        "步行：WASD 移动  ←→ 转向  Shift 奔跑  Space 跳跃  E 交互家具/开门/读信  B 薄荷楼\n"
+        "步行：WASD 移动  ←→ 转向  Shift 奔跑  Space 跳跃  E 操作准星家具  左键拿/放物品  B 薄荷楼\n"
         "二次元角色：C 站到角色身旁，G 角色近景环绕相机（←→ 环绕、↑↓ 远近）。车载 V 循环切换追尾/车头/高位/全城鸟瞰视角。\n"
         "调试信息：右上角实时显示帧率、实体数与三角形数；F3 开关调试面板，P 立即向控制台打印详细统计。\n"
         "人工验收工具（DevToolPlugin）：F5 热重读预制体/场景 JSON 立即重摆；F8 截屏弹备注条（Enter 带备注保存 / Esc 无备注直接存本条），连同坐标与附近实例写入 feedback/。\n"
@@ -623,6 +623,10 @@ void CityApplication::initBeaconAndHud() {
 
     interactPanel_ = addHudRect(420, 592, 440, 42, C(14, 20, 32, 220), 23);
     interactLabel_ = addHudLabel("", 640.0f, 613.0f, 20, C(255, 236, 160), 24);
+    crosshairHorizontal_ = addHudRect(634, 359, 12, 2, C(245, 248, 252, 220), 22);
+    crosshairVertical_ = addHudRect(639, 354, 2, 12, C(245, 248, 252, 220), 22);
+    setLabelVisible(crosshairHorizontal_, false);
+    setLabelVisible(crosshairVertical_, false);
     setLabelVisible(interactPanel_, false);
     setLabelVisible(interactLabel_, false);
     notePanel_ = addHudRect(210, 164, 860, 392, C(24, 26, 36, 244), 40);
@@ -821,7 +825,10 @@ void CityApplication::setChunkActive(LoadedChunk& ch, bool active) {
     if (active == ch.active) return;
     if (!active) {
         for (const Entity e : ch.allEntities) {
-            if (ecs::isEntityAlive(scene_.get(), e)) ecs::destroyEntity(scene_.get(), e); // 刚体随实体销毁立即移除
+            if (ecs::isEntityAlive(scene_.get(), e)) {
+                physics_->removeBody(e);
+                ecs::destroyEntity(scene_.get(), e);
+            }
         }
         ch.allEntities.clear();
         ch.propEntities.clear();
@@ -829,19 +836,53 @@ void CityApplication::setChunkActive(LoadedChunk& ch, bool active) {
         ch.active = false;
         return;
     }
-    for (const auto& bd : ch.sector->buildings) {
+    auto addStaticPhysicsBox = [&](const city::Box3& box) {
         const Entity be = ecs::createEntity(scene_.get());
-        const float w = bd.footprint.maxX - bd.footprint.minX;
-        const float d = bd.footprint.maxZ - bd.footprint.minZ;
-        const float h = city::INTERIOR_FLOOR_Y0 + bd.floors * city::FLOOR_H;
+        const float w = box.maxX - box.minX, h = box.maxY - box.minY, d = box.maxZ - box.minZ;
         ecs::setComponent<Transform3DComp>(scene_.get(), be,
-            Transform3DComp{{{(bd.footprint.minX + bd.footprint.maxX) * 0.5f, h * 0.5f, (bd.footprint.minZ + bd.footprint.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
+            Transform3DComp{{{(box.minX + box.maxX) * 0.5f, (box.minY + box.maxY) * 0.5f,
+                              (box.minZ + box.maxZ) * 0.5f}, {0, 0, 0}, {1, 1, 1}}});
         RigidBody3DComp rb{};
         rb.bodyType = b3_staticBody;
         rb.shape = PhysicsShape3D::Box;
         rb.halfExtents = {w * 0.5f, h * 0.5f, d * 0.5f};
         ecs::setComponent<RigidBody3DComp>(scene_.get(), be, rb);
         ch.allEntities.push_back(be);
+    };
+    auto sameBox = [](const city::Box3& a, const city::Box3& b) {
+        return a.minX == b.minX && a.minY == b.minY && a.minZ == b.minZ &&
+               a.maxX == b.maxX && a.maxY == b.maxY && a.maxZ == b.maxZ;
+    };
+    for (const auto& bd : ch.sector->buildings) {
+        if (bd.uid != showcaseBuildingUid_) {
+            const float h = city::INTERIOR_FLOOR_Y0 + bd.floors * city::FLOOR_H;
+            addStaticPhysicsBox(city::Box3{bd.footprint.minX, 0.0f, bd.footprint.minZ,
+                                           bd.footprint.maxX, h, bd.footprint.maxZ});
+            continue;
+        }
+
+        // 薄荷楼不能再用整楼实心代理，否则抽屉内的杯子会被直接弹出。使用真实墙、楼板和家具盒。
+        std::vector<city::Box3> boxes = bd.blockers;
+        boxes.insert(boxes.end(), bd.supportBoxes.begin(), bd.supportBoxes.end());
+        const auto placedIt = showcasePlacedByUid_.find(bd.uid);
+        if (placedIt != showcasePlacedByUid_.end()) {
+            for (const auto& pp : placedIt->second) {
+                if (!pp.def->physicalContainer) continue;
+                boxes.erase(std::remove_if(boxes.begin(), boxes.end(), [&](const city::Box3& box) {
+                    return std::any_of(pp.solidBoxes.begin(), pp.solidBoxes.end(),
+                                       [&](const city::Box3& own) { return sameBox(box, own); });
+                }), boxes.end());
+                boxes.insert(boxes.end(), pp.physicsSolidBoxes.begin(), pp.physicsSolidBoxes.end());
+            }
+        }
+        std::vector<city::Box3> uniqueBoxes;
+        uniqueBoxes.reserve(boxes.size());
+        for (const auto& box : boxes) {
+            const bool duplicate = std::any_of(uniqueBoxes.begin(), uniqueBoxes.end(),
+                                               [&](const city::Box3& old) { return sameBox(box, old); });
+            if (!duplicate) uniqueBoxes.push_back(box);
+        }
+        for (const auto& box : uniqueBoxes) addStaticPhysicsBox(box);
     }
     for (const auto& ps : ch.sector->props) {
         const Entity pe = addStaticMesh(cityAssets_.buildPropMesh(ps), trimMat_, {ps.x, city::SIDEWALK_Y + ps.sy * 0.5f + 0.04f, ps.z});
@@ -1097,6 +1138,7 @@ void CityApplication::fixed_update(double deltaTime) {
     if (quitFlag_ || !scene_) return;
 
     if (charInspectMode_) {
+        if (prefabRuntime_) prefabRuntime_->releaseGrab();
         scene_->fixed_update(deltaTime);
         return;
     }
@@ -1123,6 +1165,10 @@ void CityApplication::fixed_update(double deltaTime) {
         stepWalk(deltaTime);
     }
 
+    if (prefabRuntime_) {
+        if (onFoot_) prefabRuntime_->updateGrab(walkerEyePosition(), walkerViewForward(), static_cast<float>(deltaTime));
+        else prefabRuntime_->releaseGrab();
+    }
     scene_->fixed_update(deltaTime);
 }
 
@@ -1400,10 +1446,14 @@ void CityApplication::handleEvent(const SDL_Event& event) {
         mouseLocked_ = true;
         if (window_) SDL_SetWindowRelativeMouseMode(window_, true);
         setToast("已锁定鼠标视角：按 Esc 释放鼠标（再按一次退出）", 2.2f);
+    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && onFoot_ && mouseLocked_ &&
+               event.button.button == SDL_BUTTON_LEFT && !noteOpen_ && !charInspectMode_) {
+        tryToggleGrab();
     } else if (event.type == SDL_EVENT_MOUSE_MOTION && onFoot_ && mouseLocked_) {
         walkYawDeg_ = wrapDeg(walkYawDeg_ - static_cast<float>(event.motion.xrel) * 0.14f);
         walkPitchDeg_ = std::clamp(walkPitchDeg_ - static_cast<float>(event.motion.yrel) * 0.12f, -75.0f, 75.0f);
     } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && mouseLocked_) {
+        if (prefabRuntime_) prefabRuntime_->releaseGrab();
         mouseLocked_ = false;
         if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
     }
@@ -1480,6 +1530,7 @@ void CityApplication::update(double deltaTime) {
             return;
         }
         if (mouseLocked_) {
+            if (prefabRuntime_) prefabRuntime_->releaseGrab();
             mouseLocked_ = false;
             if (window_) SDL_SetWindowRelativeMouseMode(window_, false);
             setToast("已释放鼠标，再按一次 Esc 退出游戏", 2.2f);
@@ -1908,30 +1959,50 @@ void CityApplication::closeNote() {
     noteOpenText_.clear();
 }
 
+glm::vec3 CityApplication::walkerEyePosition() const {
+    return {walker_.x, walker_.y + 1.60f, walker_.z};
+}
+
+glm::vec3 CityApplication::walkerViewForward() const {
+    const float yaw = walkYawDeg_ * PI_F / 180.0f;
+    const float pitch = walkPitchDeg_ * PI_F / 180.0f;
+    const float horizontal = std::cos(pitch);
+    return {-std::sin(yaw) * horizontal, std::sin(pitch), -std::cos(yaw) * horizontal};
+}
+
+void CityApplication::tryToggleGrab() {
+    if (!onFoot_ || !prefabRuntime_) return;
+    const bool wasHolding = prefabRuntime_->isHoldingItem();
+    refreshWalkCollisionCache(false);
+    if (prefabRuntime_->toggleGrab(walkerEyePosition(), walkerViewForward(), walkBlockerCache_)) {
+        setToast(wasHolding ? "已放下物品，恢复重力与碰撞" : "已拿起物品：移动视角调整位置，左键放下", 2.2f);
+    } else {
+        setToast("准星附近没有可拿取的松散物品", 1.5f);
+    }
+}
+
 void CityApplication::tryInteract() {
     if (noteOpen_) {
         closeNote();
         return;
     }
     if (!onFoot_ || charInspectMode_ || !prefabRuntime_) return;
-    const float r = walkYawDeg_ * PI_F / 180.0f;
-    const float fwdX = -std::sin(r), fwdZ = -std::cos(r);
     std::string prompt;
     refreshWalkCollisionCache(false);
-    const city::PlacedPrefab* target = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, fwdX, fwdZ,
-                                                                      walkBlockerCache_, prompt);
-    if (target == nullptr) {
+    const auto target = prefabRuntime_->findBestTarget(walkerEyePosition(), walkerViewForward(),
+                                                        walkBlockerCache_, prompt);
+    if (!target) {
         setToast("附近没有可交互的家具或门（走近并面向目标）", 1.6f);
         return;
     }
-    const PrefabInteractOutcome out = prefabRuntime_->trigger(target);
+    const PrefabInteractOutcome out = prefabRuntime_->trigger(*target);
     if (!out.used) return;
     if (particleSystem_ != nullptr && interactionParticleEmitter_ != 0) {
         if (auto* transform = ecs::getComponentPtr<Transform3DComp>(scene_.get(), interactionParticleEmitter_)) {
             // 焦点位于家具包围盒中心；先移到面向玩家的一侧，避免粒子被目标自身网格遮住。
             const city::Vec3f origin = city::interactionEffectOrigin(
-                {target->worldFocusX, target->worldFocusY, target->worldFocusZ},
-                {walker_.x, walker_.y + 1.50f, walker_.z}, target->solidBoxes);
+                {target->focus.x, target->focus.y, target->focus.z},
+                {walker_.x, walker_.y + 1.50f, walker_.z}, target->placement->solidBoxes);
             transform->transform.position = {origin.x, origin.y, origin.z};
         }
         (void)particleSystem_->burst(interactionParticleEmitter_, 24);
@@ -1950,6 +2021,9 @@ void CityApplication::tryInteract() {
 
 void CityApplication::updateInteractAndRoomStoryHud() {
     curRoomStoryTitle_.clear();
+    const bool showCrosshair = onFoot_ && mouseLocked_ && !noteOpen_ && !charInspectMode_;
+    setLabelVisible(crosshairHorizontal_, showCrosshair);
+    setLabelVisible(crosshairVertical_, showCrosshair);
     const bool showNote = noteOpen_ && onFoot_;
     setLabelVisible(notePanel_, showNote);
     setLabelVisible(noteTitleLabel_, showNote);
@@ -1965,14 +2039,25 @@ void CityApplication::updateInteractAndRoomStoryHud() {
     bool showPrompt = false;
     std::string promptText;
     if (onFoot_ && !charInspectMode_ && !noteOpen_ && prefabRuntime_) {
-        const float r = walkYawDeg_ * PI_F / 180.0f;
-        std::string p;
         refreshWalkCollisionCache(false);
-        const city::PlacedPrefab* t = prefabRuntime_->findBestTarget(walker_.x, walker_.y, walker_.z, -std::sin(r), -std::cos(r),
-                                                                     walkBlockerCache_, p);
-        if (t != nullptr) {
+        if (prefabRuntime_->isHoldingItem()) {
             showPrompt = true;
-            promptText = "[E] " + p;
+            promptText = "[左键] 放下手中物品";
+        } else {
+            const Entity grabbable = prefabRuntime_->findGrabbableTarget(
+                walkerEyePosition(), walkerViewForward(), walkBlockerCache_);
+            if (grabbable != 0) {
+                showPrompt = true;
+                promptText = "[左键] 拿起物品";
+            } else {
+                std::string p;
+                const auto t = prefabRuntime_->findBestTarget(walkerEyePosition(), walkerViewForward(),
+                                                               walkBlockerCache_, p);
+                if (t) {
+                    showPrompt = true;
+                    promptText = "[E] " + p;
+                }
+            }
         }
     }
     setLabelVisible(interactPanel_, showPrompt);
@@ -2109,7 +2194,7 @@ void CityApplication::updateHud() {
         if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), speedLabel_)) {
             tc->transform.position = hudWorldPos(1155.0f, 58.0f);
         }
-        setLabelText(hintLabel_, std::string("WASD  ") + (mouseLocked_ ? "鼠标转向" : "←→转向") + "  E交互  B薄荷楼  Space跳  F上车");
+        setLabelText(hintLabel_, std::string("WASD  ") + (mouseLocked_ ? "鼠标转向" : "←→转向") + "  E家具  左键拿/放  B薄荷楼  Space跳  F上车");
         if (auto* tc = ecs::getComponentPtr<Transform2DComp>(scene_.get(), hintLabel_)) {
             tc->transform.position = hudWorldPos(640.0f, 688.0f);
         }

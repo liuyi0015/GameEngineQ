@@ -9,6 +9,8 @@
 #include "box3d/types.h"
 #include "glm/vec3.hpp"
 
+#include <vector>
+
 enum class PhysicsShape3D {
     Sphere = 0, // 球体碰撞体（视觉可用球网格或近似球形网格）
     Box = 1     // 盒子碰撞体（视觉对应中心在原点的立方体网格 × Transform3DComp.scale）
@@ -26,5 +28,22 @@ struct RigidBody3DComp {
     glm::vec3 halfExtents{0.5f, 0.5f, 0.5f}; // Box 基础半宽/半高/半深（各分量乘 scale）
     float linearDamping = 0.05f;             // 线性阻尼
     float angularDamping = 0.05f;            // 角阻尼
+};
+
+// 一个刚体上的附加盒体。center/halfExtents 均为实体局部坐标，随实体的 Transform3DComp 一起旋转。
+// 用于抽屉、容器等空腔：每块板独立碰撞，中间不再被实心盒填满。
+struct PhysicsBoxPart3D {
+    glm::vec3 center{0.0f};
+    glm::vec3 halfExtents{0.5f};
+};
+
+struct CompoundShape3DComp {
+    std::vector<PhysicsBoxPart3D> boxes;
+};
+
+// 运动学刚体的世界目标姿态。游戏逻辑只写目标，物理系统在每次 fixed_update 中按固定步长换算速度。
+struct KinematicTarget3DComp {
+    glm::vec3 position{0.0f};
+    glm::vec3 rotation{0.0f};
 };
 #endif //GAMEENGINEQ_PHYSICS3DCOMPONENTS_H

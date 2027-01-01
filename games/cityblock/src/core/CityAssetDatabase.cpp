@@ -239,7 +239,7 @@ bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& erro
     try {
         root_ = rootDirectory;
         plan_ = {}; buildings_.clear(); sectorAssets_.clear(); placements_.clear(); buildingPrefabByUid_.clear();
-        propRecipes_.clear(); districts_.clear();
+        propRecipes_.clear(); decorationAssets_.clear(); sectorDecorations_.clear(); decorationCount_ = 0; districts_.clear();
         const std::filesystem::path root(root_);
         const Value scene = readJsonFile(root / "scene.json");
         if (scene.get("format").asString() != "cityblock-static-scene-v1") throw std::runtime_error("scene.json format 不匹配");
@@ -251,6 +251,14 @@ bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& erro
             MeshRecipe recipe;
             if (!meshRecipeFromJson(readJsonFile(root / "prefabs" / (file.asString() + ".json")), recipe, error)) return false;
             propRecipes_[id] = std::move(recipe);
+        }
+        for (const auto& [id, file] : scene.get("decorationPrefabs").obj) {
+            const Value json = readJsonFile(root / "prefabs" / "decor" / (file.asString() + ".json"));
+            if (json.get("format").asString() != "cityblock-decoration-prefab-v1") throw std::runtime_error("装饰 prefab format 不匹配: " + id);
+            CitySectorAsset asset;
+            if (!meshRecipeSetFromJson(json.get("detail"), asset.detail, error) ||
+                !meshRecipeSetFromJson(json.get("coarse"), asset.coarse, error)) return false;
+            decorationAssets_[id] = std::move(asset);
         }
         for (const auto& row : scene.get("districts").arr) {
             std::vector<std::string> names;
@@ -308,6 +316,28 @@ bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& erro
                 sec.props.push_back(p); plan_.props.push_back(p);
             }
             sec.siteObstacles = readList<city::AABB>(sj.get("siteObstacles"), readAabb);
+            for (const auto& dj : sj.get("decorations").arr) {
+                CityDecorationPlacement p;
+                p.prefab = dj.get("prefab").asString(); p.rot = dj.get("rot").asInt() & 3;
+                const Value& pos = dj.get("pos");
+                if (!pos.isArray() || pos.arr.size() != 3) throw std::runtime_error("decoration pos 必须为 [x,0,z]");
+                p.x = static_cast<float>(pos.arr[0].asNumber()); p.z = static_cast<float>(pos.arr[2].asNumber());
+                if (!decorationAssets_.contains(p.prefab)) throw std::runtime_error("装饰引用了不存在的 prefab: " + p.prefab);
+                const Value& obstacle = dj.get("obstacle");
+                if (!obstacle.isNull()) {
+                    if (!obstacle.isArray() || obstacle.arr.size() != 4) throw std::runtime_error("decoration obstacle 必须为 [minX,minZ,maxX,maxZ]");
+                    city::Box3 local{static_cast<float>(obstacle.arr[0].asNumber()), 0.0f, static_cast<float>(obstacle.arr[1].asNumber()),
+                                     static_cast<float>(obstacle.arr[2].asNumber()), 0.0f, static_cast<float>(obstacle.arr[3].asNumber())};
+                    auto point = [&](const city::Vec3f& v) {
+                        const glm::vec3 r = rotateY({v.x, 0.0f, v.z}, -90.0f * static_cast<float>(p.rot));
+                        return city::Vec3f{r.x + p.x, 0.0f, r.z + p.z};
+                    };
+                    const city::Box3 world = transformBox(local, point);
+                    sec.siteObstacles.push_back({world.minX, world.minZ, world.maxX, world.maxZ});
+                }
+                sectorDecorations_[{sec.sx, sec.sz}].push_back(std::move(p));
+                ++decorationCount_;
+            }
             plan_.sectors.push_back(std::move(sec));
         }
         if (sectorAssets_.size() != expectedSectors || placements_.empty()) throw std::runtime_error("城市资产没有完整加载");
@@ -324,6 +354,17 @@ TownStaticMeshes CityAssetDatabase::buildSectorMeshes(const city::TownSector& se
     MeshBuilder road, walk, solid, emissive;
     appendMeshRecipe(road, recipes.road); appendMeshRecipe(walk, recipes.walk);
     appendMeshRecipe(solid, recipes.solid); appendMeshRecipe(emissive, recipes.emissive);
+    const auto decorationIt = sectorDecorations_.find({sector.sx, sector.sz});
+    if (decorationIt != sectorDecorations_.end()) {
+        for (const auto& placement : decorationIt->second) {
+            const CitySectorAsset& asset = decorationAssets_.at(placement.prefab);
+            const MeshRecipeSet& decoration = detailed ? asset.detail : asset.coarse;
+            const glm::vec3 offset(placement.x, 0.0f, placement.z);
+            const float yaw = -90.0f * static_cast<float>(placement.rot);
+            appendMeshRecipe(road, decoration.road, offset, yaw); appendMeshRecipe(walk, decoration.walk, offset, yaw);
+            appendMeshRecipe(solid, decoration.solid, offset, yaw); appendMeshRecipe(emissive, decoration.emissive, offset, yaw);
+        }
+    }
     for (const auto& b : sector.buildings) {
         const auto assetIt = buildings_.find(buildingPrefabByUid_.at(b.uid));
         const MeshRecipeSet& ext = detailed ? assetIt->second.exteriorDetail : assetIt->second.exteriorCoarse;

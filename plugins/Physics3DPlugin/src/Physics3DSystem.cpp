@@ -122,7 +122,21 @@ b3BodyId Physics3DSystem::createBodyForEntity(Entity entity) {
 
     const glm::vec3 scale = glm::max(transformComp->transform.scale, glm::vec3(1e-4f));
     float volume = 1.0f;
-    if (rb->shape == PhysicsShape3D::Box) {
+    const auto* compound = ecs::getComponentPtr<CompoundShape3DComp>(scene, entity);
+    if (compound != nullptr && !compound->boxes.empty()) {
+        volume = 0.0f;
+        for (const auto& part : compound->boxes) {
+            const glm::vec3 half = glm::max(part.halfExtents * scale, glm::vec3(1e-4f));
+            volume += 8.0f * half.x * half.y * half.z;
+        }
+        shapeDef.density = rb->mass > 0.0f ? std::max(rb->mass / std::max(volume, 1e-6f), 1e-4f) : 1.0f;
+        for (const auto& part : compound->boxes) {
+            const glm::vec3 half = glm::max(part.halfExtents * scale, glm::vec3(1e-4f));
+            const glm::vec3 center = part.center * scale;
+            const b3BoxHull box = b3MakeOffsetBoxHull(half.x, half.y, half.z, b3Vec3{center.x, center.y, center.z});
+            b3CreateHullShape(bodyId, &shapeDef, &box.base);
+        }
+    } else if (rb->shape == PhysicsShape3D::Box) {
         const glm::vec3 half = glm::max(rb->halfExtents * scale, glm::vec3(1e-4f));
         const b3BoxHull box = b3MakeBoxHull(half.x, half.y, half.z);
         volume = 8.0f * half.x * half.y * half.z;
@@ -189,6 +203,39 @@ bool Physics3DSystem::setAngularVelocity(Entity entity, const glm::vec3& angular
     return true;
 }
 
+bool Physics3DSystem::setKinematicTarget(Entity entity, const glm::vec3& position, const glm::vec3& rotation) {
+    const auto* rb = ecs::getComponentPtr<RigidBody3DComp>(scene, entity);
+    if (rb == nullptr || rb->bodyType != b3_kinematicBody) return false;
+    if (!b3Body_IsValid(findBodyForControl(entity))) return false;
+    ecs::setComponent<KinematicTarget3DComp>(scene, entity, KinematicTarget3DComp{position, rotation});
+    return true;
+}
+
+bool Physics3DSystem::setGravityScale(Entity entity, float gravityScale) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id)) return false;
+    b3Body_SetGravityScale(id, gravityScale);
+    return true;
+}
+
+bool Physics3DSystem::applyGrabSpring(Entity entity, const glm::vec3& targetPosition, double deltaTime) {
+    const b3BodyId id = findBodyForControl(entity);
+    if (!b3Body_IsValid(id) || b3Body_GetType(id) != b3_dynamicBody) return false;
+    const b3Pos p = b3Body_GetPosition(id);
+    const b3Vec3 v = b3Body_GetLinearVelocity(id);
+    const glm::vec3 error = targetPosition - glm::vec3{p.x, p.y, p.z};
+    glm::vec3 acceleration = error * 55.0f - glm::vec3{v.x, v.y, v.z} * 12.0f;
+    const float accelerationLength = glm::length(acceleration);
+    if (accelerationLength > 55.0f) acceleration *= 55.0f / accelerationLength;
+    const float mass = std::max(0.001f, b3Body_GetMass(id));
+    const glm::vec3 force = acceleration * mass;
+    b3Body_ApplyForceToCenter(id, b3Vec3{force.x, force.y, force.z}, true);
+    const b3Vec3 av = b3Body_GetAngularVelocity(id);
+    const float angularKeep = std::exp(-8.0f * static_cast<float>(deltaTime));
+    b3Body_SetAngularVelocity(id, b3Vec3{av.x * angularKeep, av.y * angularKeep, av.z * angularKeep});
+    return true;
+}
+
 glm::vec3 Physics3DSystem::getLinearVelocity(Entity entity) const {
     if (!b3World_IsValid(worldId)) return glm::vec3(0.0f);
     const auto it = bodyIds.find(entity);
@@ -207,6 +254,17 @@ void Physics3DSystem::fixed_update(double deltaTime) {
         return;
     }
     syncBodies();
+    for (const Entity entity : ecs::getEntities<KinematicTarget3DComp>(scene)) {
+        const auto* rb = ecs::getComponentPtr<RigidBody3DComp>(scene, entity);
+        const auto* target = ecs::getComponentPtr<KinematicTarget3DComp>(scene, entity);
+        const auto it = bodyIds.find(entity);
+        if (rb == nullptr || rb->bodyType != b3_kinematicBody || target == nullptr ||
+            it == bodyIds.end() || !b3Body_IsValid(it->second)) continue;
+        const b3WorldTransform transform{
+            b3Vec3{target->position.x, target->position.y, target->position.z},
+            eulerDegreesToB3Quat(target->rotation)};
+        b3Body_SetTargetTransform(it->second, transform, static_cast<float>(deltaTime), true);
+    }
     b3World_Step(worldId, static_cast<float>(deltaTime), 4);
 
     // 仅回写动态刚体（静态刚体不被物理步进改变位置；kinematic 由逻辑驱动）

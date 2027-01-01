@@ -150,6 +150,7 @@ private:
     void syncShowcaseParticleEffects();
     void setupDevToolPlugin();
     Entity interactPanel_ = 0, interactLabel_ = 0;
+    Entity crosshairHorizontal_ = 0, crosshairVertical_ = 0;
     Entity notePanel_ = 0, noteTitleLabel_ = 0, noteBodyLabel_ = 0, noteHintLabel_ = 0;
     bool noteOpen_ = false;
     std::string noteOpenTitle_, noteOpenText_;
@@ -234,7 +235,10 @@ private:
     void updateCarPropsImpulse(double dt);
     void stepWalk(double dt);
     void teleportToShowcaseDoor();
+    glm::vec3 walkerEyePosition() const;
+    glm::vec3 walkerViewForward() const;
     void tryInteract();
+    void tryToggleGrab();
     void closeNote();
     void updateInteractAndRoomStoryHud();
 

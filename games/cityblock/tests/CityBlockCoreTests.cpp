@@ -858,6 +858,16 @@ TEST_CASE("city/mint house prefab scene builds, doors swing with real colliders,
     city::PrefabLibrary lib;
     lib.loadFromDirectory(assetsRoot + "/prefabs");
     CHECK_TRUE(lib.defs.size() >= 100);
+    const std::pair<const char*, size_t> drawerDefs[] = {
+        {"drawer_chest_3", 3}, {"drawer_chest_white", 3},
+        {"nightstand_drawer", 2}, {"nightstand_oak", 2}};
+    for (const auto& [name, layerCount] : drawerDefs) {
+        const auto& drawer = lib.get(name);
+        CHECK_EQ(drawer.interactions.size(), layerCount);
+        CHECK_TRUE(drawer.physicalContainer.has_value());
+        CHECK_EQ(drawer.physicalContainer->movingParts.size(), layerCount);
+        CHECK_EQ(drawer.physicalContainer->contents.size(), static_cast<size_t>(3));
+    }
     const city::PrefabScene sc = city::PrefabScene::loadFromFile(assetsRoot + "/scenes/mint_house.json", lib);
     CHECK_EQ(sc.roomTitles.size(), static_cast<size_t>(20));
 
