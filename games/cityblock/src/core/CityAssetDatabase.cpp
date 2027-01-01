@@ -1,6 +1,7 @@
 #include "CityAssetDatabase.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -236,9 +237,11 @@ bool cityBuildingAssetFromJson(const gamejson::Value& json, CityBuildingAsset& o
 }
 
 bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& error) {
+    shutdownStreaming();
     try {
         root_ = rootDirectory;
-        plan_ = {}; buildings_.clear(); sectorAssets_.clear(); placements_.clear(); buildingPrefabByUid_.clear();
+        plan_ = {}; buildings_.clear(); buildingCoarse_.clear(); buildingAssetRefs_.clear(); loadedBuildingSectors_.clear();
+        sectorAssets_.clear(); placements_.clear(); buildingPrefabByUid_.clear();
         propRecipes_.clear(); decorationAssets_.clear(); sectorDecorations_.clear(); decorationCount_ = 0; districts_.clear();
         const std::filesystem::path root(root_);
         const Value scene = readJsonFile(root / "scene.json");
@@ -291,17 +294,12 @@ bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& erro
                 const Value& pos = bj.get("pos");
                 if (!pos.isArray() || pos.arr.size() != 3) throw std::runtime_error("building pos 必须为 [cx,0,cz]");
                 p.cx = static_cast<float>(pos.arr[0].asNumber()); p.cz = static_cast<float>(pos.arr[2].asNumber());
+                p.footprint = readAabb(bj.get("footprint"));
+                p.floors = bj.get("floors").asInt();
+                if (p.floors <= 0) throw std::runtime_error("scene 楼栋索引缺少有效 floors");
                 if (placements_.contains(p.uid)) throw std::runtime_error("重复 building uid");
-                auto it = buildings_.find(p.prefab);
-                if (it == buildings_.end()) {
-                    CityBuildingAsset asset;
-                    if (!cityBuildingAssetFromJson(readJsonFile(root / "prefabs" / "buildings" / (p.prefab + ".json")), asset, error)) {
-                        error = "楼栋 prefab " + p.prefab + ": " + error; return false;
-                    }
-                    it = buildings_.emplace(p.prefab, std::move(asset)).first;
-                }
-                sec.buildings.push_back(instantiateBuildingAsset(it->second, p));
                 placements_[p.uid] = p; buildingPrefabByUid_[p.uid] = p.prefab;
+                sec.buildings.push_back(buildingShell(p.uid));
             }
             for (const auto& pj : sj.get("props").arr) {
                 city::PropSpawn p;
@@ -341,8 +339,149 @@ bool CityAssetDatabase::load(const std::string& rootDirectory, std::string& erro
             plan_.sectors.push_back(std::move(sec));
         }
         if (sectorAssets_.size() != expectedSectors || placements_.empty()) throw std::runtime_error("城市资产没有完整加载");
+        // 真实低模与完整楼栋分离：全城低模数据量很小，启动即读；高清、室内和碰撞仍按近处需求后台加载。
+        for (const auto& [uid, placement] : placements_) {
+            (void)uid;
+            if (buildingCoarse_.contains(placement.prefab)) continue;
+            const Value json = readJsonFile(root / "prefabs" / "buildings" / "coarse" / (placement.prefab + ".json"));
+            if (json.get("format").asString() != "cityblock-building-coarse-v1")
+                throw std::runtime_error("楼栋低模 prefab format 不匹配: " + placement.prefab);
+            MeshRecipeSet coarse;
+            if (!meshRecipeSetFromJson(json.get("coarse"), coarse, error)) return false;
+            buildingCoarse_.emplace(placement.prefab, std::move(coarse));
+        }
         return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
+}
+
+CityBuildingAsset& CityAssetDatabase::acquireBuildingAsset(const std::string& prefab) {
+    auto it = buildings_.find(prefab);
+    if (it != buildings_.end()) return it->second;
+    CityBuildingAsset asset;
+    std::string error;
+    if (!cityBuildingAssetFromJson(readJsonFile(std::filesystem::path(root_) / "prefabs" / "buildings" / (prefab + ".json")), asset, error))
+        throw std::runtime_error("楼栋 prefab " + prefab + ": " + error);
+    return buildings_.emplace(prefab, std::move(asset)).first->second;
+}
+
+city::BuildingInstance CityAssetDatabase::buildingShell(uint64_t uid) const {
+    const CityBuildingPlacement& p = placements_.at(uid);
+    city::BuildingInstance out;
+    out.uid = p.uid; out.seed = p.seed; out.cx = p.cx; out.cz = p.cz; out.rot = p.rot & 3;
+    out.footprint = p.footprint; out.floors = p.floors;
+    return out;
+}
+
+bool CityAssetDatabase::sectorBuildingsLoaded(const city::TownSector& sector) const {
+    return loadedBuildingSectors_.contains({sector.sx, sector.sz});
+}
+
+void CityAssetDatabase::loadSectorBuildings(city::TownSector& sector) {
+    const std::pair<int, int> key{sector.sx, sector.sz};
+    if (loadedBuildingSectors_.contains(key)) return;
+    std::vector<const CityBuildingAsset*> assets;
+    assets.reserve(sector.buildings.size());
+    for (const auto& building : sector.buildings) {
+        const auto& p = placements_.at(building.uid);
+        assets.push_back(&acquireBuildingAsset(p.prefab));
+    }
+    for (size_t i = 0; i < sector.buildings.size(); ++i) {
+        const uint64_t uid = sector.buildings[i].uid;
+        const auto& p = placements_.at(uid);
+        sector.buildings[i] = instantiateBuildingAsset(*assets[i], p);
+        ++buildingAssetRefs_[p.prefab];
+    }
+    loadedBuildingSectors_.insert(key);
+}
+
+void CityAssetDatabase::requestBuildingAsset(const std::string& prefab) {
+    if (buildings_.contains(prefab) || buildingLoadsRequested_.contains(prefab)) return;
+    buildingLoadsRequested_.insert(prefab);
+    buildingLoadQueue_.push_back(prefab);
+}
+
+void CityAssetDatabase::pumpBuildingAssetLoads() {
+    // future 只传递纯资产数据；文件、JSON DOM 和 MeshRecipe 均不与其他任务共享。
+    for (auto it = buildingLoadTasks_.begin(); it != buildingLoadTasks_.end();) {
+        if (it->result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
+            ++it;
+            continue;
+        }
+        const std::string prefab = it->prefab;
+        try {
+            CityBuildingAsset asset = it->result.get();
+            if (!buildings_.contains(prefab)) buildings_.emplace(prefab, std::move(asset));
+        } catch (const std::exception& e) {
+            buildingLoadsRequested_.erase(prefab);
+            buildingLoadTasks_.erase(it);
+            throw std::runtime_error("后台加载楼栋 prefab " + prefab + ": " + e.what());
+        }
+        buildingLoadsRequested_.erase(prefab);
+        it = buildingLoadTasks_.erase(it);
+    }
+    while (buildingLoadTasks_.size() < MAX_BUILDING_LOAD_TASKS && !buildingLoadQueue_.empty()) {
+        const std::string prefab = std::move(buildingLoadQueue_.front());
+        buildingLoadQueue_.pop_front();
+        const std::string root = root_;
+        buildingLoadTasks_.push_back({prefab, std::async(std::launch::async, [root, prefab]() {
+            CityBuildingAsset asset;
+            std::string error;
+            if (!cityBuildingAssetFromJson(readJsonFile(std::filesystem::path(root) / "prefabs" / "buildings" / (prefab + ".json")), asset, error))
+                throw std::runtime_error(error);
+            return asset;
+        })});
+    }
+}
+
+bool CityAssetDatabase::streamSectorBuildings(city::TownSector& sector) {
+    if (sectorBuildingsLoaded(sector)) return true;
+    for (const auto& building : sector.buildings) {
+        requestBuildingAsset(placements_.at(building.uid).prefab);
+    }
+    pumpBuildingAssetLoads();
+    for (const auto& building : sector.buildings) {
+        if (!buildings_.contains(placements_.at(building.uid).prefab)) return false;
+    }
+
+    std::vector<const CityBuildingAsset*> assets;
+    assets.reserve(sector.buildings.size());
+    for (const auto& building : sector.buildings) {
+        assets.push_back(&buildings_.at(placements_.at(building.uid).prefab));
+    }
+    for (size_t i = 0; i < sector.buildings.size(); ++i) {
+        const uint64_t uid = sector.buildings[i].uid;
+        const auto& p = placements_.at(uid);
+        sector.buildings[i] = instantiateBuildingAsset(*assets[i], p);
+        ++buildingAssetRefs_[p.prefab];
+    }
+    loadedBuildingSectors_.insert({sector.sx, sector.sz});
+    return true;
+}
+
+void CityAssetDatabase::shutdownStreaming() {
+    buildingLoadQueue_.clear();
+    for (auto& task : buildingLoadTasks_) {
+        if (task.result.valid()) task.result.wait();
+    }
+    buildingLoadTasks_.clear();
+    buildingLoadsRequested_.clear();
+}
+
+void CityAssetDatabase::unloadSectorBuildings(city::TownSector& sector) {
+    const std::pair<int, int> key{sector.sx, sector.sz};
+    if (!loadedBuildingSectors_.contains(key)) return;
+    for (auto& building : sector.buildings) {
+        const uint64_t uid = building.uid;
+        const std::string prefab = buildingPrefabByUid_.at(uid);
+        building = buildingShell(uid);
+        auto ref = buildingAssetRefs_.find(prefab);
+        if (ref == buildingAssetRefs_.end() || ref->second == 0) throw std::logic_error("楼栋资产引用计数错误");
+        if (--ref->second == 0) {
+            buildingAssetRefs_.erase(ref);
+            buildings_.erase(prefab);
+        }
+    }
+    loadedBuildingSectors_.erase(key);
 }
 
 void CityAssetDatabase::copyTownPlan(city::CuratedTownPlan& out) const { out = plan_; }
@@ -366,10 +505,18 @@ TownStaticMeshes CityAssetDatabase::buildSectorMeshes(const city::TownSector& se
         }
     }
     for (const auto& b : sector.buildings) {
-        const auto assetIt = buildings_.find(buildingPrefabByUid_.at(b.uid));
-        const MeshRecipeSet& ext = detailed ? assetIt->second.exteriorDetail : assetIt->second.exteriorCoarse;
+        const std::string& prefab = buildingPrefabByUid_.at(b.uid);
+        const auto assetIt = buildings_.find(prefab);
+        const MeshRecipeSet* ext = nullptr;
+        if (assetIt != buildings_.end()) {
+            ext = detailed ? &assetIt->second.exteriorDetail : &assetIt->second.exteriorCoarse;
+        } else {
+            const auto coarseIt = buildingCoarse_.find(prefab);
+            if (coarseIt == buildingCoarse_.end()) throw std::logic_error("缺少楼栋低模 prefab: " + prefab);
+            ext = &coarseIt->second;
+        }
         const glm::vec3 offset(b.cx, 0, b.cz); const float yaw = -90.0f * static_cast<float>(b.rot);
-        appendMeshRecipe(solid, ext.solid, offset, yaw); appendMeshRecipe(emissive, ext.emissive, offset, yaw);
+        appendMeshRecipe(solid, ext->solid, offset, yaw); appendMeshRecipe(emissive, ext->emissive, offset, yaw);
     }
     TownStaticMeshes out;
     out.road = road.toPackedMesh(); out.walk = walk.toPackedMesh(); out.solid = solid.toPackedMesh(); out.emissive = emissive.toPackedMesh();

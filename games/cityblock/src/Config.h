@@ -29,12 +29,13 @@ namespace citycfg {
     inline constexpr float TOWN_BOUND = static_cast<float>(TOWN_GRID_BLOCKS / 2) * 112.0f + 4.0f; // 驾驶边界（米）
     inline constexpr float INTERIOR_DRAW_DIST = 54.0f;   // 距楼外墙外沿小于该距离才开启室内网格实体
     // 外观与物理仍按距离流式建拆；楼栋完整室内数据始终来自已加载 prefab，不做运行时补全。
-    inline constexpr float SECTOR_DETAIL_DIST = 260.0f;
+    // 远处始终使用真实低模 prefab；只有近处高清外观需要等待完整楼栋 JSON。
+    inline constexpr float SECTOR_DETAIL_DIST = 160.0f;
     inline constexpr float SECTOR_COARSE_DIST = 430.0f;
     inline constexpr float SECTOR_UNLOAD_DIST = 500.0f;
     inline constexpr float SECTOR_ACTIVE_DIST = 150.0f;
     inline constexpr float SECTOR_DEACTIVE_DIST = 200.0f;
-    inline constexpr int SECTOR_MESH_BUDGET = 3;
+    inline constexpr int SECTOR_MESH_BUDGET = 1;
 
     // 对象池与小地图视野上限（池子预创建固定数量实体复用，调大记得看 HUD 性能）
     inline constexpr int LIGHT_POOL_COUNT = 10;          // 室内局部点光池数量

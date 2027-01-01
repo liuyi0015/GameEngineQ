@@ -160,7 +160,9 @@ int main(int argc, char** argv) {
             CityAssetDatabase db; std::string error;
             require(db.load(root.string(), error), "城市资产加载失败: " + error);
             city::CuratedTownPlan plan; db.copyTownPlan(plan);
-            for (const auto& sector : plan.sectors) {
+            for (auto& sector : plan.sectors) {
+                db.buildSectorMeshes(sector, true); db.buildSectorMeshes(sector, false); // 完整楼栋加载前，低模也必须可独立绘制
+                db.loadSectorBuildings(sector);
                 db.buildSectorMeshes(sector, true); db.buildSectorMeshes(sector, false);
                 for (const auto& building : sector.buildings) db.buildBuildingInteriorMesh(building);
             }
@@ -172,6 +174,7 @@ int main(int argc, char** argv) {
         }
         const fs::path output = argc > 1 ? fs::path(argv[1]) : fs::path(CITYBLOCK_SOURCE_DIR) / "assets" / "city";
         fs::create_directories(output / "prefabs" / "buildings");
+        fs::create_directories(output / "prefabs" / "buildings" / "coarse");
         fs::create_directories(output / "prefabs" / "sectors");
         std::cout << "[1/4] 离线生成 4x4 城市原始数据...\n";
         const city::CuratedTownPlan plan = city::generateCuratedTown(false);
@@ -232,10 +235,16 @@ int main(int argc, char** argv) {
                 const std::string id = "building_" + std::to_string(b.uid);
                 CityBuildingAsset asset = makeLocalBuildingAsset(b);
                 writeJson(output / "prefabs" / "buildings" / (id + ".json"), cityBuildingAssetToJson(asset));
+                Value coarseJson = Value::ofObject();
+                coarseJson.set("format", Value::ofStr("cityblock-building-coarse-v1"));
+                coarseJson.set("coarse", meshRecipeSetToJson(asset.exteriorCoarse));
+                writeJson(output / "prefabs" / "buildings" / "coarse" / (id + ".json"), coarseJson, 2);
                 primitiveCount += asset.exteriorDetail.solid.size() + asset.exteriorDetail.emissive.size() + asset.exteriorCoarse.solid.size() + asset.interior.size();
                 Value placement = Value::ofObject();
                 placement.set("uid", Value::ofNum(static_cast<double>(b.uid))); placement.set("seed", Value::ofNum(b.seed));
                 placement.set("prefab", Value::ofStr(id)); placement.set("pos", nums({b.cx, 0, b.cz})); placement.set("rot", Value::ofInt(b.rot));
+                placement.set("footprint", nums({b.footprint.minX, b.footprint.minZ, b.footprint.maxX, b.footprint.maxZ}));
+                placement.set("floors", Value::ofInt(b.floors));
                 buildings.push(std::move(placement)); originals[b.uid] = &b; ++buildingCount;
             }
             sj.set("buildings", std::move(buildings));
@@ -260,7 +269,8 @@ int main(int argc, char** argv) {
         require(loaded.sectors.size() == plan.sectors.size() && loaded.roadWaypoints.size() == plan.roadWaypoints.size(), "回读 plan 数量不一致");
         bool mintFound = false;
         for (size_t i = 0; i < plan.sectors.size(); ++i) {
-            const auto& a = plan.sectors[i]; const auto& b = loaded.sectors[i];
+            const auto& a = plan.sectors[i]; auto& b = loaded.sectors[i];
+            db.loadSectorBuildings(b);
             require(a.sx == b.sx && a.sz == b.sz && a.buildings.size() == b.buildings.size() && a.props.size() == b.props.size() &&
                     a.siteObstacles.size() == b.siteObstacles.size(), "分桶内容数量不一致");
             for (size_t k = 0; k < a.buildings.size(); ++k) {

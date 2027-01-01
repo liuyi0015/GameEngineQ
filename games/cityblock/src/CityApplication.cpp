@@ -103,6 +103,8 @@ namespace {
 CityApplication::CityApplication() = default;
 
 CityApplication::~CityApplication() {
+    // 先显式收尾资产工作线程，再释放 ECS/GPU；后台任务只持有路径字符串，不访问本类实体。
+    cityAssets_.shutdownStreaming();
     // 音频设备/互斥锁必须在 SDL_Quit 之前释放（SDL_AppQuit 会先 delete 本类再 SDL_Quit）
     AudioPlayer::shutdown();
     if (window_ != nullptr) {
@@ -564,11 +566,10 @@ void CityApplication::init() {
     loadShowcaseCharacters();
     stage("showcase characters");
 
-    // 8) 固定城「夕坂」：读取 scene.json 与 prefab；只有 ECS 外观/物理实体按距离流式建拆
+    // 8) 固定城「夕坂」：启动读取轻量 scene 索引；完整楼栋 prefab 与 ECS 外观/物理实体按距离流式建拆
+    stage("start city streaming");
     loadCuratedTown();
     stage("load static city prefabs+scene");
-    stage("loadCuratedTown");
-    stage("refresh obstacles");
     refreshCarObstacles();
     refreshNearbyWaypoints({car_.x, car_.z}, true);
     mission_.maxTargetRange = 650.0f; // 目标都在城内固定路网，不会因探索距离重掷
@@ -688,10 +689,22 @@ void CityApplication::refreshNearbyWaypoints(glm::vec2 focus, bool force) {
 }
 
 void CityApplication::loadCuratedTown() {
+    const Uint64 loadT0 = SDL_GetTicks();
+    Uint64 loadLast = loadT0;
+    auto loadStage = [&](const char* name) {
+        const Uint64 now = SDL_GetTicks();
+        std::printf("[CityBlock][TownInit] %-24s +%llu ms (累计 %llu ms)\n", name,
+                    static_cast<unsigned long long>(now - loadLast),
+                    static_cast<unsigned long long>(now - loadT0));
+        std::fflush(stdout);
+        loadLast = now;
+    };
     std::string assetError;
     if (!cityAssets_.load(citycfg::CITY_ASSET_DIR, assetError))
         throw std::runtime_error("加载静态城市资产失败: " + assetError);
+    loadStage("city index + shared");
     cityAssets_.copyTownPlan(townPlan_);
+    loadStage("copy town plan");
     buildingCount_ = 0;
     const int coreSx = citycfg::TOWN_GRID_BLOCKS / 2, coreSz = citycfg::TOWN_GRID_BLOCKS / 2;
     const size_t coreIndex = static_cast<size_t>(coreSx) * (citycfg::TOWN_GRID_BLOCKS + 1) + coreSz;
@@ -700,6 +713,7 @@ void CityApplication::loadCuratedTown() {
     prefabLib_.loadFromDirectory("assets/prefabs");
     const city::PrefabScene sc = city::PrefabScene::loadFromFile("assets/scenes/mint_house.json", prefabLib_);
     int targetIdx = -1;
+    cityAssets_.loadSectorBuildings(townPlan_.sectors[coreIndex]); // 交互主楼及其 F5 基底常驻，其余楼栋随分桶装载
     auto& coreBuildings = townPlan_.sectors[coreIndex].buildings;
     for (size_t i = 0; i < coreBuildings.size(); ++i) {
         if (std::fabs(coreBuildings[i].cx - sc.matchCx) < 0.05f &&
@@ -724,6 +738,7 @@ void CityApplication::loadCuratedTown() {
             if (sb.uid == showcaseBuildingUid_) sb = master;
         }
     }
+    loadStage("prefabs + mint scene");
     {
         const auto& d0 = master.exteriorDoorPoints.empty() ? master.lampPoints.front() : master.exteriorDoorPoints[0];
         showcaseFrontDoor_ = glm::vec2(d0.x, d0.z);
@@ -790,8 +805,9 @@ void CityApplication::loadCuratedTown() {
         rb.friction = 0.7f;
         ecs::setComponent<RigidBody3DComp>(scene_.get(), ge, rb);
     }
+    loadStage("ground + static physics");
 
-    // 通用流式器只负责距离状态与事件；所有城市数据已经加载，ECS 实体按距离建拆
+    // 通用流式器负责距离状态与事件；启动只挂轻量索引，完整楼栋数据和 ECS 实体按距离建拆
     streamer_.clear();
     gameengine::SectorStreamerConfig streamCfg{};
     streamCfg.detailDist = citycfg::SECTOR_DETAIL_DIST;
@@ -813,9 +829,11 @@ void CityApplication::loadCuratedTown() {
         attachLoadedSector(it->second);
         streamer_.addSector(sec.minX, sec.minZ, sec.maxX, sec.maxZ, &it->second);
     }
+    loadStage("register sectors");
 
-    // 出生点周边立即同步建齐（大预算一次跑完，避免开局空城）
-    updateSectorStreaming({car_.x, 5.0f, car_.z + 12.0f}, 1000000);
+    // 出生点最近的分桶先建；其余外观按每帧预算渐进装载，完整楼栋 JSON 不再启动时一次读完。
+    updateSectorStreaming({car_.x, 5.0f, car_.z + 12.0f}, 1);
+    loadStage("initial sector streaming");
 
     obstaclesDirty_ = true;
     walkCacheDirty_ = true;
@@ -834,6 +852,16 @@ void CityApplication::setChunkActive(LoadedChunk& ch, bool active) {
         ch.propEntities.clear();
         ch.propCooldowns.clear();
         ch.active = false;
+        const bool visible = ch.solidEntity != 0 || ch.emissiveEntity != 0 || ch.roadEntity != 0 || ch.walkEntity != 0;
+        const bool residentShowcase = std::any_of(ch.sector->buildings.begin(), ch.sector->buildings.end(),
+            [&](const city::BuildingInstance& b) { return b.uid == showcaseBuildingUid_; });
+        const bool interiorResident = std::any_of(ch.buildings.begin(), ch.buildings.end(),
+            [](const LoadedBuilding& b) { return b.interiorEnabled; });
+        if (!visible && !residentShowcase && !interiorResident && cityAssets_.sectorBuildingsLoaded(*ch.sector)) {
+            cityAssets_.unloadSectorBuildings(*ch.sector);
+            obstaclesDirty_ = true;
+            walkCacheDirty_ = true;
+        }
         return;
     }
     auto addStaticPhysicsBox = [&](const city::Box3& box) {
@@ -923,22 +951,77 @@ void CityApplication::updateSectorStreaming(const glm::vec3& focusPos, int meshB
     streamer_.configure(streamCfg);
     streamer_.update(focusPos.x, focusPos.z, actor.x, actor.y, sectorLodEvents_, sectorActiveEvents_);
 
-    // 引擎输出外观 LOD 事件，游戏侧执行具体的 ECS 网格建拆
-    for (const gameengine::SectorLodEvent& ev : sectorLodEvents_) {
-        LoadedChunk& ch = *static_cast<LoadedChunk*>(streamer_.sector(ev.index).user);
+    auto clearChunkMeshes = [this](LoadedChunk& ch) {
         if (ch.solidEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.solidEntity)) ecs::destroyEntity(scene_.get(), ch.solidEntity);
         if (ch.emissiveEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.emissiveEntity)) ecs::destroyEntity(scene_.get(), ch.emissiveEntity);
         if (ch.roadEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.roadEntity)) ecs::destroyEntity(scene_.get(), ch.roadEntity);
         if (ch.walkEntity != 0 && ecs::isEntityAlive(scene_.get(), ch.walkEntity)) ecs::destroyEntity(scene_.get(), ch.walkEntity);
         ch.solidEntity = 0; ch.emissiveEntity = 0; ch.roadEntity = 0; ch.walkEntity = 0;
+    };
+    auto attachChunkMeshes = [this](LoadedChunk& ch, TownStaticMeshes tm) {
+        ch.roadEntity = addStaticMesh(std::move(tm.road), roadMat_);
+        ch.walkEntity = addStaticMesh(std::move(tm.walk), walkMat_);
+        ch.solidEntity = addStaticMesh(std::move(tm.solid), trimMat_);
+        ch.emissiveEntity = addStaticMesh(std::move(tm.emissive), unlitMat_);
+    };
+
+    // 距离事件立即挂上道路/环境和轻量楼体 LOD；正式 JSON 未完成时不再留一整片绿地。
+    for (const gameengine::SectorLodEvent& ev : sectorLodEvents_) {
+        LoadedChunk& ch = *static_cast<LoadedChunk*>(streamer_.sector(ev.index).user);
+        clearChunkMeshes(ch);
+        const bool residentShowcase = std::any_of(ch.sector->buildings.begin(), ch.sector->buildings.end(),
+            [&](const city::BuildingInstance& b) { return b.uid == showcaseBuildingUid_; });
         if (ev.lod >= 0) {
-            TownStaticMeshes tm = cityAssets_.buildSectorMeshes(*ch.sector, ev.lod == 1);
-            ch.roadEntity = addStaticMesh(std::move(tm.road), roadMat_);
-            ch.walkEntity = addStaticMesh(std::move(tm.walk), walkMat_);
-            ch.solidEntity = addStaticMesh(std::move(tm.solid), trimMat_);
-            ch.emissiveEntity = addStaticMesh(std::move(tm.emissive), unlitMat_);
+            ch.pendingMeshLod = ev.lod;
+            ch.meshPending = ev.lod == 1 && !cityAssets_.sectorBuildingsLoaded(*ch.sector);
+            // 低模来自独立轻量 prefab，未加载完整 JSON 也能立即显示真实建筑；近处再异步升级高清。
+            attachChunkMeshes(ch, cityAssets_.buildSectorMeshes(*ch.sector, ev.lod == 1));
+        } else {
+            ch.meshPending = false;
+            if (!residentShowcase && !ch.active) {
+                const bool interiorResident = std::any_of(ch.buildings.begin(), ch.buildings.end(),
+                    [](const LoadedBuilding& b) { return b.interiorEnabled; });
+                if (!interiorResident) {
+                    cityAssets_.unloadSectorBuildings(*ch.sector);
+                    obstaclesDirty_ = true;
+                    walkCacheDirty_ = true;
+                }
+            }
         }
     }
+
+    // 每帧只推进镜头前方最近的待加载桶，避免所有远景一起涌入队列、真正要看的楼反而最后出现。
+    glm::vec2 viewForward{0.0f, -1.0f};
+    if (const auto* camTc = ecs::getComponentPtr<Transform3DComp>(scene_.get(), camera3d_)) {
+        const float yaw = camTc->transform.rotation.y * PI_F / 180.0f;
+        viewForward = {-std::sin(yaw), -std::cos(yaw)};
+    }
+    auto loadPriority = [&](const LoadedChunk* ch) {
+        const float dx = (ch->data.minX + ch->data.maxX) * 0.5f - focusPos.x;
+        const float dz = (ch->data.minZ + ch->data.maxZ) * 0.5f - focusPos.z;
+        const float len = std::sqrt(dx * dx + dz * dz);
+        const float facing = len > 0.001f ? (dx * viewForward.x + dz * viewForward.y) / len : 1.0f;
+        return distToLoadedChunk(*ch, focusPos.x, focusPos.z) + (1.0f - facing) * 100.0f;
+    };
+    std::vector<LoadedChunk*> pending;
+    for (LoadedChunk* ch : loadedChunks_) if (ch->meshPending) pending.push_back(ch);
+    std::stable_sort(pending.begin(), pending.end(), [&](const LoadedChunk* a, const LoadedChunk* b) {
+        return loadPriority(a) < loadPriority(b);
+    });
+
+    // JSON 文件与解析在后台完成；只有这里会触碰主线程的楼栋实例、ECS 和 GPU 网格。
+    int remainingMeshBuilds = meshBudget <= 0 ? -1 : meshBudget;
+    for (LoadedChunk* ch : pending) {
+        if (remainingMeshBuilds == 0) break;
+        if (!cityAssets_.streamSectorBuildings(*ch->sector)) break;
+        obstaclesDirty_ = true;
+        walkCacheDirty_ = true;
+        if (remainingMeshBuilds > 0) --remainingMeshBuilds;
+        clearChunkMeshes(*ch); // 正式 prefab 整体替换轻量外壳，避免两个版本叠画。
+        attachChunkMeshes(*ch, cityAssets_.buildSectorMeshes(*ch->sector, ch->pendingMeshLod == 1));
+        ch->meshPending = false;
+    }
+
     // 物理体/道具激活跟随玩家（不跟随俯瞰相机）
     for (const gameengine::SectorActiveEvent& ev : sectorActiveEvents_) {
         LoadedChunk& ch = *static_cast<LoadedChunk*>(streamer_.sector(ev.index).user);
@@ -1008,6 +1091,7 @@ void CityApplication::updateDebugStats(double deltaTime, bool forcePrint) {
                     static_cast<int>(d2List.size()), buildingCount_, interiorsOn, tris, lightsOn,
                     prefabRuntime_ ? static_cast<int>(prefabRuntime_->spawnedInstanceCount()) : 0,
                     prefabRuntime_ ? static_cast<int>(prefabRuntime_->trackedInstanceCount()) : 0);
+        std::fflush(stdout);
         if (forcePrint) {
             int roadAlive = 0, roadEnabled = 0, roadEmpty = 0;
             for (const LoadedChunk* ch : loadedChunks_) {
@@ -1077,10 +1161,16 @@ void CityApplication::refreshWalkCollisionCache(bool force) {
 }
 
 void CityApplication::updateInteriorsAndLights(float dt, const glm::vec3& focusPos) {
+    bool interiorBuildUsed = false;
     for (LoadedChunk* ch : loadedChunks_) {
         for (auto& lb : ch->buildings) {
             const bool want = distToAABB(focusPos.x, focusPos.z, lb.data->footprint) < INTERIOR_DRAW_DIST;
             if (want && !lb.interiorEnabled) {
+                if (interiorBuildUsed) continue; // 每次最多新建一个室内；其所在分桶的 JSON 装载也计入本次预算
+                interiorBuildUsed = true;
+                if (!cityAssets_.streamSectorBuildings(*ch->sector)) continue; // 等待后台资产，不在渲染线程解析整桶 JSON
+                obstaclesDirty_ = true;
+                walkCacheDirty_ = true;
                 lb.interiorEntity = addStaticMesh(cityAssets_.buildBuildingInteriorMesh(*lb.data), interiorMat_);
                 lb.interiorEnabled = true;
                 if (lb.prefabs != nullptr && prefabRuntime_) prefabRuntime_->spawnBuilding(lb.data->uid, *lb.prefabs);

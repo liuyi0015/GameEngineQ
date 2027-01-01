@@ -68,6 +68,8 @@ private:
         city::ChunkData data;
         city::TownSector* sector = nullptr; // 指向 townPlan_.sectors（生命周期与 townPlan_ 相同）
         Entity solidEntity = 0, emissiveEntity = 0, roadEntity = 0, walkEntity = 0; // 分桶外观与道路网格
+        bool meshPending = false;                  // LOD 已请求，等待后台楼栋资产后在主线程建网格
+        int pendingMeshLod = 0;
         bool active = false;                     // 近距激活：物理体与道具实体已创建
         std::vector<Entity> allEntities;       // 本区块创建的全部实体（卸载时统一 destroyEntity）
         std::vector<Entity> propEntities;      // 其中动态刚体道具实体
@@ -105,7 +107,7 @@ private:
     CityAssetDatabase cityAssets_;
     int buildingCount_ = 0;
     std::map<std::pair<int, int>, LoadedChunk> chunks_;
-    std::vector<LoadedChunk*> loadedChunks_; // 启动时从 JSON 完整挂接，运行中只建拆外观/物理/室内实体
+    std::vector<LoadedChunk*> loadedChunks_; // 启动挂接轻量分桶索引；楼栋完整数据、外观/物理/室内实体按距离流式建拆
     gameengine::SectorStreamer streamer_;
     std::vector<gameengine::SectorLodEvent> sectorLodEvents_;
     std::vector<gameengine::SectorActiveEvent> sectorActiveEvents_;

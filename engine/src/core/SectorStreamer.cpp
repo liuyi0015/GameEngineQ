@@ -24,7 +24,14 @@ void SectorStreamer::update(float camX, float camZ, float actorX, float actorZ,
     lodOut.clear();
     activeOut.clear();
     int meshBudget = cfg_.meshBudget <= 0 ? -1 : cfg_.meshBudget;
-    for (size_t i = 0; i < sectors_.size(); ++i) {
+    std::vector<size_t> cameraOrder;
+    cameraOrder.reserve(sectors_.size());
+    for (size_t i = 0; i < sectors_.size(); ++i) cameraOrder.push_back(i);
+    std::stable_sort(cameraOrder.begin(), cameraOrder.end(), [&](size_t a, size_t b) {
+        return distanceToSector(sectors_[a], camX, camZ) < distanceToSector(sectors_[b], camX, camZ);
+    });
+    // 有预算时优先相机附近的分桶，避免注册顺序让远处街区抢走首帧加载名额。
+    for (const size_t i : cameraOrder) {
         Sector& s = sectors_[i];
         const float d = distanceToSector(s, camX, camZ);
         int wantLod = s.meshLod;
@@ -40,6 +47,9 @@ void SectorStreamer::update(float camX, float camZ, float actorX, float actorZ,
             s.meshLod = wantLod;
             lodOut.push_back(SectorLodEvent{i, wantLod});
         }
+    }
+    for (size_t i = 0; i < sectors_.size(); ++i) {
+        Sector& s = sectors_[i];
         const float ad = distanceToSector(s, actorX, actorZ);
         const bool wantActive = s.active ? (ad < cfg_.deactiveDist) : (ad < cfg_.activeDist);
         if (wantActive != s.active) {
