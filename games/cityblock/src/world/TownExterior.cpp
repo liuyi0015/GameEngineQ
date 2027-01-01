@@ -494,8 +494,8 @@ void addTreeCoarse(MeshBuilder& solid, const city::TreeDef& t) {
 }
 
 // 单个空间分桶的外观内容：楼/园林/树/街灯/阳伞/喷泉/钟楼。detailed=false 时楼与树用粗 LOD
-void appendSectorMeshes(const city::TownSector& sec, bool detailed, MeshBuilder& solid, MeshBuilder& emissive) {
-    for (const auto& b : sec.buildings) {
+void appendSectorMeshes(const city::TownSector& sec, bool detailed, MeshBuilder& solid, MeshBuilder& emissive, bool includeBuildings = true) {
+    if (includeBuildings) for (const auto& b : sec.buildings) {
         if (detailed) buildOneBuildingExterior(b, solid, emissive);
         else buildOneBuildingCoarse(b, solid);
     }
@@ -737,5 +737,33 @@ TownStaticMeshes buildTownStaticMeshes(const city::CuratedTownPlan& plan) {
     out.walk = walk.toPackedMesh();
     out.solid = solid.toPackedMesh();
     out.emissive = emissive.toPackedMesh();
+    return out;
+}
+
+
+MeshRecipeSet buildBuildingExteriorRecipes(const city::BuildingInstance& building, bool detailed) {
+    MeshRecipeSet out;
+    MeshBuilder solid, emissive;
+    solid.recordRecipe = &out.solid; emissive.recordRecipe = &out.emissive;
+    if (detailed) buildOneBuildingExterior(building, solid, emissive);
+    else buildOneBuildingCoarse(building, solid);
+    return out;
+}
+
+MeshRecipeSet buildSectorEnvironmentRecipes(const city::CuratedTownPlan& plan, const city::TownSector& sec, bool detailed) {
+    MeshRecipeSet out;
+    MeshBuilder road, walk, solid, emissive;
+    road.recordRecipe = &out.road; walk.recordRecipe = &out.walk;
+    solid.recordRecipe = &out.solid; emissive.recordRecipe = &out.emissive;
+    appendRoadMeshes(plan, &sec, road, walk, solid, emissive);
+    appendSectorMeshes(sec, detailed, solid, emissive, false);
+    return out;
+}
+
+MeshRecipeSet buildGroundRecipes() {
+    MeshRecipeSet out;
+    MeshBuilder solid;
+    solid.recordRecipe = &out.solid;
+    appendGroundMesh(solid);
     return out;
 }

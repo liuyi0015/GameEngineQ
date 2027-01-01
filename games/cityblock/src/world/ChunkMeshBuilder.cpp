@@ -9,17 +9,6 @@ namespace {
     glm::vec4 col4(float r, float g, float b, float a = 1.0f) { return {r, g, b, a}; }
 }
 
-Mesh buildBuildingInteriorMesh(const city::BuildingInstance& b) {
-    MeshBuilder mb;
-    for (const auto& cb : b.interiorBoxes) {
-        const auto& bx = cb.box;
-        mb.addBox({(bx.minX + bx.maxX) * 0.5f, (bx.minY + bx.maxY) * 0.5f, (bx.minZ + bx.maxZ) * 0.5f},
-                  {bx.maxX - bx.minX, bx.maxY - bx.minY, bx.maxZ - bx.minZ},
-                  col4(cb.r, cb.g, cb.b, cb.a), 2.6f, 2.6f, 63);
-    }
-    return mb.toPackedMesh();
-}
-
 void buildPlayerCarMeshes(Mesh& bodyOut, Mesh& lightsOut) {
     MeshBuilder body, lights;
     const glm::vec4 paint{0.14f, 0.55f, 0.60f, 1.0f};

@@ -3,6 +3,5 @@
 #include "CityWorldGen.h"
 #include "ecs/comps/RenderComponents.h"
 
-// 室内合并网格与小车主网格构建（楼栋外观与城区园林街景由 TownExterior 负责）
-Mesh buildBuildingInteriorMesh(const city::BuildingInstance& b);
+// 小车主网格构建（城市楼栋外观、环境和室内由 CityAssetDatabase 从 prefab 实例化）。
 void buildPlayerCarMeshes(Mesh& bodyOut, Mesh& lightsOut);

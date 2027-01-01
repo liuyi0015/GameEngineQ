@@ -9,14 +9,14 @@ add_executable(${PROJECT_NAME}
         src/CityApplication.cpp
         src/core/CityRules.cpp
         src/core/WalkPhysics.cpp
-        src/core/CityWorldGen.cpp
+        src/core/BuildingInstance.cpp
+        src/core/CityAssetDatabase.cpp
         src/core/InteriorAudit.cpp
-        src/core/TownPlan.cpp
         src/core/Prefab.cpp
         src/world/PrefabRuntime.cpp
         src/world/MeshBuilder.cpp
+        src/world/MeshAsset.cpp
         src/world/ChunkMeshBuilder.cpp
-        src/world/TownExterior.cpp
 )
 target_include_directories(${PROJECT_NAME} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -49,12 +49,40 @@ target_link_libraries(${PROJECT_NAME} PRIVATE GameEngineQ Physics3DPlugin ModelP
 gameengine_dev_runtime(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 gameengine_package(${PROJECT_NAME} "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
+# 旧生成器只在这个独立工具中运行；游戏目标不链接城市生成器。
+add_executable(CityBlockAssetExport
+        tools/city_asset_export_main.cpp
+        src/core/CityRules.cpp
+        src/core/WalkPhysics.cpp
+        src/core/CityWorldGen.cpp
+        src/core/BuildingInstance.cpp
+        src/core/InteriorAudit.cpp
+        src/core/TownPlan.cpp
+        src/core/CityAssetBake.cpp
+        src/core/CityAssetDatabase.cpp
+        src/world/MeshBuilder.cpp
+        src/world/MeshAsset.cpp
+        src/world/TownExterior.cpp
+)
+target_include_directories(CityBlockAssetExport PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/world"
+)
+target_compile_definitions(CityBlockAssetExport PRIVATE CITYBLOCK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(CityBlockAssetExport PRIVATE GameEngineQ)
+set_target_properties(CityBlockAssetExport PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+if(MSVC)
+    target_compile_options(CityBlockAssetExport PRIVATE /utf-8)
+endif()
+
 if(BUILD_TESTING)
     add_executable(CityBlockCoreTests
             tests/CityBlockCoreTests.cpp
             src/core/CityRules.cpp
             src/core/WalkPhysics.cpp
             src/core/CityWorldGen.cpp
+            src/core/BuildingInstance.cpp
             src/core/InteriorAudit.cpp
             src/core/TownPlan.cpp
             src/core/Prefab.cpp

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "CityRules.h"
@@ -112,6 +113,7 @@ struct PropSpawn {
     float x = 0.0f, z = 0.0f;
     float sx = 0.85f, sy = 0.85f, sz = 0.85f;
     float r = 0.74f, g = 0.55f, b = 0.32f;
+    std::string prefabId; // 静态城市资产中的外观 prefab；物理尺寸仍由上方字段记录
 };
 
 struct ChunkData {

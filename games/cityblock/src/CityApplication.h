@@ -18,6 +18,7 @@
 #include "CityRules.h"
 #include "CityWorldGen.h"
 #include "TownPlan.h"
+#include "CityAssetDatabase.h"
 #include "Prefab.h"
 #include "WalkPhysics.h"
 #include "ecs/Entity.h"
@@ -31,7 +32,7 @@ class Particle3DSystem;
 class PrefabRuntime;
 namespace devtool { class DevTool; }
 
-// 夕坂 · 固定模板大城区（规模由 Config 决定 + 分桶流式生成 + 可进入楼栋/步行 + 实时调试面板）：
+// 夕坂 · 4×4 精品街区（JSON 场景 + prefab 资产 + 外观/物理流式 + 可进入楼栋）：
 // - 所有本类创建的 SDL_Surface 登记在 ownedSurfaces_，由本类析构手动释放（哪个文件创建哪个文件释放）。
 // - ECS 立即生效：区块卸载当场 destroyEntity（并先 removeBody 同步清理刚体），无延迟队列。
 // - 成员声明顺序保证：ownedSystems_ 在前、scene_ 在后，scene_ 析构调 end() 时 System 仍存活。
@@ -57,10 +58,9 @@ public:
 
 private:
     struct LoadedBuilding {
-        city::BuildingInstance* data = nullptr; // 指向 townPlan_.sectors 内实例，不拷贝整楼数据（补全/回收时就地重建）
+        city::BuildingInstance* data = nullptr; // 指向 townPlan_.sectors 内由 prefab 实例化的完整数据
         Entity interiorEntity = 0;
         bool interiorEnabled = false;
-        bool hydrated = false;   // true：data 为完整楼数据；false：仅外壳（室内数据按需生成）
         const std::vector<city::PlacedPrefab>* prefabs = nullptr; // 非空则随室内激活生成预制体实体
     };
 
@@ -102,9 +102,10 @@ private:
     float carGroundY_ = 0.0f;
 
     city::CuratedTownPlan townPlan_;
+    CityAssetDatabase cityAssets_;
     int buildingCount_ = 0;
     std::map<std::pair<int, int>, LoadedChunk> chunks_;
-    std::vector<LoadedChunk*> generatedChunks_; // 只遍历已生成分桶，避免室内/小地图等扫描全城空桶
+    std::vector<LoadedChunk*> loadedChunks_; // 启动时从 JSON 完整挂接，运行中只建拆外观/物理/室内实体
     gameengine::SectorStreamer streamer_;
     std::vector<gameengine::SectorLodEvent> sectorLodEvents_;
     std::vector<gameengine::SectorActiveEvent> sectorActiveEvents_;
@@ -211,10 +212,9 @@ private:
     void initBeaconAndHud();
 
     void loadCuratedTown();
-    void attachGeneratedSector(LoadedChunk& ch);
-    void ensureSectorGenerated(int sx, int sz);
+    void attachLoadedSector(LoadedChunk& ch);
     void refreshNearbyWaypoints(glm::vec2 focus, bool force = false);
-    void updateSectorStreaming(const glm::vec3& focusPos, int meshBudget, int hydrateBudget);
+    void updateSectorStreaming(const glm::vec3& focusPos, int meshBudget);
     void setChunkActive(LoadedChunk& ch, bool active);
     float distToLoadedChunk(const LoadedChunk& ch, float px, float pz) const;
     float distToAABB(float px, float pz, const city::AABB& box) const;

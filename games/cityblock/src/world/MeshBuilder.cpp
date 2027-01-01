@@ -27,6 +27,16 @@ void MeshBuilder::addQuad(const glm::vec3& tl, const glm::vec3& tr, const glm::v
     }
     indices.emplace_back(base, base + 1, base + 2);
     indices.emplace_back(base, base + 2, base + 3);
+    if (recordRecipe != nullptr && recipeNesting == 0) {
+        MeshPrimitive p;
+        p.type = MeshPrimitiveType::Quad;
+        p.points = {tl, tr, br, bl};
+        p.normal = normal;
+        p.color = color;
+        p.uTileMeters = uRepeat;
+        p.vTileMeters = vRepeat;
+        recordRecipe->push_back(p);
+    }
 }
 
 void MeshBuilder::addTri(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
@@ -42,10 +52,20 @@ void MeshBuilder::addTri(const glm::vec3& a, const glm::vec3& b, const glm::vec3
         vertices.push_back(v);
     }
     indices.emplace_back(base, base + 1, base + 2);
+    if (recordRecipe != nullptr && recipeNesting == 0) {
+        MeshPrimitive p;
+        p.type = MeshPrimitiveType::Tri;
+        p.points[0] = a; p.points[1] = b; p.points[2] = c;
+        p.normal = normal;
+        p.color = color;
+        recordRecipe->push_back(p);
+    }
 }
 
 void MeshBuilder::addBox(const glm::vec3& center, const glm::vec3& size, const glm::vec4& color,
                          float uTileMeters, float vTileMeters, int faceMask) {
+    const bool record = recordRecipe != nullptr && recipeNesting == 0;
+    if (record) ++recipeNesting;
     const glm::vec3 h = size * 0.5f;
     const float minX = center.x - h.x, maxX = center.x + h.x;
     const float minY = center.y - h.y, maxY = center.y + h.y;
@@ -88,14 +108,23 @@ void MeshBuilder::addBox(const glm::vec3& center, const glm::vec3& size, const g
                 uTileMeters > 0.0f ? size.x / uTileMeters : 1.0f,
                 uTileMeters > 0.0f ? size.z / uTileMeters : 1.0f);
     }
+    if (record) {
+        --recipeNesting;
+        MeshPrimitive p;
+        p.type = MeshPrimitiveType::Box;
+        p.center = center; p.size = size; p.color = color;
+        p.uTileMeters = uTileMeters; p.vTileMeters = vTileMeters; p.faceMask = faceMask;
+        recordRecipe->push_back(p);
+    }
 }
 
 void MeshBuilder::addRotatedBox(const glm::vec3& center, float yawDeg, const glm::vec3& size,
-                               const glm::vec4& color, int faceMask) {
+                               const glm::vec4& color, int faceMask,
+                               float uTileMeters, float vTileMeters) {
     // 直接复用轴对齐盒后变换到世界坐标（保持面法线同步旋转）
     const size_t vStart = vertices.size();
     MeshBuilder tmp;
-    tmp.addBox({0, 0, 0}, size, color, 0.0f, 0.0f, faceMask);
+    tmp.addBox({0, 0, 0}, size, color, uTileMeters, vTileMeters, faceMask);
     const float rad = yawDeg * 3.14159265358979323846f / 180.0f;
     for (const auto& v : tmp.vertices) {
         Vertex3D w = v;
@@ -108,15 +137,25 @@ void MeshBuilder::addRotatedBox(const glm::vec3& center, float yawDeg, const glm
                              tri.y + static_cast<int>(vStart),
                              tri.z + static_cast<int>(vStart));
     }
+    if (recordRecipe != nullptr && recipeNesting == 0) {
+        MeshPrimitive p;
+        p.type = MeshPrimitiveType::RotatedBox;
+        p.center = center; p.yawDeg = yawDeg; p.size = size; p.color = color;
+        p.faceMask = faceMask; p.uTileMeters = uTileMeters; p.vTileMeters = vTileMeters;
+        recordRecipe->push_back(p);
+    }
 }
 
 void MeshBuilder::addCylinder(const glm::vec3& baseCenter, float rBottom, float rTop, float height,
-                              int segments, const glm::vec4& color, bool capTop) {
+                              int segments, const glm::vec4& color, bool capTop, float yawDeg) {
     if (segments < 3 || height <= 0.0f) return;
+    const bool record = recordRecipe != nullptr && recipeNesting == 0;
+    if (record) ++recipeNesting;
     constexpr float kTwoPi = 6.28318530717958647692f;
+    const float yaw = yawDeg * 3.14159265358979323846f / 180.0f;
     for (int s = 0; s < segments; ++s) {
-        const float a0 = static_cast<float>(s) / segments * kTwoPi;
-        const float a1 = static_cast<float>(s + 1) / segments * kTwoPi;
+        const float a0 = static_cast<float>(s) / segments * kTwoPi + yaw;
+        const float a1 = static_cast<float>(s + 1) / segments * kTwoPi + yaw;
         const glm::vec3 b0(baseCenter.x + std::cos(a0) * rBottom, baseCenter.y, baseCenter.z + std::sin(a0) * rBottom);
         const glm::vec3 b1(baseCenter.x + std::cos(a1) * rBottom, baseCenter.y, baseCenter.z + std::sin(a1) * rBottom);
         const glm::vec3 t1(baseCenter.x + std::cos(a1) * rTop, baseCenter.y + height, baseCenter.z + std::sin(a1) * rTop);
@@ -137,6 +176,14 @@ void MeshBuilder::addCylinder(const glm::vec3& baseCenter, float rBottom, float 
             vertices.push_back(makeV(t1, {1, 0}, color));
             indices.emplace_back(base, base + 1, base + 2);
         }
+    }
+    if (record) {
+        --recipeNesting;
+        MeshPrimitive p;
+        p.type = MeshPrimitiveType::Cylinder;
+        p.baseCenter = baseCenter; p.rBottom = rBottom; p.rTop = rTop; p.height = height;
+        p.segments = segments; p.color = color; p.capTop = capTop; p.yawDeg = yawDeg;
+        recordRecipe->push_back(p);
     }
 }
 
