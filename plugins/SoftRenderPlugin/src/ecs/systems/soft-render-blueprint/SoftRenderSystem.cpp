@@ -62,6 +62,10 @@ void SoftRenderSystem::start() {
 }
 
 void SoftRenderSystem::draw() {
+    drawFrame(true);
+}
+
+void SoftRenderSystem::drawFrame(bool presentWindow) {
     renderCompositorProcess->srcs.clear();
     //2d
     render2dProcess->uploadData(scene);
@@ -107,5 +111,5 @@ void SoftRenderSystem::draw() {
     renderCompositorProcess->draw();
     renderCompositorProcess->endFrame();
 
-    gpu->present(); // window == nullptr 时内部自动跳过刷窗，结果留在 swapchainBuffer()
+    if (presentWindow) gpu->present();
 }

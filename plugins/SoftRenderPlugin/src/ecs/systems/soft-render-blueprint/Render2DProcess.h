@@ -11,6 +11,7 @@
 #include "renderer/soft-render/GpuSimulator.h"
 #include "core/Context.hpp"
 #include "ecs/BaseComponents.h"
+#include "ecs/Entity.h"
 #include "ecs/System.h"
 #include "ecs/systems/soft-render-blueprint/RenderContext.h"
 

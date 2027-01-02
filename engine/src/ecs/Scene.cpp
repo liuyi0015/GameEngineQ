@@ -5,6 +5,7 @@
 #include "Scene.h"
 
 #include <algorithm>
+#include <unordered_set>
 
 struct SystemComparer{
     bool operator()(const SystemOrder& a, const SystemOrder& b) const {
@@ -13,6 +14,11 @@ struct SystemComparer{
 };
 ecs::Scene::~Scene() {
     end();
+    for (auto& entry : componentPools) {
+        delete entry.pool;
+        entry.pool = nullptr;
+    }
+    componentPools.clear();
 }
 void ecs::Scene::sortSystems() {
     std::sort(system_start_orders.begin(), system_start_orders.end(), SystemComparer());

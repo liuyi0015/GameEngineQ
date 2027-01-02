@@ -32,6 +32,9 @@ public:
     void update(double deltaTime) override {}
     void fixed_update(double deltaTime) override {}
     void draw() override;
+    // 需要自行在最终帧缓冲叠加 HUD 时，先 drawFrame(false)，再操作 swapchainBuffer()。
+    // 默认 draw() 的行为保持不变。
+    void drawFrame(bool presentWindow);
 
     // 离屏读取与落盘：window == nullptr 时 draw() 不刷窗口，合成后的最终画面保存在 swapchainBuffer()
     ColorBuffer* swapchainBuffer() const { return gpu->swapchain_texture; }

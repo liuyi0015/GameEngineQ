@@ -1,5 +1,6 @@
 #include "TestFramework.h"
 
+#include "ecs/BaseComponents.h"
 #include "ecs/Scene.h"
 #include "ecs/System.h"
 #include "ecs/Util.h"
@@ -56,6 +57,51 @@ TEST_CASE("ecs/entities have unique increasing ids") {
     CHECK_EQ(ecs::createEntity(&scene), 0u);
     CHECK_EQ(ecs::createEntity(&scene), 1u);
     CHECK_EQ(ecs::createEntity(&scene), 2u);
+}
+
+TEST_CASE("ecs/destroyed entity ids are recycled before new ids") {
+    ecs::Scene scene;
+    const auto first = ecs::createEntity(&scene);
+    const auto recycled = ecs::createEntity(&scene);
+    const auto last = ecs::createEntity(&scene);
+    ecs::setComponent(&scene, recycled, Health{70});
+    ecs::setComponent(&scene, last, Health{90});
+
+    CHECK_TRUE(ecs::destroyEntity(&scene, recycled));
+    CHECK_EQ(ecs::createEntity(&scene), recycled);
+    CHECK_EQ(scene.aliveEntities.size(), 3u);
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, recycled), nullptr);
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, last)->value, 90);
+
+    const auto next = ecs::createEntity(&scene);
+    CHECK_EQ(next, 3u);
+    CHECK_TRUE(next != first && next != recycled && next != last);
+}
+
+TEST_CASE("ecs/sparse set swap remove keeps remaining component lookups correct") {
+    ecs::Scene scene;
+    const auto first = ecs::createEntity(&scene);
+    const auto middle = ecs::createEntity(&scene);
+    const auto last = ecs::createEntity(&scene);
+    ecs::setComponent(&scene, first, Health{10});
+    ecs::setComponent(&scene, middle, Health{20});
+    ecs::setComponent(&scene, last, Health{30});
+
+    CHECK_TRUE(ecs::removeComponent<Health>(&scene, first));
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, first), nullptr);
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, middle)->value, 20);
+    CHECK_EQ(ecs::getComponentPtr<Health>(&scene, last)->value, 30);
+    CHECK_EQ(ecs::getEntities<Health>(&scene).size(), 2u);
+}
+
+TEST_CASE("ecs/reviving a recycled id with setComponent cannot duplicate the id") {
+    ecs::Scene scene;
+    const auto entity = ecs::createEntity(&scene);
+    CHECK_TRUE(ecs::destroyEntity(&scene, entity));
+    ecs::setComponent(&scene, entity, Health{40});
+    CHECK_TRUE(ecs::isEntityAlive(&scene, entity));
+    CHECK_EQ(ecs::createEntity(&scene), 1u);
+    CHECK_EQ(scene.aliveEntities.size(), 2u);
 }
 
 TEST_CASE("ecs/component queries return each matching entity once") {

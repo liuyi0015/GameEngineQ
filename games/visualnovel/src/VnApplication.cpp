@@ -11,6 +11,7 @@
 
 #include "LuaRuntime.h"
 #include "core/Context.hpp"
+#include "ecs/BaseComponents.h"
 #include "ecs/Util.h"
 #include "ecs/comps/RenderComponents.h"
 #include "ecs/util/TransformSceneUtil.h"
